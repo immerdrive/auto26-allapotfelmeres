@@ -10,21 +10,32 @@ Megrendelő/fejlesztő: Boti (ImmerDrive). Nyelv: **magyar** (UI, kommentek, com
 - Nagy, kattintható checkboxok; a label is kattintható. Dizájn a papír lapra hasonlít, világos téma.
 - Auto26 logó minden oldal tetején (`logo.png`).
 - Utolsó előtti oldal: **sérülés / rétegvastagság jelölő** (lásd lent). Bárhova (az autóra) tehető pont, mindegyikhez megjegyzés és fotó.
-- Később: Supabase (ingyenes) DB – a felhasználó hozza létre, **még nincs bekötve**.
+- Supabase (ingyenes) DB, bejelentkezéssel – **bekötve** (lásd lent).
 - Publikus GitHub repo + GitHub Pages a demóhoz.
 
 ## Stack
 Build nélküli, vanilla HTML/CSS/JS. Nincs npm, nincs framework.
-- `index.html` – váz (`#app`, `#toast`, `<dialog id="dlg">`), betölti: `data.js`, `car.js`, `app.js`.
+- `index.html` – váz (`#app`, `#toast`, `<dialog id="dlg">`), betölti: `data.js`, `car.js`, `config.js`, supabase-js (jsDelivr, rögzített verzió), `sync.js`, `app.js`.
+- `config.js` – Supabase URL + publishable kulcs (nyilvános, a védelem az RLS).
+- `sync.js` – `Sync` modul: bejelentkezés, offline-first szinkron (lásd lent).
+- `supabase/` – `config.toml` (auth beállítások) és `migrations/` (séma). `.env.local` (gitignore) – adatbázis-jelszó.
 - `data.js` – `SECTIONS` (műszaki, kényelmi, biztonsági, egyéb – checkbox listák, a „Klíma" rádiócsoport), `FORMS` (azonosító, dokumentumok, tisztaság, műszaki állapot, szerviz, gumi; `showIf` feltételekkel), `DAMAGE_SUBS`, `PAGES` (9 oldal).
 - `app.js` – minden logika: DOM helper `h(tag, attrs, ...kids)`, IndexedDB (`DB`, store `insp`, db `auto26`), hash-routing `#/e/<id>/<oldal>`, lista képernyő, szerkesztő keret, oldal-renderelők (`PAGE_RENDER`), sérülés oldal (`renderDamage`, `openPin`), összegzés (nyomtatás, JSON export, hasznaltauto-másolás).
 - `style.css` – téma (`--navy:#0a0a45`, `--red:#ff2e1f`), `.opt` kártyás checkbox, `.seg` gombok, sérülés-ábra stílusok.
-- `sw.js` (network-first cache `auto26-v2`), `manifest.webmanifest`, `icons/`.
+- `sw.js` (network-first cache `auto26-v3`; csak a saját fájlokat és a supabase-js-t cache-eli, a Supabase API-hívásokat soha), `manifest.webmanifest`, `icons/`.
 - `car.js` – **generált** autó-ábra (`window.CAR_ART`: `w`, `h`, `fill`, `zones`, `lines`, `hit`). Kézzel ne szerkeszd!
 - `tools/gen-car.py` – a `car.js` generátora (Python, csak standard könyvtár): `python3 tools/gen-car.py`.
 
 ## Mentés
-Automatikus, 350 ms debounce, IndexedDB-be (`touch()`). Egy felmérés rekord: `{id, created, updated, f:{}, checks:{}, pins:[], prior:'', layout}`.
+Automatikus, 350 ms debounce, IndexedDB-be (`touch()`), utána `Sync.queue()` (2,5 s múlva feltöltés). Egy felmérés rekord: `{id, created, updated, f:{}, checks:{}, pins:[], prior:'', layout, synced, up}` (`synced` = utoljára feltöltött `updated`; `up` = feltöltött fotók sha1-listája).
+
+## Supabase (felhő)
+- Projekt: `auto26`, ref `ddnnltziasenuighdwgd`, régió eu-central-1, a „Prestivo” mellett ugyanabban a szervezetben. CLI-vel linkelve (`supabase link`).
+- Séma: `supabase/migrations/*_init.sql` – `public.inspections` (`id` text PK, `plate`, `data` jsonb, `updated` bigint (kliens ms), `deleted` bool – puha törlés, `created_by/updated_by`), RLS: csak `authenticated` olvas/ír, törlés nincs. Fotók: privát `photos` bucket, `<felmérés id>/<sha1>.jpg`, csak JPEG, ≤5 MB.
+- Auth: e-mail + jelszó, **nyilvános regisztráció kikapcsolva** (`supabase/config.toml`). Felhasználót a Supabase Dashboardon kell felvenni (Authentication → Users → Add user, „Auto confirm”).
+- Szinkron (`sync.js`): offline-first; indításkor és listanyitáskor teljes szinkron (függő törlések → távoli lista → letöltés, ha a felhőben újabb → helyi módosítások feltöltése). Ütközésnél a nagyobb `updated` nyer; a szerkesztőben nyitott felmérést nem írja felül. Fotók: feltöltéskor data URL → Storage, a felhős JSON-ban útvonal; letöltéskor vissza data URL-lé.
+- Séma módosítása: új migráció a `supabase/migrations/` alá, majd `supabase db push -p "$SUPABASE_DB_PASSWORD"` (`source .env.local`).
+- **Csapda:** a `supabase config push` a megerősítő kérdésre adott „n” válasz ellenére is élesít. Előtte mindig vesd össze a `config.toml`-t az éles beállításokkal.
 
 ## A sérülés-jelölő (a legérzékenyebb rész)
 - Az ábra **saját, kódból rajzolt** szedán (nincs licencelt kép). A `tools/gen-car.py` ugyanabból a geometriából készíti a vonalakat, a koppintható panel-zónákat és a sziluettet, így a zónák pontosan a varratvonalakig érnek. Módosítás: a generátorban (Bézier-görbék, `cut()` a görbék kettévágására), utána újragenerálás, majd ellenőrzés headless Chrome-mal (renderelés, a zónák külön színezve).
@@ -51,7 +62,7 @@ Az autó-ábra saját, generált rajz (`tools/gen-car.py`), licencgond nincs. A 
 
 ## Nyitott feladatok
 1. GitHub: a repo `immerdrive/auto26-allapotfelmeres` (a GitHub szervezet neve valószínűleg `immer-drive`); a Claude GitHub App telepítése jóváhagyásra vár, addig kézi push. Utána GitHub Pages: Settings → Pages → `main` / root.
-2. Supabase bekötése: kell a project URL + anon key. Tervezett tábla: felmérések (JSON mezők), pinek, fotók a Storage-ba (ne data URL).
+2. Supabase: bekötve; teljes körű teszt valódi felhasználóval, igény esetén szerepkörök (pl. csak saját felmérések).
 3. Az ábra igény szerinti finomítása a generátorban (pl. kombi/SUV változat).
 4. Telefonos használat próba (a rajz kicsi, a nagyítás segít); igény esetén a nézetek külön lapfülekre bonthatók.
 5. A hasznaltauto.hu-mezők pontos megfeleltetése, ha az ügyfél kéri.

@@ -22,7 +22,7 @@ h2{font-size:17px;margin:22px 0 10px;color:var(--navy)}
 .fields{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:14px 16px}
 .field label.lbl{display:block;font-size:13px;font-weight:600;color:var(--mut);margin-bottom:6px}
 .field.wide{grid-column:1/-1}
-input[type=text],input[type=number],input[type=date],textarea{width:100%;min-height:50px;border:1.5px solid var(--line);border-radius:12px;padding:10px 14px;background:#fff;outline:none}
+input[type=text],input[type=number],input[type=date],input[type=email],input[type=password],textarea{width:100%;min-height:50px;border:1.5px solid var(--line);border-radius:12px;padding:10px 14px;background:#fff;outline:none}
 textarea{resize:vertical;min-height:90px}
 input:focus,textarea:focus{border-color:var(--navy);box-shadow:0 0 0 3px #0a0a4522}
 .unit{position:relative}.unit input{padding-right:48px}.unit span{position:absolute;right:14px;top:50%;transform:translateY(-50%);color:var(--mut);font-size:14px}
@@ -144,3 +144,23 @@ dialog::backdrop{background:#0a0a4577}
 .acc[open] .chev{transform:rotate(90deg)}
 .acc-body{padding:0 10px 2px}
 .acc-empty{color:var(--mut);padding:4px 6px 14px;font-size:15px}
+
+/* bejelentkezés, felhő-szinkron */
+.login{max-width:420px;margin:40px auto;padding:22px 22px 24px;display:grid;gap:14px}
+.login h1{margin:0}
+.login-sub{margin:-6px 0 4px;color:var(--mut)}
+.login .fl{display:grid;gap:6px;font-size:13px;font-weight:600;color:var(--mut)}
+.login .fl input{font-size:17px;color:var(--txt);font-weight:400}
+.login-err{color:#c01b0e;font-weight:600;min-height:1px}
+.login .primary-btn:disabled{opacity:.6}
+.sync-chip{font-size:12px;font-weight:600;color:#1d7a46;white-space:nowrap}
+.sync-chip[data-s=busy],.sync-chip[data-s=pending]{color:var(--mut)}
+.sync-chip[data-s=offline],.sync-chip[data-s=error]{color:#b45309}
+.saved-box{display:grid;justify-items:end;gap:2px;margin-left:auto}
+.user-box{display:flex;align-items:center;gap:10px;min-width:0}
+.user-mail{font-size:13px;color:var(--mut);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:28vw}
+.ghost-btn.small{min-height:36px;padding:0 12px;font-size:14px}
+.list-actions{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.pill.amber{background:#fff4dc;color:#92400e}
+.pill.green{background:#e3f6ea;color:#1d7a46}
+@media(max-width:520px){.user-mail{display:none}}

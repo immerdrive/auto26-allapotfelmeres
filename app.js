@@ -51,7 +51,7 @@ function touch() {
   cur.updated = Date.now();
   $('.saved') && ($('.saved').textContent = 'Mentés…');
   clearTimeout(saveT);
-  saveT = setTimeout(async () => { await DB.put(cur); $('.saved') && ($('.saved').textContent = 'Mentve ✓'); }, 350);
+  saveT = setTimeout(async () => { await DB.put(cur); $('.saved') && ($('.saved').textContent = 'Mentve ✓'); Sync.queue(); }, 350);
 }
 const pinsOfView = v => cur.pins.filter(p => p.view === v);
 
@@ -102,19 +102,26 @@ async function renderList() {
   const recs = (await DB.all()).sort((a, b) => b.updated - a.updated);
   const app = $('#app'); app.innerHTML = '';
   app.append(
-    h('header', { class: 'top' }, h('div', { class: 'top-row' }, h('img', { class: 'logo', src: 'logo.png', alt: 'AUTO26.HU' }))),
+    h('header', { class: 'top' }, h('div', { class: 'top-row', style: 'padding-bottom:10px' },
+      h('img', { class: 'logo', src: 'logo.png', alt: 'AUTO26.HU' }),
+      syncChip(),
+      Sync.user ? h('div', { class: 'user-box' }, h('span', { class: 'user-mail' }, Sync.user.email),
+        h('button', { class: 'ghost-btn small', onclick: logout }, 'Kilépés')) : null)),
     h('main', {},
       h('h1', {}, 'Gépjármű állapotfelmérő lap'),
-      h('button', { class: 'primary-btn', onclick: async () => { const r = newRec(); await DB.put(r); cur = r; go(`#/e/${r.id}/0`); } }, '+ Új állapotfelmérés'),
+      h('div', { class: 'list-actions' },
+        h('button', { class: 'primary-btn', onclick: async () => { const r = newRec(); await DB.put(r); cur = r; Sync.queue(); go(`#/e/${r.id}/0`); } }, '+ Új állapotfelmérés'),
+        Sync.user ? h('button', { class: 'ghost-btn', onclick: async () => { if (await Sync.sync()) renderList(); } }, '↻ Frissítés') : null),
       recs.length ? h('div', { class: 'list' }, recs.map(r => {
         const extras = Object.entries(r.checks).filter(([k]) => k !== 'klima').reduce((n, [, v]) => n + v.length, 0);
         return h('div', { class: 'item' },
           h('div', { class: 'main', onclick: () => { cur = null; go(`#/e/${r.id}/0`); } },
             h('div', { class: 'pl' }, r.f.plate || 'Rendszám nélkül'),
             h('div', { class: 'sub' }, [r.f.make, r.f.model].filter(Boolean).join(' ') || 'Nincs megadva típus', ' · ', new Date(r.updated).toLocaleString('hu-HU', { dateStyle: 'short', timeStyle: 'short' })),
-            h('div', { style: 'margin-top:6px' }, h('span', { class: 'pill' }, `${extras} extra`), h('span', { class: 'pill red' }, `${r.pins.length} jelölés`))),
+            h('div', { style: 'margin-top:6px' }, h('span', { class: 'pill' }, `${extras} extra`), h('span', { class: 'pill red' }, `${r.pins.length} jelölés`),
+              Sync.user ? (Sync.isDirty(r) ? h('span', { class: 'pill amber' }, '⏳ feltöltésre vár') : h('span', { class: 'pill green' }, '☁ felhőben')) : null)),
           h('button', { class: 'ghost-btn', title: 'Exportálás', onclick: () => download(r) }, '⬇ JSON'),
-          h('button', { class: 'ghost-btn danger', title: 'Törlés', onclick: async () => { if (confirm(`Biztosan törlöd? (${r.f.plate || 'rendszám nélkül'})`)) { await DB.del(r.id); renderList(); } } }, 'Törlés'));
+          h('button', { class: 'ghost-btn danger', title: 'Törlés', onclick: async () => { if (confirm(`Biztosan törlöd? (${r.f.plate || 'rendszám nélkül'})${Sync.user ? '\nA felhőből is törlődik, minden eszközön.' : ''}`)) { await DB.del(r.id); Sync.remove(r.id); renderList(); } } }, 'Törlés'));
       })) : h('div', { class: 'empty-list' }, 'Még nincs felmérés. Indíts egy újat a fenti gombbal.')
     ));
 }
@@ -131,7 +138,7 @@ function renderEditor() {
   const top = h('header', { class: 'top' },
     h('div', { class: 'top-row' },
       h('img', { class: 'logo', src: 'logo.png', alt: 'AUTO26.HU', onclick: () => go('#/'), style: 'cursor:pointer' }),
-      h('div', { class: 'saved' }, 'Mentve ✓'),
+      h('div', { class: 'saved-box' }, h('div', { class: 'saved' }, 'Mentve ✓'), syncChip()),
       h('div', { class: 'plate-chip' + (plate ? '' : ' empty'), id: 'platechip' }, plate || 'RENDSZÁM')),
     h('nav', { class: 'stepper' }, PAGES.map((p, i) => h('button', { class: 'step' + (i === page ? ' cur' : '') + (i < page ? ' done' : ''), onclick: () => go(`#/e/${cur.id}/${i}`), 'aria-current': i === page ? 'step' : null }, h('span', { class: 'n' }, i + 1), p.short))));
   const main = h('main', {}, h('h1', {}, `${page + 1}. ${P.title}`));
@@ -402,5 +409,42 @@ function renderSummary(m) {
 (async () => {
   await DB.open();
   if ('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js').catch(() => {});
-  route();
+  Sync.onStatus(updateSyncChips);
+  if (Sync.enabled && !(await Sync.init())) return renderLogin();
+  start();
 })();
+function start() {
+  route();
+  Sync.sync().then(changed => { if (changed && !location.hash.startsWith('#/e/')) renderList(); });
+}
+
+// ---------- bejelentkezés / szinkron állapot ----------
+const SYNC_TXT = { busy: '☁ Szinkronizálás…', pending: '☁ Feltöltésre vár…', ok: '☁ Szinkronizálva', offline: '⚠ Offline – helyben mentve', error: '⚠ Szinkron hiba' };
+function syncChip() { const el = h('div', { class: 'sync-chip' }); paintChip(el, Sync.status); return el; }
+function paintChip(el, s) { el.textContent = SYNC_TXT[s] || ''; el.dataset.s = s; el.hidden = !SYNC_TXT[s]; }
+function updateSyncChips(s) { document.querySelectorAll('.sync-chip').forEach(el => paintChip(el, s)); }
+function renderLogin(msg) {
+  const app = $('#app'); app.innerHTML = '';
+  const err = h('div', { class: 'login-err' }, msg || '');
+  const email = h('input', { type: 'email', autocomplete: 'username', placeholder: 'nev@auto26.hu', required: true });
+  const pw = h('input', { type: 'password', autocomplete: 'current-password', placeholder: 'Jelszó', required: true });
+  const btn = h('button', { class: 'primary-btn', type: 'submit' }, 'Belépés');
+  const form = h('form', { class: 'card login', onsubmit: async e => {
+    e.preventDefault(); err.textContent = ''; btn.disabled = true; btn.textContent = 'Belépés…';
+    try { await Sync.signIn(email.value.trim(), pw.value); start(); }
+    catch (x) { err.textContent = /invalid/i.test(x.message || '') ? 'Hibás e-mail cím vagy jelszó.' : 'Nem sikerült belépni: ' + (navigator.onLine ? x.message : 'nincs internetkapcsolat.'); btn.disabled = false; btn.textContent = 'Belépés'; }
+  } },
+    h('h1', {}, 'Bejelentkezés'),
+    h('p', { class: 'login-sub' }, 'Gépjármű állapotfelmérő lap – csak az Auto26 felmérőinek.'),
+    h('label', { class: 'fl' }, h('span', {}, 'E-mail cím'), email),
+    h('label', { class: 'fl' }, h('span', {}, 'Jelszó'), pw),
+    err, btn);
+  app.append(h('header', { class: 'top' }, h('div', { class: 'top-row', style: 'padding-bottom:10px' }, h('img', { class: 'logo', src: 'logo.png', alt: 'AUTO26.HU' }))),
+    h('main', {}, form));
+  email.focus();
+}
+async function logout() {
+  const n = await Sync.unsyncedCount();
+  if (n && !confirm(`${n} felmérés még nincs feltöltve a felhőbe. Ha most kilépsz, ezek csak ezen az eszközön maradnak meg. Kilépsz?`)) return;
+  await Sync.signOut(); renderLogin();
+}
