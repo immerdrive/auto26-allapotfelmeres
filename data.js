@@ -1,0 +1,150 @@
+// Az Auto26 gépjármű állapotfelmérő lap tartalma (a papír lap alapján).
+// A felszereltségi listák duplikátumai (a papíron többször szerepeltek) egyszer szerepelnek.
+
+window.SECTIONS = {
+  muszaki: {
+    title: 'Műszaki felszereltség',
+    groups: [
+      { items: [
+        'állítható felfüggesztés','állítható kormány','centrálzár','elektromos ablak elöl','elektromos ablak hátul',
+        'elektromos tükör','fűthető tükör','kormányváltó','fedélzeti komputer','HUD / Head-Up Display',
+        'HUD / Head-Up Display kiterjesztett valóság funkcióval','kerámia féktárcsák','kétoldali tolóajtó',
+        'könnyűfém felni','króm felni','pót üzemanyagtartály','részecskeszűrő','start-stop/motormegállító rendszer',
+        'színezett üveg','riasztó','sebességfüggő szervokormány','sperr differenciálmű','sportfutómű','sportülések',
+        'szervokormány','tolóajtó','tolótető - elektromos','tolótető (napfénytető)','vonóhorog',
+        'vonóhorog - elektromosan kihajtható','vonóhorog - levehető fejjel','4WS (összkerékkormányzás)',
+        'automatikus hengerlekapcsolás','chiptuning','EDC (elektronikus lengéscsillapítás vezérlés)'
+      ]},
+      { name: 'Klíma', radio: true, key: 'klima', items: [
+        'nincs','manuális klíma','automata klíma','digitális klíma','digitális kétzónás klíma',
+        'digitális többzónás klíma','hőszivattyús klíma'
+      ]}
+    ]
+  },
+  kenyelmi: {
+    title: 'Kényelmi felszereltség',
+    groups: [{ items: [
+      '360 fokos kamerarendszer','230 V csatlakozó hátul','ajtószervó','Alcantara kárpit','állítható combtámasz',
+      'állítható hátsó ülések','álló helyzeti klíma','állófűtés','automatikusan sötétedő belső tükör',
+      'automatikusan sötétedő külső tükör','bőr belső','bőr-szövet huzat','bőrkormány','deréktámasz',
+      'digitális műszeregység','dönthető utasülések','elektromos csomagtérajtó-mozgatás',
+      'elektromos ülésállítás vezetőoldal','elektromos ülésállítás utasoldal','elektromosan állítható fejtámlák',
+      'elektromosan behajtható külső tükrök','elektronikus futómű hangolás','első-hátsó parkolóradar','faberakás',
+      'full extra','fűthető ablakmosó fúvókák','fűthető első és hátsó ülések','fűthető első ülés','fűthető kormány',
+      'fűtőszálas szélvédő','garázsajtó távirányító','gesztusvezérlés','hangvezérlés','hűthető kartámasz',
+      'hűthető kesztyűtartó','középső kartámasz','kulcsnélküli nyitórendszer','kulcs nélküli indítás',
+      'masszírozós ülés','memóriás utasülés','memóriás vezetőülés','multifunkciós kormánykerék','műbőr-kárpit',
+      'plüss kárpit','távirányítással ledönthető hátsó üléstámla','távolsági fényszóró asszisztens','tolatókamera',
+      'tolatóradar','üléshűtés/szellőztetés','ülésmagasság állítás','velúr kárpit'
+    ]}]
+  },
+  biztonsagi: {
+    title: 'Biztonsági felszereltség',
+    groups: [{ items: [
+      'ABS (blokkolásgátló)','ADS (adaptív lengéscsillapító)','ARD (automatikus távolságtartó)','ASR (kipörgésgátló)',
+      'automata fényszórókapcsolás','automata távfény','automatikus segélyhívó','beépített gyerekülés',
+      'bekanyarodási asszisztens','bekanyarodási segédfény','bi-xenon fényszóró','bukócső','bukólámpa','csomag rögzítő',
+      'defekttűrő abroncsok','EBD/EBV (elektronikus fékerő-elosztó)','EDS (elektronikus differenciálzár)',
+      'éjjellátó asszisztens','elektronikus rögzítőfék','esőszenzor','ESP (menetstabilizátor)','fékasszisztens',
+      'fényszóró magasságállítás','fényszórómosó','függönylégzsák','GPS nyomkövető','gumiabroncsnyomás-ellenőrző rendszer',
+      'gyalogos légzsák','hátsó fejtámlák','hátsó keresztirányú forgalomra figyelmeztetés','hátsó oldal légzsák',
+      'holttér-figyelő rendszer','indításgátló (immobiliser)','ISOFIX rendszer','kanyarkövető fényszóró',
+      'kiegészítő fényszóró','kikapcsolható légzsák','koccanásgátló','ködlámpa','középső légzsák elöl','LED fényszóró',
+      'LED mátrix fényszóró','lejtmenet asszisztens','menetfény','fáradtságérzékelő','MSR (motorféknyomaték szabályzás)',
+      'oldallégzsák','parkolóasszisztens','rablásgátló','radaros fékasszisztens','sávtartó rendszer','sávváltó asszisztens',
+      'sebességváltó zár','tábla-felismerő funkció','távolságtartó tempomat','tempomat','térdlégzsák','utasoldali légzsák',
+      'ütközés veszélyre felkészítő rendszer','vészfék asszisztens','vezetőoldali légzsák','visszagurulás-gátló','xenon fényszóró'
+    ]}]
+  },
+  egyeb: {
+    title: 'Egyéb információk',
+    groups: [{ items: [
+      'ÁFA visszaigényelhető','azonnal elvihető','frissen szervizelt','amerikai modell','autóbeszámítás lehetséges',
+      'bemutató jármű','első forgalomba helyezés Magyarországon','első tulajdonostól','garanciális','garantált km futás',
+      'nem dohányzó','garázsban tartott','hölgy tulajdonostól','jobbkormányos','keveset futott','második tulajdonostól',
+      'motorbeszámítás lehetséges','rendszeresen karbantartott','mozgássérült','rendelhető','taxi','törzskönyv',
+      'végig vezetett szervizkönyv','vezetett szervizkönyv'
+    ]}]
+  }
+};
+
+const YN = (a, b) => [a, b];
+
+// Űrlap mezők oldalanként. type: text | number | date | seg | area
+window.FORMS = {
+  azonosito: [
+    { k: 'plate', label: 'Rendszám', type: 'text', upper: true, ph: 'ABC-123' },
+    { k: 'make', label: 'Gyártmány', type: 'text' },
+    { k: 'model', label: 'Típus', type: 'text' },
+    { k: 'body', label: 'Kivitel', type: 'text', ph: 'pl. kombi, szedán' },
+    { k: 'color', label: 'Szín', type: 'text' },
+    { k: 'km', label: 'Km számláló állása', type: 'number', unit: 'km' },
+    { k: 'gearbox', label: 'Váltó típusa', type: 'seg', opts: ['Mechanikus', 'Automata'] },
+    { k: 'owners', label: 'Tulajdonosok száma', type: 'number' },
+    { k: 'insurance', label: 'Biztosítás', type: 'seg', opts: YN('van', 'nincs') },
+    { k: 'hu', label: 'Magyarországi', type: 'seg', opts: YN('igen', 'nem') },
+    { k: 'vignette', label: 'Matrica', type: 'text' }
+  ],
+  dokumentumok: [
+    { k: 'doc_reg', label: 'Forgalmi engedély', type: 'seg', opts: YN('van', 'nincs') },
+    { k: 'doc_reg_valid', label: 'Érvényesség dátuma', type: 'date' },
+    { k: 'doc_title', label: 'Törzskönyv', type: 'seg', opts: YN('van', 'nincs') },
+    { k: 'doc_title_why', label: 'Ha nincs, miért nincs', type: 'text', showIf: f => f.doc_title === 'nincs' },
+    { k: 'doc_service', label: 'Szervizkönyv', type: 'seg', opts: YN('van', 'nincs') },
+    { k: 'doc_service_until', label: 'Meddig van vezetve', type: 'text', showIf: f => f.doc_service === 'van' },
+    { k: 'serviced', label: 'Rendszeresen szervizelt', type: 'seg', opts: YN('igen', 'nem') },
+    { k: 'last_service_km', label: 'Utolsó szervíz', type: 'number', unit: 'km' }
+  ],
+  tisztasag: [
+    { k: 'cl_exterior', label: 'Külseje', type: 'seg', opts: ['tiszta', 'enyhén szennyezett', 'erősen szennyezett'] },
+    { k: 'cl_cabin', label: 'Utastér', type: 'seg', opts: ['megfelelő', 'enyhén szennyezett', 'erősen szennyezett'] },
+    { k: 'cl_seats', label: 'Ülés / kárpitozás', type: 'seg', opts: ['megfelelő', 'enyhén szennyezett', 'erősen szennyezett', 'sérült'] },
+    { k: 'cl_trunk', label: 'Csomagtér', type: 'seg', opts: ['megfelelő', 'enyhén szennyezett', 'erősen szennyezett', 'nem ellenőrizhető'] },
+    { k: 'cl_engine', label: 'Motortér', type: 'seg', opts: ['megfelelő', 'szennyezett'] },
+    { k: 'cl_other', label: 'Egyéb (tisztaság)', type: 'area' }
+  ],
+  muszakiallapot: [
+    { k: 'tc_lights', label: 'Világítóberendezések külső-belső', type: 'seg', opts: ['megfelelő', 'hibás'] },
+    { k: 'tc_lights_note', label: 'Egyéb', type: 'text', showIf: f => f.tc_lights === 'hibás' },
+    { k: 'tc_hvac', label: 'Hűtés/fűtés szemrevételezése', type: 'seg', opts: ['megfelelő', 'hibás'] },
+    { k: 'tc_hvac_note', label: 'Egyéb', type: 'text', showIf: f => f.tc_hvac === 'hibás' },
+    { k: 'tc_dash', label: 'Műszerfal hibaüzenet', type: 'seg', opts: ['van', 'nincs'] },
+    { k: 'tc_dash_note', label: 'Ha igen, micsoda', type: 'text', showIf: f => f.tc_dash === 'van' },
+    { k: 'tc_brakes', label: 'Fékbetétek, féktárcsák', type: 'seg', opts: ['megfelelő', 'cserére szorul'] },
+    { k: 'tc_chassis', label: 'Futómű állapota', type: 'seg', opts: ['megfelelő', 'hibás'] },
+    { k: 'tc_chassis_note', label: 'Hiba leírása', type: 'text', showIf: f => f.tc_chassis === 'hibás' },
+    { k: 'tc_shocks', label: 'Lengéscsillapító állapota', type: 'seg', opts: ['megfelelő', 'hibás'] },
+    { k: 'tc_shocks_note', label: 'Hiba leírása', type: 'text', showIf: f => f.tc_shocks === 'hibás' },
+    { k: 'tc_other', label: 'Egyéb (műszaki állapot)', type: 'area' }
+  ],
+  szerviz: [
+    { k: 'service_history', label: 'Szervíztörténet', type: 'area', rows: 5 }
+  ],
+  gumi: [
+    { k: 'tire_type', label: 'Autón lévő abroncsok', type: 'seg', opts: ['nyári', 'téli', '4 évszakos'] },
+    { k: 'tire_brand', label: 'Gyártmány', type: 'text' },
+    { k: 'tire_size', label: 'Méret', type: 'text', ph: '205/55 R16' },
+    { k: 'spare', label: 'Pótkerék', type: 'seg', opts: YN('van', 'nincs') },
+    { k: 'spare_match', label: 'Többi abronccsal megegyező', type: 'seg', opts: YN('igen', 'nem') },
+    { k: 'rim', label: 'Keréktárcsa', type: 'seg', opts: ['lemez', 'könnyűfém'] },
+    { k: 'set2', label: 'Második garnitúra van', type: 'seg', opts: YN('igen', 'nem') },
+    { k: 'set2_rim', label: 'Második garnitúra felnin van', type: 'seg', opts: YN('igen', 'nem'), showIf: f => f.set2 === 'igen' },
+    { k: 'tread', label: 'Gumiabroncs profilmélység megfelelő', type: 'seg', opts: YN('igen', 'nem') },
+    { k: 'tire_bad', label: 'Gumiabroncs hibás', type: 'seg', opts: YN('igen', 'nem') },
+    { k: 'tire_other', label: 'Egyéb (gumiabroncsok, felnik)', type: 'area' }
+  ]
+};
+
+window.DAMAGE_SUBS = ['Karc', 'Horpadás', 'Lepattogzás', 'Rozsda', 'Törés / repedés', 'Hiányzik', 'Egyéb'];
+
+window.PAGES = [
+  { id: 'alap', title: 'Alapadatok', short: 'Alap' },
+  { id: 'muszaki', title: 'Műszaki felszereltség', short: 'Műszaki' },
+  { id: 'kenyelmi', title: 'Kényelmi felszereltség', short: 'Kényelmi' },
+  { id: 'biztonsagi', title: 'Biztonsági felszereltség', short: 'Biztonsági' },
+  { id: 'egyeb', title: 'Egyéb információk', short: 'Egyéb' },
+  { id: 'allapot', title: 'Tisztasági és műszaki állapot', short: 'Állapot' },
+  { id: 'szerviz', title: 'Szerviz és gumiabroncsok', short: 'Szerviz' },
+  { id: 'serules', title: 'Sérülések és rétegvastagság', short: 'Sérülések' },
+  { id: 'osszegzes', title: 'Összegzés', short: 'Összegzés' }
+];
