@@ -15,11 +15,12 @@ Megrendelő/fejlesztő: Boti (ImmerDrive). Nyelv: **magyar** (UI, kommentek, com
 
 ## Stack
 Build nélküli, vanilla HTML/CSS/JS. Nincs npm, nincs framework.
-- `index.html` – váz (`#app`, `#toast`, `<dialog id="dlg">`), betölti: `data.js`, `car.js`, `config.js`, supabase-js (jsDelivr, rögzített verzió), `sync.js`, `app.js`.
+- `index.html` – váz (`#app`, `#toast`, `<dialog id="dlg">`), betölti: `makes.js`, `data.js`, `car.js`, `config.js`, supabase-js (jsDelivr, rögzített verzió), `sync.js`, `app.js`.
 - `config.js` – Supabase URL + publishable kulcs (nyilvános, a védelem az RLS).
 - `sync.js` – `Sync` modul: bejelentkezés, offline-first szinkron (lásd lent).
 - `supabase/` – `config.toml` (auth beállítások) és `migrations/` (séma). `.env.local` (gitignore) – adatbázis-jelszó.
-- `data.js` – `SECTIONS` (műszaki, kényelmi, biztonsági, egyéb – checkbox listák, a „Klíma" rádiócsoport), `FORMS` (azonosító, dokumentumok, tisztaság, műszaki állapot, szerviz, gumi; `showIf` feltételekkel), `DAMAGE_SUBS`, `PAGES` (9 oldal).
+- `makes.js` – a hasznaltauto.hu hivatalos márka–modell listája (`window.MAKES`: `[márka, hahuKód, [modellek]]`), a megrendelőtől.
+- `data.js` – `SECTIONS` (műszaki, kényelmi, biztonsági, egyéb – checkbox listák, a „Klíma" rádiócsoport), `FORMS` (azonosító, dokumentumok, tisztaság, műszaki állapot, szerviz, gumi; `showIf` feltételekkel; mezőtípusok: `text`, `number` (+`unit`, `note`), `seg`, `area`, `date` (natív), `combo` (kereshető lenyíló, szabad szöveggel; `opts` lehet függvény), `yearmonth` (`year` + `year_m`), `plate` (formázás: ABC-123 / AA BC-123), `vin` (17 karakter, I/O/Q tiltva)), `BODY_TYPES`/`FUELS`/`COLORS` (ezek NEM a hasznaltauto hivatalos listái – egyeztetni), `REQUIRED` (kötelező alapadatok, az összegzés hiánylistája), `DAMAGE_SUBS`, `PAGES` (9 oldal).
 - `app.js` – minden logika: DOM helper `h(tag, attrs, ...kids)`, IndexedDB (`DB`, store `insp`, db `auto26`), hash-routing `#/e/<id>/<oldal>`, lista képernyő, szerkesztő keret, oldal-renderelők (`PAGE_RENDER`), sérülés oldal (`renderDamage`, `openPin`), összegzés (nyomtatás, JSON export, hasznaltauto-másolás).
 - `style.css` – téma (`--navy:#0a0a45`, `--red:#ff2e1f`), `.opt` kártyás checkbox, `.seg` gombok, sérülés-ábra stílusok.
 - `sw.js` (network-first cache `auto26-v3`; csak a saját fájlokat és a supabase-js-t cache-eli, a Supabase API-hívásokat soha), `manifest.webmanifest`, `icons/`.
@@ -54,7 +55,8 @@ Automatikus, 350 ms debounce, IndexedDB-be (`touch()`), utána `Sync.queue()` (2
 ## Fontos tudnivalók / csapdák
 - A `h()` helper az `aria-*` attribútumokat stringgé alakítja (`aria-pressed="false"` is kell a stílushoz).
 - A `color-scheme` direkt `light` (sötét módú ablakban a dialog különben fehér-fehér lett).
-- Dátummező: maszkolt szöveges input (a natív date picker sandboxban nem nyílt meg).
+- Dátummező: natív `type=date`, de a tárolt érték a korábbi `ÉÉÉÉ.HH.NN` formátum (oda-vissza konvertálva).
+- Headless Chrome-tesztben a valódi IndexedDB megnyitása (virtuális idővel) másodpercekig tart, és közben újrarajzolja az oldalt; a tesztoldalon az `indexedDB`-t le kell cserélni, és a `DB`-t memóriás változattal pótolni. A `focus()` headless módban nem vált ki eseményt, ezért `dispatchEvent(new FocusEvent('focus'))` kell.
 - Az előnézeti (Claude artifact) másolatban `window.confirm` kiiktatva, és nincs `sw.js`; ez csak a sandbox miatt kellett, a repóban nem releváns.
 - Vízszintes túlcsordulás elkerülése: `.dmg-wrap{grid-template-columns:minmax(0,1fr)}`, `min-width:0`.
 

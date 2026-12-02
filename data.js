@@ -69,25 +69,39 @@ window.SECTIONS = {
 };
 
 const YN = (a, b) => [a, b];
+// lenyíló listák értékkészlete (a beírt egyedi érték is megengedett)
+// FIGYELEM: a kivitel és az üzemanyag lista nem a hasznaltauto hivatalos listájából van, egyeztetni kell
+const BODY_TYPES = ['Cabrio', 'Coupe', 'Egyterű', 'Ferdehátú', 'Kisbusz', 'Kombi', 'Lépcsőshátú', 'Pickup', 'Sedan', 'Sport', 'Terepjáró', 'Városi terepjáró (crossover)', 'Egyéb'];
+const FUELS = ['Benzin', 'Dízel', 'Benzin/Gáz', 'Hibrid (benzin)', 'Hibrid (dízel)', 'Plug-in hibrid', 'Elektromos', 'LPG', 'CNG', 'Hidrogén', 'Egyéb'];
+const COLORS = ['Fehér', 'Fekete', 'Szürke', 'Ezüst', 'Kék', 'Piros', 'Bordó', 'Zöld', 'Barna', 'Bézs', 'Sárga', 'Narancs', 'Lila', 'Arany', 'Egyéb'];
+// kötelező alapadatok: az összegzés jelzi, ha hiányoznak
+window.REQUIRED = ['plate', 'vin', 'make', 'model', 'year', 'fuel', 'km', 'gearbox'];
 
 // Űrlap mezők oldalanként. type: text | number | date | seg | area
 window.FORMS = {
   azonosito: [
-    { k: 'plate', label: 'Rendszám', type: 'text', upper: true, ph: 'ABC-123' },
-    { k: 'make', label: 'Gyártmány', type: 'text' },
-    { k: 'model', label: 'Típus', type: 'text' },
-    { k: 'body', label: 'Kivitel', type: 'text', ph: 'pl. kombi, szedán' },
-    { k: 'color', label: 'Szín', type: 'text' },
+    { k: 'plate', label: 'Rendszám', type: 'plate', ph: 'ABC-123 vagy AA BC-123' },
+    { k: 'vin', label: 'Alvázszám (VIN)', type: 'vin', ph: '17 karakter' },
+    { k: 'make', label: 'Gyártmány', type: 'combo', opts: () => MAKES.map(m => m[0]), ph: 'Kezdd el gépelni, pl. Skoda' },
+    { k: 'model', label: 'Modell', type: 'combo', opts: f => (MAKES.find(m => m[0] === f.make) || [0, 0, []])[2], ph: 'Válassz vagy gépelj' },
+    { k: 'year', label: 'Évjárat', type: 'yearmonth' },
+    { k: 'body', label: 'Kivitel', type: 'combo', opts: BODY_TYPES, ph: 'Válassz vagy gépelj' },
+    { k: 'fuel', label: 'Üzemanyag', type: 'combo', opts: FUELS, ph: 'Válassz vagy gépelj' },
+    { k: 'kw', label: 'Teljesítmény', type: 'number', unit: 'kW', note: f => f.kw ? `≈ ${Math.round(f.kw * 1.35962)} LE` : '' },
+    { k: 'ccm', label: 'Hengerűrtartalom', type: 'number', unit: 'cm³' },
+    { k: 'color', label: 'Szín', type: 'combo', opts: COLORS, ph: 'Válassz vagy gépelj' },
     { k: 'km', label: 'Km számláló állása', type: 'number', unit: 'km' },
     { k: 'gearbox', label: 'Váltó típusa', type: 'seg', opts: ['Mechanikus', 'Automata'] },
     { k: 'owners', label: 'Tulajdonosok száma', type: 'number' },
     { k: 'insurance', label: 'Biztosítás', type: 'seg', opts: YN('van', 'nincs') },
     { k: 'hu', label: 'Magyarországi', type: 'seg', opts: YN('igen', 'nem') },
-    { k: 'vignette', label: 'Matrica', type: 'text' }
+    { k: 'vignette', label: 'Matrica', type: 'text' },
+    { k: 'inspector', label: 'Felmérő', type: 'text', ph: 'A felmérő neve' }
   ],
   dokumentumok: [
     { k: 'doc_reg', label: 'Forgalmi engedély', type: 'seg', opts: YN('van', 'nincs') },
     { k: 'doc_reg_valid', label: 'Érvényesség dátuma', type: 'date' },
+    { k: 'mot_valid', label: 'Műszaki vizsga érvényes', type: 'date' },
     { k: 'doc_title', label: 'Törzskönyv', type: 'seg', opts: YN('van', 'nincs') },
     { k: 'doc_title_why', label: 'Ha nincs, miért nincs', type: 'text', showIf: f => f.doc_title === 'nincs' },
     { k: 'doc_service', label: 'Szervizkönyv', type: 'seg', opts: YN('van', 'nincs') },
