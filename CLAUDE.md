@@ -30,7 +30,7 @@ Build nélküli, vanilla HTML/CSS/JS. Nincs npm, nincs framework.
 Automatikus, 350 ms debounce, IndexedDB-be (`touch()`), utána `Sync.queue()` (2,5 s múlva feltöltés). Egy felmérés rekord: `{id, created, updated, f:{}, checks:{}, pins:[], prior:'', layout, synced, up}` (`synced` = utoljára feltöltött `updated`; `up` = feltöltött fotók sha1-listája).
 
 ## Supabase (felhő)
-- Projekt: `auto26`, ref `ddnnltziasenuighdwgd`, régió eu-central-1, a „Prestivo” mellett ugyanabban a szervezetben. CLI-vel linkelve (`supabase link`).
+- Projekt: `auto26`, ref `aowzmlufkqalnfrodubo`, régió eu-central-1, az **immerdrive** Supabase-fiók „immerdrive” szervezetében (NEM a Prestivo-fiókban). CLI-vel linkelve (`supabase link`).
 - Séma: `supabase/migrations/*_init.sql` – `public.inspections` (`id` text PK, `plate`, `data` jsonb, `updated` bigint (kliens ms), `deleted` bool – puha törlés, `created_by/updated_by`), RLS: csak `authenticated` olvas/ír, törlés nincs. Fotók: privát `photos` bucket, `<felmérés id>/<sha1>.jpg`, csak JPEG, ≤5 MB.
 - Auth: e-mail + jelszó, **nyilvános regisztráció kikapcsolva** (`supabase/config.toml`). Felhasználót a Supabase Dashboardon kell felvenni (Authentication → Users → Add user, „Auto confirm”).
 - Szinkron (`sync.js`): offline-first; indításkor és listanyitáskor teljes szinkron (függő törlések → távoli lista → letöltés, ha a felhőben újabb → helyi módosítások feltöltése). Ütközésnél a nagyobb `updated` nyer; a szerkesztőben nyitott felmérést nem írja felül. Fotók: feltöltéskor data URL → Storage, a felhős JSON-ban útvonal; letöltéskor vissza data URL-lé.
