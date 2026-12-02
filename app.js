@@ -43,6 +43,7 @@ let cur = null;           // aktuális felmérés
 let page = 0;
 let dmgZoom = 1;
 let dmgType = 'damage';
+const dmgOpen = { damage: false, paint: false };   // jelöléslista-csoportok nyitott állapota
 let saveT;
 
 const newRec = () => ({ id: uid(), created: Date.now(), updated: Date.now(), f: {}, checks: {}, pins: [], prior: '' });
@@ -267,7 +268,7 @@ function renderDamage(m) {
     h('button', { 'aria-pressed': dmgType === 'paint', onclick: () => { dmgType = 'paint'; renderEditor(); } }, '■ Rétegvastagság eltérés'));
   const zoom = h('div', { class: 'viewtabs' }, [['1×', 1], ['1,7×', 1.7], ['2,5×', 2.5]].map(([l, z]) =>
     h('button', { 'aria-pressed': dmgZoom === z, onclick: () => { dmgZoom = z; renderEditor(); } }, '🔍 ' + l)));
-  const canvas = h('div', { class: 'canvas', style: `aspect-ratio:${V.w}/${V.h};width:${dmgZoom * 100}%` });
+  const canvas = h('div', { class: 'canvas' + (dmgZoom === 1 ? ' fit' : ''), style: `aspect-ratio:${V.w}/${V.h};width:${dmgZoom * 100}%` });
   canvas.innerHTML = `<svg viewBox="0 0 ${V.w} ${V.h}" role="img" aria-label="Autó kihajtott nézete"><defs><filter id="bl" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="9"/></filter></defs>${V.svg}</svg>`;
   const remap = () => {
     const svg = canvas.querySelector('svg');
@@ -300,15 +301,26 @@ function renderDamage(m) {
   });
   drawPins();
   setTimeout(() => { if (cur.pins.some(p => p.layout !== L)) { remap(); drawPins(); touch(); } }, 0);
-  const list = h('div', {});
-  if (!cur.pins.length) list.append(h('div', { class: 'empty-list' }, 'Még nincs jelölés. Koppints az autó ábrájára oda, ahol sérülés vagy rétegvastagság-eltérés van.'));
-  cur.pins.forEach((p, i) => list.append(h('div', { class: 'pinrow', onclick: () => openPin(p) },
-    h('span', { class: 'pin' + (p.type === 'paint' ? ' paint' : '') }, i + 1),
-    h('div', { class: 'info' }, h('b', {}, pinTitle(p)), h('span', {}, [p.panel || 'Karosszéria', p.note].filter(Boolean).join(' · '))),
-    p.photos[0] ? h('img', { src: p.photos[0], alt: '' }) : null)));
+  // jelölések listája az ábra alatt, típus szerint lenyitható csoportokban (a nyitott állapot megmarad)
+  const group = (type, title) => {
+    const items = cur.pins.map((p, i) => [p, i]).filter(([p]) => p.type === type);
+    return h('details', { class: 'acc', open: dmgOpen[type], ontoggle: e => { dmgOpen[type] = e.target.open; } },
+      h('summary', {}, h('span', { class: 'pin' + (type === 'paint' ? ' paint' : '') }, items.length), h('b', {}, title), h('span', { class: 'chev', 'aria-hidden': 'true' }, '›')),
+      h('div', { class: 'acc-body' }, items.length ? items.map(([p, i]) => h('div', { class: 'pinrow', onclick: () => openPin(p) },
+        h('span', { class: 'pin' + (p.type === 'paint' ? ' paint' : '') }, i + 1),
+        h('div', { class: 'info' }, h('b', {}, pinTitle(p)), h('span', {}, [p.panel || 'Karosszéria', p.note].filter(Boolean).join(' · '))),
+        p.photos[0] ? h('img', { src: p.photos[0], alt: '' }) : null))
+        : h('div', { class: 'acc-empty' }, 'Nincs ilyen jelölés.')));
+  };
   m.append(h('div', { class: 'dmg-wrap' },
-    h('div', {}, typeSeg, zoom, h('div', { class: 'canvas-card zoomwrap' }, canvas), h('div', { class: 'hint' }, 'Koppints az ábrára a jelöléshez · koppints egy jelölésre a szerkesztéséhez')),
-    h('div', {}, h('h2', { style: 'margin-top:0' }, `Jelölések (${cur.pins.length})`), list,
+    h('div', { class: 'dmg-tools' }, typeSeg, zoom),
+    h('div', { class: 'canvas-card zoomwrap' }, canvas),
+    h('div', { class: 'hint' }, 'Koppints az ábrára a jelöléshez · koppints egy jelölésre a szerkesztéséhez'),
+    h('div', {},
+      h('h2', { style: 'margin-top:0' }, `Jelölések (${cur.pins.length})`),
+      cur.pins.length ? null : h('div', { class: 'acc-empty' }, 'Még nincs jelölés. Koppints az autó ábrájára oda, ahol sérülés vagy rétegvastagság-eltérés van.'),
+      group('damage', 'Sérülések'),
+      group('paint', 'Rétegvastagság eltérések'),
       h('h2', {}, 'Korábbi sérülések / javítások leírása'),
       h('textarea', { rows: 5, placeholder: 'Pl. 2022-ben első lökhárító javítva…', oninput: e => { cur.prior = e.target.value; touch(); } }, cur.prior || ''))));
 }

@@ -65,7 +65,6 @@ input:focus,textarea:focus{border-color:var(--navy);box-shadow:0 0 0 3px #0a0a45
 .empty-list{text-align:center;color:var(--mut);padding:40px 10px}
 /* sérülés */
 .dmg-wrap{display:grid;gap:16px;grid-template-columns:minmax(0,1fr)}.dmg-wrap>*{min-width:0}html,body{overflow-x:hidden}
-@media(min-width:900px){.dmg-wrap{grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr)}}
 .viewtabs{display:flex;gap:8px;overflow-x:auto;margin-bottom:10px}
 .viewtabs button{flex:1 0 auto;min-height:46px;padding:0 16px;border:1.5px solid var(--line);background:#fff;border-radius:12px;font-weight:600;cursor:pointer}
 .viewtabs button[aria-pressed=true]{background:var(--navy);border-color:var(--navy);color:#fff}
@@ -110,7 +109,7 @@ dialog::backdrop{background:#0a0a4577}
 .toast.show{opacity:1}
 @media print{header.top .stepper,.nav,.toast,.no-print{display:none!important}header.top{position:static}main{padding:0}body{background:#fff}.card{break-inside:avoid}}
 
-.zoomwrap{overflow:auto;max-height:76vh;max-width:620px;margin:0 auto;-webkit-overflow-scrolling:touch}
+.zoomwrap{overflow:auto;max-height:76vh;margin:0 auto;-webkit-overflow-scrolling:touch}
 .zoomwrap .canvas{margin:0}
 .canvas svg *{vector-effect:non-scaling-stroke}
 
@@ -121,7 +120,6 @@ dialog::backdrop{background:#0a0a4577}
 .pinrow .pin{width:30px;height:30px;flex:0 0 30px}
 
 
-@media(min-width:900px){.dmg-wrap.one{grid-template-columns:minmax(0,1fr)}}
 
 
 /* generált ábra: átlátszó, koppintható panelek a rajz fölött (evenodd: a lyukak – pl. fényszóró – kimaradnak) */
@@ -129,4 +127,20 @@ dialog::backdrop{background:#0a0a4577}
 .canvas svg path.pn:hover{fill:#2b5cff;fill-opacity:.12}
 .canvas svg path.pn.hit-d{fill:#e5301f;fill-opacity:.30;stroke:none}
 .canvas svg path.pn.hit-p{fill:#f0a500;fill-opacity:.34;stroke:none}
-.zoomwrap{max-width:760px}
+.zoomwrap{width:100%}
+/* 1×-nél az ábra kiférjen a képernyő magasságába (iPad fekvő módban is) */
+.canvas.fit{max-width:calc((76vh - 24px) * 1276 / 1090);margin:0 auto}
+.dmg-wrap{gap:12px}
+.dmg-tools{display:grid;gap:10px}.dmg-tools>*{margin:0!important}
+@media(min-width:700px){.dmg-tools{grid-template-columns:1fr 1fr}}
+.dmg-wrap .hint{margin-top:-4px}
+/* lenyitható jelöléslista */
+.acc{border:1px solid var(--line);border-radius:14px;background:#fff;margin-bottom:10px;overflow:hidden}
+.acc summary{display:flex;align-items:center;gap:12px;min-height:56px;padding:10px 16px;cursor:pointer;list-style:none;user-select:none}
+.acc summary::-webkit-details-marker{display:none}
+.acc summary .pin{position:static;margin:0;flex:0 0 30px;width:30px;height:30px;box-shadow:none;font-size:13px}
+.acc summary b{flex:1;font-size:17px}
+.acc .chev{font-size:26px;line-height:1;color:var(--mut);transition:transform .15s}
+.acc[open] .chev{transform:rotate(90deg)}
+.acc-body{padding:0 10px 2px}
+.acc-empty{color:var(--mut);padding:4px 6px 14px;font-size:15px}
