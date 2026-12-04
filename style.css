@@ -203,7 +203,6 @@ input[type=date]{-webkit-appearance:none;appearance:none;display:block}
 .gl-item img{display:block;width:100%;height:100%;object-fit:cover}
 .gl-n{position:absolute;right:6px;bottom:6px;background:#0a0a45cc;color:#fff;font-size:12px;font-weight:700;border-radius:999px;padding:2px 8px}
 .gallery .addph{width:auto;height:auto;aspect-ratio:4/3;gap:2px;align-content:center;padding:6px}
-.addph-ic{font-size:26px;line-height:1}
 .gl-hint{font-size:13px;color:var(--mut);margin-top:8px}
 dialog.viewer{position:fixed;inset:0;width:100vw;max-width:none;height:100vh;height:100dvh;max-height:none;margin:0;border-radius:0;background:#05051a;color:#fff;box-shadow:none;overflow:hidden;display:none;flex-direction:column}
 dialog.viewer[open]{display:flex}
@@ -276,9 +275,16 @@ dialog.ask::backdrop{background:#0a0a4588}
 /* fotózás / feltöltés */
 .addph.cam{border-color:var(--navy);border-style:solid;color:var(--navy);background:#eef0ff}
 .vw-btn{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-height:62px;font-size:14px}
-.vw-btn .addph-ic{font-size:22px}
 .ph-actions{display:flex;gap:10px;margin-bottom:10px}
 .ph-btn{flex:1;display:flex;align-items:center;justify-content:center;gap:8px;min-height:54px;border:1.5px solid var(--line);border-radius:14px;background:#fff;font-weight:700;font-size:16px;cursor:pointer;user-select:none;-webkit-user-select:none}
 .ph-btn.cam{border-color:var(--navy);background:#eef0ff;color:var(--navy)}
-.ph-btn .addph-ic{font-size:22px}
 .gallery:empty{display:none}
+/* vonalas ikonok */
+.ic{display:inline-flex;flex:0 0 auto;width:22px;height:22px}
+.ic svg{width:100%;height:100%;display:block}
+.menu-item{display:flex;align-items:center;gap:12px}
+.menu-item .ic{color:var(--mut)}
+.menu-item.danger .ic{color:inherit}
+.ph-btn .ic{width:24px;height:24px}
+.vw-btn .ic{width:24px;height:24px}
+.menu-item.cancel{justify-content:center}
