@@ -1,4 +1,4 @@
-const C = 'auto26-v10';
+const C = 'auto26-v11';
 const LIB = 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.min.js';
 const FILES = ['./', 'index.html', 'style.css', 'makes.js', 'data.js', 'car.js', 'config.js', 'sync.js', 'app.js', 'logo.png', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png', 'icons/favicon-32.png', LIB];
 self.addEventListener('install', e => { e.waitUntil(caches.open(C).then(c => c.addAll(FILES))); self.skipWaiting(); });
