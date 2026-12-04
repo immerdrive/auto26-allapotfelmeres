@@ -244,3 +244,9 @@ dialog.viewer::backdrop{background:#05051a}
   .vw-nav{width:42px;height:56px;font-size:30px}
 }
 .vw-x:focus:not(:focus-visible),.vw-btn:focus:not(:focus-visible){outline:none}
+/* egyedi / külföldi rendszám kapcsoló */
+.fcheck{display:inline-flex;align-items:center;gap:10px;margin-top:8px;min-height:40px;font-size:14px;font-weight:600;color:var(--mut);cursor:pointer;user-select:none;-webkit-user-select:none}
+.fcheck input{width:22px;height:22px;accent-color:var(--navy);margin:0}
+/* köszöntés */
+.hello{display:flex;align-items:baseline;flex-wrap:wrap;gap:4px 10px;font-size:17px;color:var(--navy);margin:2px 0 4px}
+.link-btn{border:0;background:none;padding:4px 0;color:var(--mut);font-size:14px;text-decoration:underline;cursor:pointer}

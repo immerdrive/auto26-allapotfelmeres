@@ -151,6 +151,13 @@ const Sync = (() => {
       return session;
     },
     async signOut() { await sb.auth.signOut(); session = null; setStatus('idle'); },
+    // a felhasználó saját neve (a felmérésekre ez kerül felmérőként); a fiók adataiban tároljuk
+    async setName(name) {
+      const { data, error } = await sb.auth.updateUser({ data: { name } });
+      if (error) throw error;
+      if (session) session = { ...session, user: data.user };
+      return data.user;
+    },
     // módosítás után: kis késleltetéssel feltöltjük
     queue() { if (!enabled || !session) return; if (status !== 'busy') setStatus(navigator.onLine ? 'pending' : 'offline'); clearTimeout(timer); timer = setTimeout(sync, 2500); },
     sync,

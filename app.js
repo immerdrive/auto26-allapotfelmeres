@@ -47,7 +47,10 @@ const dmgOpen = { damage: false, paint: false };   // jelöléslista-csoportok n
 let saveT;
 
 // a felmérő neve a belépett felhasználóból (név, ha meg van adva a Supabase-ben, különben e-mail)
-const inspectorName = () => (typeof Sync !== 'undefined' && Sync.user) ? (Sync.user.user_metadata?.name || Sync.user.email || '') : '';
+// a belépett felmérő neve (a fiókban tárolva; offline mentés esetén az eszközön is)
+const userName = () => (typeof Sync !== 'undefined' && Sync.user) ? (Sync.user.user_metadata?.name || localStorage.getItem('auto26_name_' + Sync.user.id) || '') : '';
+const firstName = n => n.trim().split(/\s+/).pop();   // magyar névsorrend: a keresztnév a végén
+const inspectorName = () => userName() || ((typeof Sync !== 'undefined' && Sync.user?.email) || '');
 const newRec = () => ({ id: uid(), created: Date.now(), updated: Date.now(), f: { inspector: inspectorName() || undefined }, checks: {}, pins: [], prior: '' });
 let focusField = null;    // az összegzés hiánylistájáról ide ugrunk
 let listQ = '';           // a lista keresőmezőjének tartalma
@@ -113,9 +116,11 @@ async function renderList() {
     h('header', { class: 'top' }, h('div', { class: 'top-row', style: 'padding-bottom:10px' },
       h('img', { class: 'logo', src: 'logo.png', alt: 'AUTO26.HU' }),
       syncChip(),
-      Sync.user ? h('div', { class: 'user-box' }, h('span', { class: 'user-mail' }, Sync.user.email),
+      Sync.user ? h('div', { class: 'user-box' }, h('span', { class: 'user-mail' }, userName() || Sync.user.email),
         h('button', { class: 'ghost-btn small', onclick: logout }, 'Kilépés')) : null)),
     h('main', {},
+      Sync.user && userName() ? h('div', { class: 'hello' }, h('span', {}, 'Üdv, ', h('b', {}, firstName(userName())), '! 👋'),
+        h('button', { class: 'link-btn', onclick: () => askName(false) }, 'Név módosítása')) : null,
       h('h1', {}, 'Gépjármű állapotfelmérő lap'),
       h('div', { class: 'list-actions' },
         h('button', { class: 'primary-btn', onclick: async () => { const r = newRec(); await DB.put(r); cur = r; Sync.queue(); go(`#/e/${r.id}/0`); } }, '+ Új állapotfelmérés'),
@@ -201,26 +206,88 @@ function seg(def, rerender) {
 }
 // ékezet- és kisbetű-független összehasonlításhoz
 const norm = v => String(v ?? '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').trim();
-// rendszám: régi (ABC-123) és új (AA BC-123) formátum; egyéb (pl. egyedi) rendszám marad, ahogy beírták
-function fmtPlate(v) {
-  const c = String(v || '').toUpperCase().replace(/[^A-Z0-9]/g, ''); let m;
-  if ((m = c.match(/^([A-Z]{3})(\d{3})$/))) return `${m[1]}-${m[2]}`;
-  if ((m = c.match(/^([A-Z]{2})([A-Z]{2})(\d{3})$/))) return `${m[1]} ${m[2]}-${m[3]}`;
-  return String(v || '').toUpperCase().trim();
+// ---------- beviteli maszkok: a rossz formátumot be sem lehet írni ----------
+// fmt(nyers szöveg, mezőleírás, előző tárolt érték) → { v: megjelenített érték, bad: üzenet, ha karaktert dobtunk el }
+const dig = v => String(v ?? '').replace(/\D/g, '');
+const group3 = d => d.replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
+const PLATE_RE = /^([A-Z]{3}-\d{3}|[A-Z]{2} [A-Z]{2}-\d{3})$/;   // régi: ABC-123, új (2022-től): AA BC-123
+const TIRE_RE = /^\d{3}\/\d{2} R\d{2}$/;                           // 205/55 R16
+const MASKS = {
+  plate: {
+    sig: /[A-Z0-9]/i,
+    fmt(raw) {
+      const up = raw.toUpperCase();
+      if (cur && cur.f.plate_custom) {   // egyedi / külföldi rendszám: betű, szám, szóköz, kötőjel, max. 12
+        const v = up.replace(/[^A-Z0-9 -]/g, '').replace(/ {2,}/g, ' ').replace(/^[ -]+/, '').slice(0, 12);
+        return { v, bad: /[^A-Z0-9 -]/.test(up) ? 'Csak betű, szám, szóköz és kötőjel írható' : '' };
+      }
+      // előbb 3 vagy 4 betű, utána legfeljebb 3 szám; a kötőjelet és a szóközt magunk tesszük be
+      const c = up.replace(/[^A-Z0-9]/g, '');
+      const L = c.match(/^[A-Z]{0,4}/)[0], D = L.length >= 3 ? c.slice(L.length).match(/^\d{0,3}/)[0] : '';
+      const v = (L.length === 4 ? L.slice(0, 2) + ' ' + L.slice(2) : L) + (D ? '-' + D : '');
+      return { v, bad: L.length + D.length < c.length || /[^A-Z0-9 -]/.test(up) ? 'Rendszám: ABC-123 vagy AA BC-123 (egyedi / külföldi rendszámnál kapcsold be lent)' : '' };
+    }
+  },
+  vin: {
+    sig: /[A-Z0-9]/i,
+    fmt(raw) {
+      const up = raw.toUpperCase().replace(/[\s-]/g, ''), ok = up.replace(/[^A-HJ-NPR-Z0-9]/g, '');
+      const v = ok.slice(0, 17);
+      return { v, bad: /[IOQ]/.test(up) ? 'Az alvázszámban nem lehet I, O vagy Q betű' : ok.length < up.length ? 'Az alvázszámban csak betű és szám lehet' : ok.length > 17 ? 'Az alvázszám 17 karakter' : '' };
+    }
+  },
+  tire: {
+    sig: /\d/,
+    fmt(raw) {
+      const d = dig(raw);
+      const v = d.slice(0, 3) + (d.length > 3 ? '/' + d.slice(3, 5) : '') + (d.length > 5 ? ' R' + d.slice(5, 7) : '');
+      return { v, bad: /[^0-9\/\sRrZz]/.test(raw) || d.length > 7 ? 'Gumiméret formátuma: 205/55 R16 (csak a számokat kell beírni)' : '' };
+    }
+  },
+  number: {
+    sig: /\d/,
+    show: (v, d) => d.group ? group3(dig(v)) : dig(v),
+    store: v => dig(v),
+    fmt(raw, d, prev) {
+      const s = dig(raw).replace(/^0+(?=\d)/, '');
+      if (d.max && +s > d.max) return { v: MASKS.number.show(prev, d), bad: `Legfeljebb ${group3(String(d.max))}${d.unit ? ' ' + d.unit : ''}` };
+      return { v: d.group ? group3(s) : s, bad: /[^\d\s]/.test(raw) ? 'Ide csak számjegy írható' : '' };
+    }
+  }
+};
+// maszk alkalmazása gépelés közben; a kurzor a helyén marad. Visszaadja a tárolandó értéket.
+function remask(inp, m, d = {}, prev) {
+  const raw = inp.value, pos = inp.selectionStart ?? raw.length;
+  const before = [...raw.slice(0, pos)].filter(c => m.sig.test(c)).length;
+  const { v, bad } = m.fmt(raw, d, prev);
+  if (bad) toast(bad);
+  if (v !== raw) {
+    inp.value = v;
+    let i = 0, n = 0; while (i < v.length && n < before) { if (m.sig.test(v[i])) n++; i++; }
+    try { inp.setSelectionRange(i, i); } catch {}
+  }
+  return m.store ? m.store(v) : v;
 }
-// alvázszám: 17 karakter, I, O, Q nem szerepelhet benne
-function vinNote(v) {
-  if (!v) return '';
-  if (/[IOQ]/.test(v)) return '⚠ Az alvázszámban nem lehet I, O vagy Q betű';
-  return v.length === 17 ? '✓ 17 karakter' : `⚠ ${v.length}/17 karakter`;
+const comboOpts = (d, f) => (typeof d.opts === 'function' ? d.opts(f) : d.opts) || [];
+// mező alatti megjegyzés; „⚠”-tel kezdődik, ha az érték hibás vagy hiányos
+function fieldNote(d, f) {
+  const v = f[d.k];
+  if (d.type === 'plate') return !v ? '' : f.plate_custom ? 'Egyedi / külföldi rendszám – szabad formátum' : PLATE_RE.test(v) ? (v.includes(' ') ? '✓ Új formátum (AA BC-123)' : '✓ Régi formátum (ABC-123)') : '⚠ Hiányos rendszám (ABC-123 vagy AA BC-123)';
+  if (d.type === 'vin') return !v ? '' : v.length === 17 && !/[^A-HJ-NPR-Z0-9]/.test(v) ? '✓ 17 karakter' : `⚠ ${v.length}/17 karakter`;
+  if (d.type === 'tire') return v && !TIRE_RE.test(v) ? '⚠ Hiányos méret (pl. 205/55 R16)' : '';
+  if (d.type === 'combo' && d.strict && v) { const o = comboOpts(d, f); if (o.length && !o.includes(v)) return '⚠ Nem listaelem – válassz a listából'; }
+  return d.note ? d.note(f) : '';
 }
+const ALL_FIELDS = () => Object.values(FORMS).flat();
+const badFields = f => ALL_FIELDS().filter(d => f[d.k] && (!d.showIf || d.showIf(f)) && fieldNote(d, f).startsWith('⚠')).map(d => d.k);
 // kereshető lenyíló lista (szabad szöveg is megengedett)
-function combo(d, id) {
-  const opts = () => (typeof d.opts === 'function' ? d.opts(cur.f) : d.opts) || [];
+function combo(d, id, onSet) {
+  const opts = () => comboOpts(d, cur.f);
+  const strict = () => d.strict && opts().length > 0;   // csak listaelem fogadható el (a listákban van „Egyéb”)
   const inp = h('input', { id, type: 'text', autocomplete: 'off', autocapitalize: 'characters', spellcheck: 'false', placeholder: d.ph || '', value: cur.f[d.k] ?? '', role: 'combobox', 'aria-expanded': 'false' });
   const list = h('div', { class: 'combo-list', role: 'listbox' });
   const wrap = h('div', { class: 'combo' }, inp, h('span', { class: 'combo-arrow', 'aria-hidden': 'true' }, '▾'), list);
-  const set = val => { cur.f[d.k] = val || undefined; touch(); };
+  const set = val => { cur.f[d.k] = val || undefined; touch(); onSet && onSet(); };
   // véglegesítéskor (választás / mező elhagyása): más gyártmánynál a nem odaillő modellt töröljük
   const settle = () => {
     if (d.k !== 'make' || !cur.f.model) return;
@@ -235,7 +302,7 @@ function combo(d, id) {
     list.innerHTML = '';
     m.slice(0, 100).forEach(x => list.append(h('button', { type: 'button', class: 'combo-opt' + (x === cur.f[d.k] ? ' on' : ''), role: 'option',
       onpointerdown: e => e.preventDefault(), onclick: () => { inp.value = x; set(x); settle(); close(); inp.blur(); } }, x)));
-    if (!m.length) list.append(h('div', { class: 'combo-empty' }, all.length ? 'Nincs találat – a beírt érték marad' : (d.k === 'model' && !cur.f.make ? 'Előbb válaszd ki a gyártmányt' : 'Írd be az értéket')));
+    if (!m.length) list.append(h('div', { class: 'combo-empty' }, all.length ? (strict() ? 'Nincs találat – válassz a listából (vagy „Egyéb”)' : 'Nincs találat – a beírt érték marad') : (d.k === 'model' && !cur.f.make ? 'Előbb válaszd ki a gyártmányt' : 'Írd be az értéket')));
     list.classList.add('open'); inp.setAttribute('aria-expanded', 'true');
   };
   inp.addEventListener('focus', () => {
@@ -244,13 +311,24 @@ function combo(d, id) {
     const top = wrap.getBoundingClientRect().top;
     if (top > innerHeight * 0.4) window.scrollBy({ top: top - 130, behavior: 'smooth' });
   });
-  inp.addEventListener('input', () => { inp.dataset.typed = '1'; set(inp.value.trim()); show(); });
+  inp.addEventListener('input', () => {
+    inp.dataset.typed = '1';
+    const v = inp.value.trim(), hit = opts().find(x => norm(x) === norm(v));
+    // szigorú listánál gépelés közben csak pontos egyezést (vagy törlést) mentünk
+    if (!strict() || !v || hit) set(hit || v);
+    show();
+  });
   inp.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); const f = list.querySelector('.combo-opt'); if (f && inp.dataset.typed) f.click(); else { close(); inp.blur(); } } if (e.key === 'Escape') { close(); inp.blur(); } });
   inp.addEventListener('blur', () => {
     setTimeout(close, 120);
     // ha a beírt szöveg egy listaelemmel egyezik, a lista szerinti alakot mentjük
     const hit = opts().find(x => norm(x) === norm(inp.value));
     if (hit && hit !== inp.value) { inp.value = hit; set(hit); }
+    else if (!hit && inp.value.trim() && strict()) {   // nem listaelem: visszaáll az előző érvényes értékre
+      toast('Csak a listából választhatsz (ha nincs benne: „Egyéb”)');
+      const prev = cur.f[d.k]; inp.value = prev && opts().includes(prev) ? prev : '';
+      if (inp.value !== (prev || '')) set(inp.value);
+    }
     settle();
   });
   return wrap;
@@ -273,29 +351,35 @@ function fieldsBlock(defs, host) {
       if (d.showIf && !d.showIf(cur.f)) return;
       const id = 'f_' + d.k; let inp;
       const note = h('div', { class: 'fnote' });
-      const upd = () => { const t = d.type === 'vin' ? vinNote(cur.f[d.k] || '') : d.note ? d.note(cur.f) : ''; note.textContent = t; note.classList.toggle('warn', t.startsWith('⚠')); };
+      const upd = () => { const t = fieldNote(d, cur.f); note.textContent = t; note.classList.toggle('warn', t.startsWith('⚠')); };
+      let extra = null;
       if (d.type === 'seg') inp = seg(d, () => { const y = scrollY; draw(); scrollTo(0, y); });
       else if (d.type === 'area') inp = h('textarea', { id, rows: d.rows || 3, oninput: e => { cur.f[d.k] = e.target.value; touch(); } }, cur.f[d.k] || '');
-      else if (d.type === 'combo') inp = combo(d, id);
+      else if (d.type === 'combo') inp = combo(d, id, upd);
       else if (d.type === 'yearmonth') inp = yearMonth(d, id);
       else if (d.type === 'date') {
         // natív dátumválasztó; tárolás a korábbi ÉÉÉÉ.HH.NN formában
         const v = /^\d{4}\.\d{2}\.\d{2}$/.test(cur.f[d.k] || '') ? cur.f[d.k].replace(/\./g, '-') : '';
         inp = h('input', { id, type: 'date', value: v, onchange: e => { cur.f[d.k] = e.target.value ? e.target.value.replace(/-/g, '.') : undefined; touch(); } });
       } else {
-        const num = d.type === 'number', up = d.type === 'plate' || d.type === 'vin';
-        inp = h('input', { id, type: num ? 'number' : 'text', inputmode: num ? 'numeric' : null, maxlength: d.type === 'vin' ? 17 : null,
-          autocapitalize: up ? 'characters' : null, spellcheck: up ? 'false' : null, autocomplete: 'off', placeholder: d.ph || '', value: cur.f[d.k] ?? '',
+        const m = MASKS[d.type], up = d.type === 'plate' || d.type === 'vin';
+        inp = h('input', { id, type: 'text', inputmode: d.type === 'number' || d.type === 'tire' ? 'numeric' : null,
+          autocapitalize: up ? 'characters' : null, spellcheck: m ? 'false' : null, autocomplete: 'off', placeholder: d.ph || '',
+          value: m && m.show ? m.show(cur.f[d.k], d) : cur.f[d.k] ?? '',
           oninput: e => {
-            if (d.type === 'vin') e.target.value = e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, '');
-            else if (up) e.target.value = e.target.value.toUpperCase();
-            cur.f[d.k] = e.target.value; if (d.k === 'plate') refreshPlate(); upd(); touch();
-          },
-          onblur: d.type === 'plate' ? e => { const v = fmtPlate(e.target.value); if (v !== e.target.value) { e.target.value = v; cur.f[d.k] = v; refreshPlate(); touch(); } } : null });
+            const v = m ? remask(e.target, m, d, cur.f[d.k]) : e.target.value;
+            cur.f[d.k] = m ? (v || undefined) : v; if (d.k === 'plate') refreshPlate(); upd(); touch();
+          } });
+        if (d.type === 'plate') extra = h('label', { class: 'fcheck' }, h('input', { type: 'checkbox', checked: !!cur.f.plate_custom, onchange: e => {
+          cur.f.plate_custom = e.target.checked || undefined;
+          // visszakapcsoláskor a meglévő értéket a szabványos formára igazítjuk
+          if (!e.target.checked && cur.f.plate) { const v = MASKS.plate.fmt(cur.f.plate).v; cur.f.plate = v || undefined; inp.value = v; refreshPlate(); }
+          upd(); touch();
+        } }), 'Egyedi / külföldi rendszám');
         if (d.unit) inp = h('div', { class: 'unit' }, inp, h('span', {}, d.unit));
       }
       upd();
-      box.append(h('div', { class: 'field' + (d.type === 'area' ? ' wide' : ''), 'data-k': d.k }, h('label', { class: 'lbl', for: id }, d.label), inp, note));
+      box.append(h('div', { class: 'field' + (d.type === 'area' ? ' wide' : ''), 'data-k': d.k }, h('label', { class: 'lbl', for: id }, d.label), inp, note, extra));
     });
   };
   draw(); host.append(box);
@@ -449,7 +533,7 @@ function openPin(p, isNew) {
       ? h('div', {}, h('label', { class: 'lbl', style: 'display:block;margin:14px 0 6px;font-size:13px;font-weight:600;color:var(--mut)' }, 'Sérülés típusa'),
           h('div', { class: 'chips' }, DAMAGE_SUBS.map(s => h('button', { 'aria-pressed': p.sub === s, onclick: () => { p.sub = p.sub === s ? '' : s; touch(); draw(); } }, s))))
       : h('div', { class: 'field', style: 'margin-top:14px' }, h('label', { class: 'lbl', style: 'display:block;margin-bottom:6px;font-size:13px;font-weight:600;color:var(--mut)' }, 'Mért rétegvastagság'),
-          h('div', { class: 'unit' }, h('input', { type: 'number', inputmode: 'numeric', value: p.thick, oninput: e => { p.thick = e.target.value; touch(); } }), h('span', {}, 'µm')));
+          h('div', { class: 'unit' }, h('input', { type: 'text', inputmode: 'numeric', autocomplete: 'off', value: dig(p.thick), oninput: e => { p.thick = remask(e.target, MASKS.number, { max: 9999, unit: 'µm' }, p.thick); touch(); } }), h('span', {}, 'µm')));
     // fotók: nagy csempék; koppintásra teljes képernyős nézegető (lapozás, csere, törlés)
     const photos = h('div', {},
       h('div', { class: 'gallery' },
@@ -474,7 +558,7 @@ function openPin(p, isNew) {
   dlg.onclose = () => { dlg.onclose = null; if (cur) renderEditor(); };
   dlg.showModal();
 }
-$('#dlg').addEventListener('click', e => { if (e.target.id === 'dlg') e.target.close(); });
+$('#dlg').addEventListener('click', e => { if (e.target.id === 'dlg' && !e.target.dataset.lock) e.target.close(); });
 
 // ---------- teljes képernyős fotónézegető (jelölés fotói) ----------
 // p: a jelölés (a p.photos tömböt módosítja); after: módosítás után hívódik (pl. az alatta lévő nézet frissítése)
@@ -530,20 +614,21 @@ function renderSummary(m) {
   // hiányzó kötelező alapadatok – koppintásra odaugrik
   const FORM_PAGE = { azonosito: 'alap', dokumentumok: 'alap', tisztasag: 'allapot', muszakiallapot: 'allapot', szerviz: 'szerviz', gumi: 'szerviz' };
   const where = k => { const [fk, defs] = Object.entries(FORMS).find(([, ds]) => ds.some(d => d.k === k)) || []; return { label: (defs || []).find(d => d.k === k)?.label || k, page: Math.max(0, PAGES.findIndex(p => p.id === FORM_PAGE[fk])) }; };
-  const missing = REQUIRED.filter(k => !f[k] && f[k] !== 0);
-  m.append(missing.length
-    ? h('div', { class: 'card missing no-print' }, h('h2', { style: 'margin-top:0' }, `⚠ Hiányzó alapadatok (${missing.length})`),
-        h('div', { class: 'miss-list' }, missing.map(k => { const w = where(k); return h('button', { class: 'miss-btn', onclick: () => { focusField = k; go(`#/e/${cur.id}/${w.page}`); } }, w.label + ' ›'); })))
-    : h('div', { class: 'card complete no-print' }, '✓ Minden kötelező alapadat ki van töltve.'));
+  const missing = REQUIRED.filter(k => !f[k] && f[k] !== 0), bad = badFields(f);
+  const probs = [...missing.map(k => [k, '']), ...bad.map(k => [k, ' (hibás)'])];
+  m.append(probs.length
+    ? h('div', { class: 'card missing no-print' }, h('h2', { style: 'margin-top:0' }, `⚠ ${bad.length ? (missing.length ? 'Hiányzó vagy hibás adatok' : 'Hibás adatok') : 'Hiányzó alapadatok'} (${probs.length})`),
+        h('div', { class: 'miss-list' }, probs.map(([k, t]) => { const w = where(k); return h('button', { class: 'miss-btn', onclick: () => { focusField = k; go(`#/e/${cur.id}/${w.page}`); } }, w.label + t + ' ›'); })))
+    : h('div', { class: 'card complete no-print' }, '✓ Minden kötelező alapadat ki van töltve, a formátumok rendben.'));
   m.append(h('div', { class: 'card sum' }, h('h2', { style: 'margin-top:0' }, 'Gépjármű'),
     dl([['Rendszám', f.plate], ['Alvázszám', f.vin], ['Gyártmány / modell', [f.make, f.model].filter(Boolean).join(' ')], ['Évjárat', ymText(f)], ['Kivitel', f.body], ['Üzemanyag', f.fuel],
-      ['Teljesítmény', f.kw && `${f.kw} kW (${Math.round(f.kw * 1.35962)} LE)`], ['Hengerűrtartalom', f.ccm && f.ccm + ' cm³'], ['Szín', f.color], ['Km állás', f.km && f.km + ' km'], ['Váltó', f.gearbox],
+      ['Teljesítmény', f.kw && `${f.kw} kW (${Math.round(f.kw * 1.35962)} LE)`], ['Hengerűrtartalom', f.ccm && f.ccm + ' cm³'], ['Szín', f.color], ['Km állás', f.km && group3(dig(f.km)) + ' km'], ['Váltó', f.gearbox],
       ['Tulajdonosok száma', f.owners], ['Biztosítás', f.insurance], ['Magyarországi', f.hu], ['Matrica', f.vignette],
       ['Forgalmi engedély', [f.doc_reg, f.doc_reg_valid && 'érvényes: ' + f.doc_reg_valid].filter(Boolean).join(', ')],
       ['Műszaki vizsga érvényes', f.mot_valid],
       ['Törzskönyv', [f.doc_title, f.doc_title_why].filter(Boolean).join(' – ')],
       ['Szervizkönyv', [f.doc_service, f.doc_service_until && 'vezetve: ' + f.doc_service_until].filter(Boolean).join(', ')],
-      ['Rendszeresen szervizelt', f.serviced], ['Utolsó szervíz', f.last_service_km && f.last_service_km + ' km'],
+      ['Rendszeresen szervizelt', f.serviced], ['Utolsó szervíz', f.last_service_km && group3(dig(f.last_service_km)) + ' km'],
       ['Felmérő', f.inspector], ['Felmérés kezdete', new Date(cur.created).toLocaleString('hu-HU', { dateStyle: 'short', timeStyle: 'short' })]])));
   Object.entries(SECTIONS).forEach(([key, S]) => {
     const labels = [];
@@ -578,6 +663,7 @@ function renderSummary(m) {
 })();
 function start() {
   route();
+  if (Sync.user && !userName()) askName(true);   // első belépéskor megkérdezzük a nevét
   Sync.sync().then(changed => { if (changed && !location.hash.startsWith('#/e/')) renderList(); });
 }
 
@@ -609,6 +695,37 @@ function renderLogin(msg) {
   app.append(h('header', { class: 'top' }, h('div', { class: 'top-row', style: 'padding-bottom:10px' }, h('img', { class: 'logo', src: 'logo.png', alt: 'AUTO26.HU' }))),
     h('main', {}, form));
   email.focus();
+}
+// név megadása / módosítása; force: első belépéskor nem lehet kihagyni
+function askName(force) {
+  const dlg = $('#dlg');
+  const inp = h('input', { type: 'text', autocomplete: 'name', autocapitalize: 'words', placeholder: 'pl. Kiss Gyula', value: userName(), maxlength: 60 });
+  const err = h('div', { class: 'login-err' });
+  const btn = h('button', { class: 'primary-btn', type: 'submit' }, 'Mentés');
+  dlg.innerHTML = '';
+  dlg.append(h('form', { class: 'sheet', style: 'display:grid;gap:12px', onsubmit: async e => {
+    e.preventDefault();
+    const name = inp.value.trim().replace(/\s+/g, ' ');
+    if (name.length < 3 || !/\s/.test(name)) { err.textContent = 'Add meg a teljes neved (vezeték- és keresztnév).'; return; }
+    btn.disabled = true; btn.textContent = 'Mentés…';
+    const email = Sync.user.email, key = 'auto26_name_' + Sync.user.id;
+    try { await Sync.setName(name); localStorage.removeItem(key); }
+    catch { localStorage.setItem(key, name); toast('Offline: a név ezen az eszközön mentve'); }
+    // a korábbi felmérésein az e-mail-cím helyett a neve szerepeljen
+    for (const r of await DB.all()) if (r.f.inspector === email) { r.f.inspector = name; r.updated = Date.now(); await DB.put(r); }
+    Sync.queue();
+    delete dlg.dataset.lock; dlg.close();
+    if (!cur) renderList();
+  } },
+    h('h3', { style: 'margin:0' }, force ? 'Üdv! Hogy hívnak?' : 'A neved'),
+    h('p', { style: 'margin:0;color:var(--mut)' }, 'Ez a név kerül a felméréseidre felmérőként.'),
+    inp, err,
+    h('div', { class: 'row-actions', style: 'margin-top:4px' },
+      force ? null : h('button', { class: 'ghost-btn', type: 'button', onclick: () => dlg.close() }, 'Mégse'), btn)));
+  if (force) dlg.dataset.lock = '1'; else delete dlg.dataset.lock;
+  dlg.oncancel = e => { if (dlg.dataset.lock) e.preventDefault(); };
+  dlg.onclose = null;
+  dlg.showModal(); inp.focus();
 }
 async function logout() {
   const n = await Sync.unsyncedCount();
