@@ -89,7 +89,6 @@ let saveT;
 // a felmérő neve a belépett felhasználóból (név, ha meg van adva a Supabase-ben, különben e-mail)
 // a belépett felmérő neve (a fiókban tárolva; offline mentés esetén az eszközön is)
 const userName = () => (typeof Sync !== 'undefined' && Sync.user) ? (Sync.user.user_metadata?.name || localStorage.getItem('auto26_name_' + Sync.user.id) || '') : '';
-const firstName = n => n.trim().split(/\s+/).pop();   // magyar névsorrend: a keresztnév a végén
 const inspectorName = () => userName() || ((typeof Sync !== 'undefined' && Sync.user?.email) || '');
 const newRec = () => ({ id: uid(), created: Date.now(), updated: Date.now(), f: { inspector: inspectorName() || undefined }, checks: {}, pins: [], prior: '' });
 let focusField = null;    // az összegzés hiánylistájáról ide ugrunk
@@ -163,7 +162,6 @@ async function renderList() {
       Sync.user ? h('div', { class: 'hdr-right' }, syncChip(),
         h('button', { class: 'avatar', 'aria-label': 'Fiók: ' + (nm || Sync.user.email), onclick: userMenu }, initials(nm || Sync.user.email))) : null)),
     h('main', {},
-      Sync.user && nm ? h('div', { class: 'hello' }, 'Üdv, ', h('b', {}, firstName(nm)), '! 👋') : null,
       h('h1', {}, 'Gépjármű állapotfelmérő lap'),
       recs.length ? listWithSearch(recs, r => {
         const miss = probCount(r.f), dirty = Sync.user && Sync.isDirty(r);
