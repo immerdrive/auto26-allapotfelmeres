@@ -109,35 +109,64 @@ async function route() {
 window.addEventListener('hashchange', route);
 
 // ---------- lista ----------
+const initials = n => n.trim().split(/\s+/).slice(0, 2).map(w => w[0]).join('').toUpperCase();
+// hány kötelező adat hiányzik / hány mező hibás formátumú
+const probCount = f => REQUIRED.filter(k => !f[k] && f[k] !== 0).length + badFields(f).length;
 async function renderList() {
   const recs = (await DB.all()).sort((a, b) => b.updated - a.updated);
   const app = $('#app'); app.innerHTML = '';
+  const nm = userName();
+  const open = r => { cur = null; go(`#/e/${r.id}/0`); };
   app.append(
     h('header', { class: 'top' }, h('div', { class: 'top-row', style: 'padding-bottom:10px' },
       h('img', { class: 'logo', src: 'logo.png', alt: 'AUTO26.HU' }),
-      syncChip(),
-      Sync.user ? h('div', { class: 'user-box' }, h('span', { class: 'user-mail' }, userName() || Sync.user.email),
-        h('button', { class: 'ghost-btn small', onclick: logout }, 'Kilépés')) : null)),
+      Sync.user ? h('div', { class: 'hdr-right' }, syncChip(),
+        h('button', { class: 'avatar', 'aria-label': 'Fiók: ' + (nm || Sync.user.email), onclick: userMenu }, initials(nm || Sync.user.email))) : null)),
     h('main', {},
-      Sync.user && userName() ? h('div', { class: 'hello' }, h('span', {}, 'Üdv, ', h('b', {}, firstName(userName())), '! 👋'),
-        h('button', { class: 'link-btn', onclick: () => askName(false) }, 'Név módosítása')) : null,
+      Sync.user && nm ? h('div', { class: 'hello' }, 'Üdv, ', h('b', {}, firstName(nm)), '! 👋') : null,
       h('h1', {}, 'Gépjármű állapotfelmérő lap'),
-      h('div', { class: 'list-actions' },
-        h('button', { class: 'primary-btn', onclick: async () => { const r = newRec(); await DB.put(r); cur = r; Sync.queue(); go(`#/e/${r.id}/0`); } }, '+ Új állapotfelmérés'),
-        Sync.user ? h('button', { class: 'ghost-btn', onclick: async () => { if (await Sync.sync()) renderList(); } }, '↻ Frissítés') : null),
       recs.length ? listWithSearch(recs, r => {
-        const extras = Object.entries(r.checks).filter(([k]) => k !== 'klima').reduce((n, [, v]) => n + v.length, 0);
-        return h('div', { class: 'item' },
-          h('div', { class: 'main', onclick: () => { cur = null; go(`#/e/${r.id}/0`); } },
+        const miss = probCount(r.f), dirty = Sync.user && Sync.isDirty(r);
+        return h('div', { class: 'item', role: 'button', tabindex: 0, onclick: () => open(r), onkeydown: e => { if (e.key === 'Enter') open(r); } },
+          h('div', { class: 'main' },
             h('div', { class: 'pl' }, r.f.plate || 'Rendszám nélkül'),
-            h('div', { class: 'sub' }, [r.f.make, r.f.model].filter(Boolean).join(' ') || 'Nincs megadva típus', ' · ', new Date(r.updated).toLocaleString('hu-HU', { dateStyle: 'short', timeStyle: 'short' }), r.f.inspector ? ' · ' + r.f.inspector : ''),
-            h('div', { style: 'margin-top:6px' }, h('span', { class: 'pill' }, `${extras} extra`), h('span', { class: 'pill red' }, `${r.pins.length} jelölés`),
-              Sync.user ? (Sync.isDirty(r) ? h('span', { class: 'pill amber' }, '⏳ feltöltésre vár') : h('span', { class: 'pill green' }, '☁ felhőben')) : null)),
-          h('div', { class: 'item-act' }, h('button', { class: 'ghost-btn', title: 'Exportálás', onclick: () => download(r) }, '⬇ JSON'),
-          h('button', { class: 'ghost-btn danger', title: 'Törlés', onclick: async () => { if (confirm(`Biztosan törlöd? (${r.f.plate || 'rendszám nélkül'})${Sync.user ? '\nA felhőből is törlődik, minden eszközön.' : ''}`)) { await DB.del(r.id); Sync.remove(r.id); renderList(); } } }, 'Törlés')));
-      }) : h('div', { class: 'empty-list' }, 'Még nincs felmérés. Indíts egy újat a fenti gombbal.')
-    ));
+            h('div', { class: 'sub' }, [r.f.make, r.f.model].filter(Boolean).join(' ') || 'Nincs megadva típus'),
+            h('div', { class: 'sub' }, [new Date(r.updated).toLocaleString('hu-HU', { dateStyle: 'short', timeStyle: 'short' }), r.f.inspector].filter(Boolean).join(' · ')),
+            h('div', { class: 'pills' },
+              miss ? h('span', { class: 'pill amber' }, `${miss} hiányzó adat`) : h('span', { class: 'pill green' }, 'Kész ✓'),
+              h('span', { class: 'pill' + (r.pins.length ? ' red' : '') }, `${r.pins.length} jelölés`),
+              Sync.user ? h('span', { class: 'cloud' + (dirty ? ' wait' : ''), title: dirty ? 'Feltöltésre vár' : 'Felhőben' }, dirty ? '⏳' : '☁') : null)),
+          h('button', { class: 'more-btn', 'aria-label': 'Műveletek', onclick: e => { e.stopPropagation(); itemMenu(r); } }, '⋯'));
+      }) : h('div', { class: 'empty-list' }, 'Még nincs felmérés. Indíts egy újat a lenti gombbal.')),
+    h('div', { class: 'bottom-bar' },
+      h('button', { class: 'primary-btn', onclick: async () => { const r = newRec(); await DB.put(r); cur = r; Sync.queue(); go(`#/e/${r.id}/0`); } }, '+ Új állapotfelmérés')));
 }
+// alsó menü (lap) a #dlg-ben: cím, alcím, gombok [felirat, művelet, osztály]
+function sheetMenu(title, sub, items) {
+  const dlg = $('#dlg'); delete dlg.dataset.lock; dlg.onclose = null; dlg.innerHTML = '';
+  dlg.append(h('div', { class: 'sheet menu-sheet', tabindex: -1, autofocus: true }, h('h3', {}, title), sub ? h('div', { class: 'menu-sub' }, sub) : null,
+    items.map(([t, fn, cls]) => h('button', { class: 'menu-item' + (cls ? ' ' + cls : ''), onclick: fn }, t)),
+    h('button', { class: 'menu-item cancel', onclick: () => dlg.close() }, 'Mégse')));
+  dlg.showModal();
+}
+function itemMenu(r) {
+  const dlg = $('#dlg');
+  sheetMenu(r.f.plate || 'Rendszám nélkül', [r.f.make, r.f.model].filter(Boolean).join(' '), [
+    ['✎ Megnyitás', () => { dlg.close(); cur = null; go(`#/e/${r.id}/0`); }],
+    ['⬇ Exportálás (JSON)', () => { dlg.close(); download(r); }],
+    ['🗑 Felmérés törlése', async () => {
+      if (!confirm(`Biztosan törlöd? (${r.f.plate || 'rendszám nélkül'})${Sync.user ? '\nA felhőből is törlődik, minden eszközön.' : ''}`)) return;
+      dlg.close(); await DB.del(r.id); Sync.remove(r.id); renderList(); toast('Felmérés törölve');
+    }, 'danger']]);
+}
+function userMenu() {
+  const dlg = $('#dlg');
+  sheetMenu(userName() || 'Fiók', Sync.user.email, [
+    ['✎ Név módosítása', () => { dlg.close(); askName(false); }],
+    ['↻ Szinkronizálás most', () => { dlg.close(); syncNow(); }],
+    ['🚪 Kilépés', () => { dlg.close(); logout(); }, 'danger']]);
+}
+async function syncNow() { if (!Sync.user) return; toast('Szinkronizálás…'); if (await Sync.sync() && !cur) renderList(); }
 // lista kereséssel (rendszám kötőjel/szóköz nélkül is, gyártmány, modell, alvázszám, felmérő)
 function listWithSearch(recs, mk) {
   const rows = recs.map(r => [norm([r.f.plate, (r.f.plate || '').replace(/[^A-Za-z0-9]/g, ''), r.f.make, r.f.model, r.f.vin, r.f.inspector].filter(Boolean).join(' ')), mk(r)]);
@@ -149,7 +178,7 @@ function listWithSearch(recs, mk) {
     empty.hidden = n > 0;
   };
   apply();
-  return h('div', {}, h('input', { type: 'search', class: 'search', placeholder: '🔍 Keresés: rendszám, típus, alvázszám, felmérő', value: listQ, oninput: e => { listQ = e.target.value; apply(); } }), list, empty);
+  return h('div', {}, h('input', { type: 'search', class: 'search', placeholder: '🔍 Rendszám, típus, VIN, felmérő…', value: listQ, oninput: e => { listQ = e.target.value; apply(); } }), list, empty);
 }
 function download(r) {
   const a = h('a', { href: URL.createObjectURL(new Blob([JSON.stringify(r, null, 1)], { type: 'application/json' })), download: `felmeres-${(r.f.plate || r.id).replace(/\W+/g, '')}.json` });
@@ -670,10 +699,10 @@ function start() {
 // ---------- bejelentkezés / szinkron állapot ----------
 const SYNC_TXT = { busy: '☁ Szinkronizálás…', pending: '☁ Feltöltésre vár…', ok: '☁ Szinkronizálva', offline: '⚠ Offline – helyben mentve', error: '⚠ Szinkron hiba' };
 const SYNC_SHORT = { busy: '☁ …', pending: '☁ vár', ok: '☁ ✓', offline: '⚠ Offline', error: '⚠ Hiba' };
-function syncChip() { const el = h('div', { class: 'sync-chip' }); paintChip(el, Sync.status); return el; }
+function syncChip() { const el = h('button', { class: 'sync-chip', type: 'button', onclick: syncNow }); paintChip(el, Sync.status); return el; }
 function paintChip(el, s) {
   el.replaceChildren(h('span', { class: 'l' }, SYNC_TXT[s] || ''), h('span', { class: 's' }, SYNC_SHORT[s] || ''));
-  el.title = SYNC_TXT[s] || ''; el.dataset.s = s; el.hidden = !SYNC_TXT[s];
+  el.title = (SYNC_TXT[s] || '') + ' – koppints a szinkronizáláshoz'; el.dataset.s = s; el.hidden = !SYNC_TXT[s];
 }
 function updateSyncChips(s) { document.querySelectorAll('.sync-chip').forEach(el => paintChip(el, s)); }
 function renderLogin(msg) {

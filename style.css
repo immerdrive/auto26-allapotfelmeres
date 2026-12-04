@@ -56,12 +56,18 @@ input:focus,textarea:focus{border-color:var(--navy);box-shadow:0 0 0 3px #0a0a45
 .danger{color:#c01b0e;border-color:#f1b9b3}
 /* lista */
 .list{display:grid;grid-template-columns:minmax(0,1fr);gap:10px;margin-top:14px}
-.item{display:flex;align-items:center;gap:12px;background:#fff;border:1px solid var(--line);border-radius:var(--r);padding:12px 14px}
-.item .main{flex:1;cursor:pointer;min-width:0}
-.item-act{display:flex;gap:8px;flex:0 0 auto}
+.item{display:flex;align-items:flex-start;gap:8px;background:#fff;border:1px solid var(--line);border-radius:var(--r);padding:12px 6px 12px 14px;cursor:pointer;transition:background .12s}
+.item:active{background:#f6f7fb}
+.item .main{flex:1;min-width:0}
+.pills{display:flex;align-items:center;flex-wrap:wrap;gap:6px;margin-top:8px}
+.pills .pill{margin:0}
+.cloud{margin-left:auto;font-size:16px;color:#1d7a46;padding-right:6px}
+.cloud.wait{color:#b45309}
+.more-btn{flex:0 0 44px;width:44px;height:44px;margin-top:-4px;border:0;border-radius:12px;background:none;font-size:24px;font-weight:700;line-height:1;color:var(--mut);cursor:pointer}
+.more-btn:active,.more-btn:hover{background:#eef0f4}
 .item .pl{font-weight:800;letter-spacing:.05em;font-size:18px}
 .item .sub{color:var(--mut);font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.pill{display:inline-block;background:#eef0ff;color:var(--navy);border-radius:999px;padding:2px 10px;font-size:12px;font-weight:700;margin-right:6px}
+.pill{display:inline-block;background:#f0f1f5;color:var(--mut);color:var(--navy);border-radius:999px;padding:2px 10px;font-size:12px;font-weight:700;margin-right:6px}
 .pill.red{background:#ffe9e6;color:#c01b0e}
 .empty-list{text-align:center;color:var(--mut);padding:40px 10px}
 /* sérülés */
@@ -159,9 +165,6 @@ dialog::backdrop{background:#0a0a4577}
 .user-box{display:flex;align-items:center;gap:10px;min-width:0}
 .user-mail{font-size:13px;color:var(--mut);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:28vw}
 .ghost-btn.small{min-height:36px;padding:0 12px;font-size:14px}
-.list-actions{display:flex;gap:10px;align-items:stretch}
-.list-actions>*{min-width:0}.list-actions .primary-btn{flex:0 1 auto}
-.list-actions .ghost-btn{min-height:56px;padding:0 18px;font-size:17px;border-radius:14px}
 .pill.amber{background:#fff4dc;color:#92400e}
 .pill.green{background:#e3f6ea;color:#1d7a46}
 @media(max-width:520px){.user-mail{display:none}}
@@ -187,7 +190,7 @@ input[type=date]{-webkit-appearance:none;appearance:none;display:block}
 .field.flash{animation:flash 1.6s ease}
 @keyframes flash{0%,40%{background:#fff4dc;box-shadow:0 0 0 8px #fff4dc;border-radius:8px}100%{background:transparent;box-shadow:0 0 0 8px transparent}}
 /* lista kereső, hiánylista */
-.search{margin-top:14px}
+.search{margin-top:0}
 .card.missing{border-color:#f5d08a;background:#fffaf0}
 .card.missing h2{color:#92400e}
 .miss-list{display:flex;flex-wrap:wrap;gap:8px}
@@ -221,10 +224,6 @@ dialog.viewer::backdrop{background:#05051a}
 /* ---------- telefon / tablet finomhangolás ---------- */
 .sync-chip .s{display:none}
 @media(max-width:600px){
-  .item{flex-wrap:wrap}
-  .item .main{flex:1 1 100%}
-  .item-act{flex:1 1 100%}
-  .item-act .ghost-btn{flex:1}
 }
 @media(max-width:520px){
   header.top{padding-left:12px;padding-right:12px}
@@ -239,8 +238,6 @@ dialog.viewer::backdrop{background:#05051a}
   .nav{gap:8px;padding-left:12px;padding-right:12px}
   .nav .pg{min-width:44px}
   .sheet{padding-left:14px;padding-right:14px}
-  .list-actions .primary-btn{flex:1 1 auto;padding:0 14px;font-size:16px}
-  .list-actions .ghost-btn{padding:0 14px;font-size:16px}
   .vw-nav{width:42px;height:56px;font-size:30px}
 }
 .vw-x:focus:not(:focus-visible),.vw-btn:focus:not(:focus-visible){outline:none}
@@ -248,5 +245,20 @@ dialog.viewer::backdrop{background:#05051a}
 .fcheck{display:inline-flex;align-items:center;gap:10px;margin-top:8px;min-height:40px;font-size:14px;font-weight:600;color:var(--mut);cursor:pointer;user-select:none;-webkit-user-select:none}
 .fcheck input{width:22px;height:22px;accent-color:var(--navy);margin:0}
 /* köszöntés */
-.hello{display:flex;align-items:baseline;flex-wrap:wrap;gap:4px 10px;font-size:17px;color:var(--navy);margin:2px 0 4px}
-.link-btn{border:0;background:none;padding:4px 0;color:var(--mut);font-size:14px;text-decoration:underline;cursor:pointer}
+
+/* lista: alsó sáv, fejléc-menü, műveleti lap */
+.bottom-bar{position:fixed;left:0;right:0;bottom:0;z-index:20;background:#fff;border-top:1px solid var(--line);padding:10px 16px;padding-bottom:max(10px,env(safe-area-inset-bottom));display:flex;justify-content:center}
+.bottom-bar .primary-btn{flex:1;max-width:520px}
+.hdr-right{display:flex;align-items:center;gap:6px;flex:0 0 auto}
+.avatar{width:42px;height:42px;border-radius:50%;border:0;background:var(--navy);color:#fff;font-weight:700;font-size:15px;letter-spacing:.02em;cursor:pointer;flex:0 0 auto}
+button.sync-chip{border:0;background:none;min-height:40px;padding:0 8px;border-radius:10px;cursor:pointer;font-family:inherit}
+button.sync-chip:active{background:#eef0f4}
+.saved-box button.sync-chip{min-height:0;padding:0 2px}
+.menu-sheet{display:grid;gap:8px}
+.menu-sheet h3{margin:0;letter-spacing:.03em}
+.menu-sub{color:var(--mut);margin:-4px 0 6px}
+.menu-item{min-height:54px;border:1.5px solid var(--line);background:#fff;border-radius:14px;font-weight:600;font-size:17px;text-align:left;padding:0 18px;cursor:pointer}
+.menu-item.danger{color:#c01b0e;border-color:#f1b9b3}
+.menu-item.cancel{text-align:center;background:#f3f5f9;margin-top:4px}
+.hello{font-size:17px;color:var(--navy);margin:2px 0 4px}
+.menu-sheet:focus{outline:none}
