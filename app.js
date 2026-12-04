@@ -128,8 +128,8 @@ async function renderList() {
             h('div', { class: 'sub' }, [r.f.make, r.f.model].filter(Boolean).join(' ') || 'Nincs megadva típus', ' · ', new Date(r.updated).toLocaleString('hu-HU', { dateStyle: 'short', timeStyle: 'short' }), r.f.inspector ? ' · ' + r.f.inspector : ''),
             h('div', { style: 'margin-top:6px' }, h('span', { class: 'pill' }, `${extras} extra`), h('span', { class: 'pill red' }, `${r.pins.length} jelölés`),
               Sync.user ? (Sync.isDirty(r) ? h('span', { class: 'pill amber' }, '⏳ feltöltésre vár') : h('span', { class: 'pill green' }, '☁ felhőben')) : null)),
-          h('button', { class: 'ghost-btn', title: 'Exportálás', onclick: () => download(r) }, '⬇ JSON'),
-          h('button', { class: 'ghost-btn danger', title: 'Törlés', onclick: async () => { if (confirm(`Biztosan törlöd? (${r.f.plate || 'rendszám nélkül'})${Sync.user ? '\nA felhőből is törlődik, minden eszközön.' : ''}`)) { await DB.del(r.id); Sync.remove(r.id); renderList(); } } }, 'Törlés'));
+          h('div', { class: 'item-act' }, h('button', { class: 'ghost-btn', title: 'Exportálás', onclick: () => download(r) }, '⬇ JSON'),
+          h('button', { class: 'ghost-btn danger', title: 'Törlés', onclick: async () => { if (confirm(`Biztosan törlöd? (${r.f.plate || 'rendszám nélkül'})${Sync.user ? '\nA felhőből is törlődik, minden eszközön.' : ''}`)) { await DB.del(r.id); Sync.remove(r.id); renderList(); } } }, 'Törlés')));
       }) : h('div', { class: 'empty-list' }, 'Még nincs felmérés. Indíts egy újat a fenti gombbal.')
     ));
 }
@@ -171,7 +171,9 @@ function renderEditor() {
       : h('button', { class: 'primary', onclick: () => go('#/') }, 'Kész ✓'));
   app.append(top, main, nav);
   // aktív lépés a látótérbe
-  const st = $('.step.cur'); st && st.scrollIntoView({ inline: 'center', block: 'nearest' });
+  // (nem scrollIntoView: az a body-t is elgörgette oldalra, ettől „csúszott el” az oldal telefonon)
+  const st = $('.step.cur'), sp = $('.stepper');
+  if (st && sp) sp.scrollLeft = st.offsetLeft - sp.offsetLeft - (sp.clientWidth - st.offsetWidth) / 2;
 }
 function refreshPlate() { const c = $('#platechip'); if (!c) return; c.textContent = cur.f.plate || 'RENDSZÁM'; c.classList.toggle('empty', !cur.f.plate); }
 
@@ -418,7 +420,8 @@ function renderDamage(m) {
       h('div', { class: 'acc-body' }, items.length ? items.map(([p, i]) => h('div', { class: 'pinrow', onclick: () => openPin(p) },
         h('span', { class: 'pin' + (p.type === 'paint' ? ' paint' : '') }, i + 1),
         h('div', { class: 'info' }, h('b', {}, pinTitle(p)), h('span', {}, [p.panel || 'Karosszéria', p.note].filter(Boolean).join(' · '))),
-        p.photos[0] ? h('img', { src: p.photos[0], alt: '' }) : null))
+        p.photos[0] ? h('button', { class: 'pr-thumb', 'aria-label': 'Fotók megnyitása', onclick: e => { e.stopPropagation(); openViewer(p, 0, renderEditor); } },
+          h('img', { src: p.photos[0], alt: '' }), p.photos.length > 1 ? h('span', {}, p.photos.length) : null) : null))
         : h('div', { class: 'acc-empty' }, 'Nincs ilyen jelölés.')));
   };
   m.append(h('div', { class: 'dmg-wrap' },
@@ -447,18 +450,22 @@ function openPin(p, isNew) {
           h('div', { class: 'chips' }, DAMAGE_SUBS.map(s => h('button', { 'aria-pressed': p.sub === s, onclick: () => { p.sub = p.sub === s ? '' : s; touch(); draw(); } }, s))))
       : h('div', { class: 'field', style: 'margin-top:14px' }, h('label', { class: 'lbl', style: 'display:block;margin-bottom:6px;font-size:13px;font-weight:600;color:var(--mut)' }, 'Mért rétegvastagság'),
           h('div', { class: 'unit' }, h('input', { type: 'number', inputmode: 'numeric', value: p.thick, oninput: e => { p.thick = e.target.value; touch(); } }), h('span', {}, 'µm')));
-    const photos = h('div', { class: 'photos' },
-      p.photos.map((src, i) => h('div', { class: 'ph' }, h('img', { src, alt: 'Csatolt fotó' }), h('button', { 'aria-label': 'Fotó törlése', onclick: () => { p.photos.splice(i, 1); touch(); draw(); } }, '×'))),
-      h('label', { class: 'addph' }, '📷 Fotó hozzáadása', h('input', { type: 'file', accept: 'image/*', multiple: true, style: 'display:none', onchange: async e => {
-        for (const f of e.target.files) { try { p.photos.push(await compress(f)); } catch { toast('Nem sikerült a képet beolvasni'); } }
-        touch(); draw();
-      } })));
+    // fotók: nagy csempék; koppintásra teljes képernyős nézegető (lapozás, csere, törlés)
+    const photos = h('div', {},
+      h('div', { class: 'gallery' },
+        p.photos.map((src, i) => h('button', { class: 'gl-item', 'aria-label': `${i + 1}. fotó megnyitása`, onclick: () => openViewer(p, i, draw) },
+          h('img', { src, alt: '' }), h('span', { class: 'gl-n' }, `${i + 1}/${p.photos.length}`))),
+        h('label', { class: 'addph' }, h('span', { class: 'addph-ic' }, '📷'), 'Fotó hozzáadása', h('input', { type: 'file', accept: 'image/*', multiple: true, style: 'display:none', onchange: async e => {
+          for (const f of e.target.files) { try { p.photos.push(await compress(f)); } catch { toast('Nem sikerült a képet beolvasni'); } }
+          touch(); draw();
+        } }))),
+      p.photos.length ? h('div', { class: 'gl-hint' }, 'Koppints a fotóra a nagyításhoz, cseréhez vagy törléshez.') : null);
     dlg.append(h('div', { class: 'sheet' },
       h('h3', {}, `Jelölés #${cur.pins.indexOf(p) + 1} · ${p.panel || 'Karosszéria'}`),
       typeSeg, subs,
       h('div', { class: 'field', style: 'margin-top:14px' }, h('label', { class: 'lbl', style: 'display:block;margin-bottom:6px;font-size:13px;font-weight:600;color:var(--mut)' }, 'Megjegyzés'),
         h('textarea', { rows: 3, oninput: e => { p.note = e.target.value; touch(); } }, p.note)),
-      h('div', { style: 'margin-top:14px' }, photos),
+      h('div', { style: 'margin-top:14px' }, h('label', { class: 'lbl', style: 'display:block;margin-bottom:6px;font-size:13px;font-weight:600;color:var(--mut)' }, `Fotók (${p.photos.length})`), photos),
       h('div', { class: 'row-actions' },
         h('button', { class: 'ghost-btn danger', onclick: () => { cur.pins = cur.pins.filter(x => x !== p); touch(); dlg.close(); renderEditor(); } }, 'Jelölés törlése'),
         h('button', { class: 'primary-btn', onclick: () => dlg.close() }, 'Kész'))));
@@ -468,6 +475,49 @@ function openPin(p, isNew) {
   dlg.showModal();
 }
 $('#dlg').addEventListener('click', e => { if (e.target.id === 'dlg') e.target.close(); });
+
+// ---------- teljes képernyős fotónézegető (jelölés fotói) ----------
+// p: a jelölés (a p.photos tömböt módosítja); after: módosítás után hívódik (pl. az alatta lévő nézet frissítése)
+function openViewer(p, i, after) {
+  let v = $('#viewer');
+  if (!v) { v = h('dialog', { id: 'viewer', class: 'viewer', 'aria-label': 'Fotó' }); document.body.append(v); }
+  const n = () => p.photos.length;
+  const changed = () => { touch(); after && after(); };
+  const step = d => { if (n() > 1) { i = (i + d + n()) % n(); draw(); } };
+  const draw = () => {
+    if (!n()) { v.close(); return; }
+    i = Math.max(0, Math.min(i, n() - 1));
+    v.replaceChildren(
+      h('div', { class: 'vw-top' },
+        h('div', { class: 'vw-t' }, h('b', {}, `Jelölés #${cur.pins.indexOf(p) + 1}`), ' · ', p.panel || 'Karosszéria'),
+        h('span', { class: 'vw-n' }, `${i + 1} / ${n()}`),
+        h('button', { class: 'vw-x', 'aria-label': 'Bezárás', onclick: () => v.close() }, '✕')),
+      h('div', { class: 'vw-stage' },
+        h('img', { src: p.photos[i], alt: `${i + 1}. fotó` }),
+        n() > 1 ? h('button', { class: 'vw-nav prev', 'aria-label': 'Előző fotó', onclick: () => step(-1) }, '‹') : null,
+        n() > 1 ? h('button', { class: 'vw-nav next', 'aria-label': 'Következő fotó', onclick: () => step(1) }, '›') : null),
+      h('div', { class: 'vw-bar' },
+        h('label', { class: 'vw-btn' }, '🔄 Csere', h('input', { type: 'file', accept: 'image/*', style: 'display:none', onchange: async e => {
+          const f = e.target.files[0]; if (!f) return;
+          try { p.photos[i] = await compress(f); changed(); draw(); toast('Fotó lecserélve'); } catch { toast('Nem sikerült a képet beolvasni'); }
+        } })),
+        h('button', { class: 'vw-btn danger', onclick: () => {
+          if (!confirm(`Biztosan törlöd ezt a fotót? (${i + 1}/${n()})`)) return;
+          p.photos.splice(i, 1); changed(); toast('Fotó törölve'); draw();
+        } }, '🗑 Törlés')));
+  };
+  // lapozás húzással
+  let tx = 0, ty = 0;
+  v.ontouchstart = e => { tx = e.touches[0].clientX; ty = e.touches[0].clientY; };
+  v.ontouchend = e => {
+    if (e.touches.length) return;
+    const dx = e.changedTouches[0].clientX - tx, dy = e.changedTouches[0].clientY - ty;
+    if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy) * 1.5) step(dx < 0 ? 1 : -1);
+  };
+  v.onkeydown = e => { if (e.key === 'ArrowLeft') step(-1); if (e.key === 'ArrowRight') step(1); };
+  draw();
+  if (!v.open) v.showModal();
+}
 
 // ---------- összegzés ----------
 function renderSummary(m) {
@@ -515,7 +565,7 @@ function renderSummary(m) {
     cur.prior ? h('p', {}, h('b', {}, 'Korábbi sérülések/javítások: '), cur.prior) : null,
     cur.pins.length ? cur.pins.map((p, i) => h('div', { style: 'margin:10px 0' },
       h('b', {}, `${i + 1}. ${pinTitle(p)}`), ` · ${p.panel || 'Karosszéria'}`, p.note ? h('div', {}, p.note) : null,
-      p.photos.length ? h('div', { class: 'sum-photos' }, p.photos.map(s => h('img', { src: s, alt: '' }))) : null)) : h('span', { style: 'color:var(--mut)' }, 'Nincs jelölés')));
+      p.photos.length ? h('div', { class: 'sum-photos' }, p.photos.map((s, j) => h('button', { class: 'gl-item', 'aria-label': `${j + 1}. fotó megnyitása`, onclick: () => openViewer(p, j, renderEditor) }, h('img', { src: s, alt: '' })))) : null)) : h('span', { style: 'color:var(--mut)' }, 'Nincs jelölés')));
 }
 
 // ---------- indulás ----------
@@ -533,8 +583,12 @@ function start() {
 
 // ---------- bejelentkezés / szinkron állapot ----------
 const SYNC_TXT = { busy: '☁ Szinkronizálás…', pending: '☁ Feltöltésre vár…', ok: '☁ Szinkronizálva', offline: '⚠ Offline – helyben mentve', error: '⚠ Szinkron hiba' };
+const SYNC_SHORT = { busy: '☁ …', pending: '☁ vár', ok: '☁ ✓', offline: '⚠ Offline', error: '⚠ Hiba' };
 function syncChip() { const el = h('div', { class: 'sync-chip' }); paintChip(el, Sync.status); return el; }
-function paintChip(el, s) { el.textContent = SYNC_TXT[s] || ''; el.dataset.s = s; el.hidden = !SYNC_TXT[s]; }
+function paintChip(el, s) {
+  el.replaceChildren(h('span', { class: 'l' }, SYNC_TXT[s] || ''), h('span', { class: 's' }, SYNC_SHORT[s] || ''));
+  el.title = SYNC_TXT[s] || ''; el.dataset.s = s; el.hidden = !SYNC_TXT[s];
+}
 function updateSyncChips(s) { document.querySelectorAll('.sync-chip').forEach(el => paintChip(el, s)); }
 function renderLogin(msg) {
   const app = $('#app'); app.innerHTML = '';

@@ -21,9 +21,9 @@ Build nélküli, vanilla HTML/CSS/JS. Nincs npm, nincs framework.
 - `supabase/` – `config.toml` (auth beállítások) és `migrations/` (séma). `.env.local` (gitignore) – adatbázis-jelszó.
 - `makes.js` – a hasznaltauto.hu hivatalos márka–modell listája (`window.MAKES`: `[márka, hahuKód, [modellek]]`), a megrendelőtől.
 - `data.js` – `SECTIONS` (műszaki, kényelmi, biztonsági, egyéb – checkbox listák, a „Klíma" rádiócsoport), `FORMS` (azonosító, dokumentumok, tisztaság, műszaki állapot, szerviz, gumi; `showIf` feltételekkel; mezőtípusok: `text`, `number` (+`unit`, `note`), `seg`, `area`, `date` (natív), `combo` (kereshető lenyíló, szabad szöveggel; `opts` lehet függvény), `yearmonth` (`year` + `year_m`), `plate` (formázás: ABC-123 / AA BC-123), `vin` (17 karakter, I/O/Q tiltva)), `BODY_TYPES`/`FUELS`/`COLORS` (ezek NEM a hasznaltauto hivatalos listái – egyeztetni), `REQUIRED` (kötelező alapadatok, az összegzés hiánylistája), `DAMAGE_SUBS`, `PAGES` (9 oldal).
-- `app.js` – minden logika: DOM helper `h(tag, attrs, ...kids)`, IndexedDB (`DB`, store `insp`, db `auto26`), hash-routing `#/e/<id>/<oldal>`, lista képernyő, szerkesztő keret, oldal-renderelők (`PAGE_RENDER`), sérülés oldal (`renderDamage`, `openPin`), összegzés (nyomtatás, JSON export, hasznaltauto-másolás).
+- `app.js` – minden logika: DOM helper `h(tag, attrs, ...kids)`, IndexedDB (`DB`, store `insp`, db `auto26`), hash-routing `#/e/<id>/<oldal>`, lista képernyő, szerkesztő keret, oldal-renderelők (`PAGE_RENDER`), sérülés oldal (`renderDamage`, `openPin`), összegzés (nyomtatás, JSON export, hasznaltauto-másolás), teljes képernyős fotónézegető (`openViewer(pin, index, after)`: lapozás gombbal/húzással, Csere, Törlés megerősítéssel; a jelölés-ablakból, a sérüléslista bélyegképéről és az összegzésből is nyílik).
 - `style.css` – téma (`--navy:#0a0a45`, `--red:#ff2e1f`), `.opt` kártyás checkbox, `.seg` gombok, sérülés-ábra stílusok.
-- `sw.js` (network-first cache `auto26-v3`; csak a saját fájlokat és a supabase-js-t cache-eli, a Supabase API-hívásokat soha), `manifest.webmanifest`, `icons/`.
+- `sw.js` (network-first cache `auto26-v5`; csak a saját fájlokat és a supabase-js-t cache-eli, a Supabase API-hívásokat soha), `manifest.webmanifest`, `icons/`.
 - `car.js` – **generált** autó-ábra (`window.CAR_ART`: `w`, `h`, `fill`, `zones`, `lines`, `hit`). Kézzel ne szerkeszd!
 - `tools/gen-car.py` – a `car.js` generátora (Python, csak standard könyvtár): `python3 tools/gen-car.py`.
 
@@ -58,7 +58,8 @@ Automatikus, 350 ms debounce, IndexedDB-be (`touch()`), utána `Sync.queue()` (2
 - Dátummező: natív `type=date`, de a tárolt érték a korábbi `ÉÉÉÉ.HH.NN` formátum (oda-vissza konvertálva).
 - Headless Chrome-tesztben a valódi IndexedDB megnyitása (virtuális idővel) másodpercekig tart, és közben újrarajzolja az oldalt; a tesztoldalon az `indexedDB`-t le kell cserélni, és a `DB`-t memóriás változattal pótolni. A `focus()` headless módban nem vált ki eseményt, ezért `dispatchEvent(new FocusEvent('focus'))` kell.
 - Az előnézeti (Claude artifact) másolatban `window.confirm` kiiktatva, és nincs `sw.js`; ez csak a sandbox miatt kellett, a repóban nem releváns.
-- Vízszintes túlcsordulás elkerülése: `.dmg-wrap{grid-template-columns:minmax(0,1fr)}`, `min-width:0`.
+- Vízszintes túlcsordulás elkerülése: `.dmg-wrap`/`.list{grid-template-columns:minmax(0,1fr)}`, `min-width:0`; telefonon (≤520 px) kisebb logó, rövid szinkron-felirat (`SYNC_SHORT`), levágható rendszám-chip. A lépéssort **ne** `scrollIntoView`-val görgesd (az a body-t is elgörgette oldalra → „elcsúszott” oldal), hanem `scrollLeft`-tel.
+- Túlcsordulás-teszt: headless Chrome-ban iframe-ekben 360/375/390/768/1032 px szélességen végigjárni az oldalakat, és jelezni minden elemet, ami kilóg (a headless ablak min. ~500 px széles, ezért kellenek az iframe-ek).
 
 ## Jogosultság
 Az autó-ábra saját, generált rajz (`tools/gen-car.py`), licencgond nincs. A korábbi stock kép (`car.jpg`) és a `mask.png` törölve; soha nem került fel a GitHubra.
