@@ -18,6 +18,32 @@ function h(tag, attrs, ...kids) {
 const uid = () => Math.random().toString(36).slice(2, 10) + Date.now().toString(36).slice(-4);
 const slug = s => s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '');
 const CHECK = '<svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
+// saját megerősítő ablak a böngésző confirm() helyett; Promise<boolean>
+function ask(title, text, okText = 'OK', danger = false) {
+  return new Promise(res => {
+    let d = $('#ask');
+    if (!d) { d = h('dialog', { id: 'ask', class: 'ask' }); document.body.append(d); d.addEventListener('click', e => { if (e.target === d) d.fin(false); }); }
+    // az eredményt közvetlenül adjuk vissza (nem a „close” eseményből); Esc / háttérre koppintás = Mégse
+    let done = false;
+    d.fin = v => { if (done) return; done = true; if (d.open) d.close(); res(v); };
+    d.oncancel = e => { e.preventDefault(); d.fin(false); };
+    d.onclose = () => d.fin(false);
+    d.replaceChildren(h('div', { class: 'sheet ask-box', tabindex: -1, autofocus: true },
+      h('h3', {}, title), text ? h('p', {}, text) : null,
+      h('div', { class: 'row-actions' },
+        h('button', { class: 'ghost-btn ask-no', onclick: () => d.fin(false) }, 'Mégse'),
+        h('button', { class: 'ask-ok' + (danger ? ' danger' : ''), onclick: () => d.fin(true) }, okText))));
+    d.showModal();
+  });
+}
+// van-e kamera közvetlen indítására lehetőség (telefon, tablet); asztali gépen csak feltöltés
+function canCapture() { return !!(window.matchMedia && matchMedia('(pointer: coarse)').matches); }
+// fotó gomb: capture = kamera közvetlenül, különben galéria / fájl
+function photoBtn(cls, icon, text, capture, multiple, onFiles) {
+  return h('label', { class: cls }, h('span', { class: 'addph-ic' }, icon), h('span', {}, text),
+    h('input', { type: 'file', accept: 'image/*', capture: capture ? 'environment' : null, multiple: multiple || null, style: 'display:none',
+      onchange: async e => { const fs = [...e.target.files]; e.target.value = ''; if (fs.length) await onFiles(fs); } }));
+}
 function toast(msg) { const t = $('#toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(toast.t); toast.t = setTimeout(() => t.classList.remove('show'), 1800); }
 
 // ---------- IndexedDB ----------
@@ -155,8 +181,8 @@ function itemMenu(r) {
     ['✎ Megnyitás', () => { dlg.close(); cur = null; go(`#/e/${r.id}/0`); }],
     ['⬇ Exportálás (JSON)', () => { dlg.close(); download(r); }],
     ['🗑 Felmérés törlése', async () => {
-      if (!confirm(`Biztosan törlöd? (${r.f.plate || 'rendszám nélkül'})${Sync.user ? '\nA felhőből is törlődik, minden eszközön.' : ''}`)) return;
-      dlg.close(); await DB.del(r.id); Sync.remove(r.id); renderList(); toast('Felmérés törölve');
+      dlg.close();
+      if (!(await ask(`Törlöd a felmérést? (${r.f.plate || 'rendszám nélkül'})`, Sync.user ? 'A felhőből is törlődik, minden eszközön. Nem vonható vissza.' : 'Nem vonható vissza.', 'Törlés', true))) return; await DB.del(r.id); Sync.remove(r.id); renderList(); toast('Felmérés törölve');
     }, 'danger']]);
 }
 function userMenu() {
@@ -427,7 +453,7 @@ function checkPage(host, key) {
     host.querySelectorAll('.opt').forEach(o => o.classList.toggle('hide', q && !o.textContent.toLowerCase().includes(q)));
   } });
   host.append(h('div', { class: 'toolbar' }, search, countEl,
-    h('button', { class: 'btn-sm', onclick: () => { if (!sel.size || confirm('Töröljük az oldal összes jelölését?')) { sel.clear(); cur.checks[key] = []; if (key === 'muszaki') cur.checks.klima = []; touch(); renderEditor(); } } }, 'Mind törlése')));
+    h('button', { class: 'btn-sm', onclick: async () => { if (!sel.size || await ask('Mind törlése?', 'Az oldal összes kijelölése törlődik.', 'Törlés', true)) { sel.clear(); cur.checks[key] = []; if (key === 'muszaki') cur.checks.klima = []; touch(); renderEditor(); } } }, 'Mind törlése')));
   S.groups.forEach(g => {
     if (g.name) host.append(h('h2', {}, g.name));
     const grid = h('div', { class: 'grid' });
@@ -563,15 +589,20 @@ function openPin(p, isNew) {
           h('div', { class: 'chips' }, DAMAGE_SUBS.map(s => h('button', { 'aria-pressed': p.sub === s, onclick: () => { p.sub = p.sub === s ? '' : s; touch(); draw(); } }, s))))
       : h('div', { class: 'field', style: 'margin-top:14px' }, h('label', { class: 'lbl', style: 'display:block;margin-bottom:6px;font-size:13px;font-weight:600;color:var(--mut)' }, 'Mért rétegvastagság'),
           h('div', { class: 'unit' }, h('input', { type: 'text', inputmode: 'numeric', autocomplete: 'off', value: dig(p.thick), oninput: e => { p.thick = remask(e.target, MASKS.number, { max: 9999, unit: 'µm' }, p.thick); touch(); } }), h('span', {}, 'µm')));
+    const addFiles = async fs => {
+      let n = 0;
+      for (const f of fs) { try { p.photos.push(await compress(f)); n++; } catch { toast('Nem sikerült a képet beolvasni'); } }
+      if (n) { touch(); draw(); toast(n > 1 ? `${n} fotó hozzáadva` : 'Fotó hozzáadva'); }
+    };
     // fotók: nagy csempék; koppintásra teljes képernyős nézegető (lapozás, csere, törlés)
     const photos = h('div', {},
+      h('div', { class: 'ph-actions' },
+        canCapture() ? photoBtn('ph-btn cam', '📷', 'Fotózás', true, false, addFiles) : null,
+        photoBtn('ph-btn', '🖼', canCapture() ? 'Feltöltés' : 'Fotó feltöltése', false, true, addFiles)),
       h('div', { class: 'gallery' },
         p.photos.map((src, i) => h('button', { class: 'gl-item', 'aria-label': `${i + 1}. fotó megnyitása`, onclick: () => openViewer(p, i, draw) },
           h('img', { src, alt: '' }), h('span', { class: 'gl-n' }, `${i + 1}/${p.photos.length}`))),
-        h('label', { class: 'addph' }, h('span', { class: 'addph-ic' }, '📷'), 'Fotó hozzáadása', h('input', { type: 'file', accept: 'image/*', multiple: true, style: 'display:none', onchange: async e => {
-          for (const f of e.target.files) { try { p.photos.push(await compress(f)); } catch { toast('Nem sikerült a képet beolvasni'); } }
-          touch(); draw();
-        } }))),
+),
       p.photos.length ? h('div', { class: 'gl-hint' }, 'Koppints a fotóra a nagyításhoz, cseréhez vagy törléshez.') : null);
     dlg.append(h('div', { class: 'sheet' },
       h('h3', {}, `Jelölés #${cur.pins.indexOf(p) + 1} · ${p.panel || 'Karosszéria'}`),
@@ -580,7 +611,10 @@ function openPin(p, isNew) {
         h('textarea', { rows: 3, oninput: e => { p.note = e.target.value; touch(); } }, p.note)),
       h('div', { style: 'margin-top:14px' }, h('label', { class: 'lbl', style: 'display:block;margin-bottom:6px;font-size:13px;font-weight:600;color:var(--mut)' }, `Fotók (${p.photos.length})`), photos),
       h('div', { class: 'row-actions' },
-        h('button', { class: 'ghost-btn danger', onclick: () => { cur.pins = cur.pins.filter(x => x !== p); touch(); dlg.close(); renderEditor(); } }, 'Jelölés törlése'),
+        h('button', { class: 'ghost-btn danger', onclick: async () => {
+          if ((p.photos.length || p.note || p.sub || p.thick) && !(await ask('Törlöd a jelölést?', `A jelölés${p.photos.length ? ` és a ${p.photos.length} fotója` : ''} törlődik.`, 'Törlés', true))) return;
+          cur.pins = cur.pins.filter(x => x !== p); touch(); dlg.close(); renderEditor();
+        } }, 'Jelölés törlése'),
         h('button', { class: 'primary-btn', onclick: () => dlg.close() }, 'Kész'))));
   };
   draw();
@@ -597,6 +631,7 @@ function openViewer(p, i, after) {
   const n = () => p.photos.length;
   const changed = () => { touch(); after && after(); };
   const step = d => { if (n() > 1) { i = (i + d + n()) % n(); draw(); } };
+  const replace = async ([f]) => { try { p.photos[i] = await compress(f); changed(); draw(); toast('Fotó lecserélve'); } catch { toast('Nem sikerült a képet beolvasni'); } };
   const draw = () => {
     if (!n()) { v.close(); return; }
     i = Math.max(0, Math.min(i, n() - 1));
@@ -610,14 +645,12 @@ function openViewer(p, i, after) {
         n() > 1 ? h('button', { class: 'vw-nav prev', 'aria-label': 'Előző fotó', onclick: () => step(-1) }, '‹') : null,
         n() > 1 ? h('button', { class: 'vw-nav next', 'aria-label': 'Következő fotó', onclick: () => step(1) }, '›') : null),
       h('div', { class: 'vw-bar' },
-        h('label', { class: 'vw-btn' }, '🔄 Csere', h('input', { type: 'file', accept: 'image/*', style: 'display:none', onchange: async e => {
-          const f = e.target.files[0]; if (!f) return;
-          try { p.photos[i] = await compress(f); changed(); draw(); toast('Fotó lecserélve'); } catch { toast('Nem sikerült a képet beolvasni'); }
-        } })),
-        h('button', { class: 'vw-btn danger', onclick: () => {
-          if (!confirm(`Biztosan törlöd ezt a fotót? (${i + 1}/${n()})`)) return;
+        canCapture() ? photoBtn('vw-btn', '📷', 'Újrafotózás', true, false, replace) : null,
+        photoBtn('vw-btn', '🖼', 'Csere', false, false, replace),
+        h('button', { class: 'vw-btn danger', onclick: async () => {
+          if (!(await ask('Törlöd a fotót?', `${i + 1}. fotó a ${n()} közül. Nem vonható vissza.`, 'Törlés', true))) return;
           p.photos.splice(i, 1); changed(); toast('Fotó törölve'); draw();
-        } }, '🗑 Törlés')));
+        } }, h('span', { class: 'addph-ic' }, '🗑'), h('span', {}, 'Törlés'))));
   };
   // lapozás húzással
   let tx = 0, ty = 0;
@@ -758,6 +791,6 @@ function askName(force) {
 }
 async function logout() {
   const n = await Sync.unsyncedCount();
-  if (n && !confirm(`${n} felmérés még nincs feltöltve a felhőbe. Ha most kilépsz, ezek csak ezen az eszközön maradnak meg. Kilépsz?`)) return;
+  if (n && !(await ask('Kilépsz?', `${n} felmérés még nincs feltöltve a felhőbe. Ha most kilépsz, ezek csak ezen az eszközön maradnak meg.`, 'Kilépés', true))) return;
   await Sync.signOut(); renderLogin();
 }

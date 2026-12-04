@@ -262,3 +262,23 @@ button.sync-chip:active{background:#eef0f4}
 .menu-item.cancel{text-align:center;background:#f3f5f9;margin-top:4px}
 .hello{font-size:17px;color:var(--navy);margin:2px 0 4px}
 .menu-sheet:focus{outline:none}
+/* saját megerősítő ablak */
+dialog.ask{margin:auto;border-radius:20px;width:calc(100% - 32px);max-width:420px;box-shadow:0 10px 40px #0005}
+dialog.ask::backdrop{background:#0a0a4588}
+.ask-box{padding:20px}
+.ask-box:focus{outline:none}
+.ask-box h3{margin:0 0 6px;font-size:19px}
+.ask-box p{margin:0;color:var(--mut);line-height:1.45}
+.ask-box .row-actions{margin-top:20px}
+.ask-ok{min-height:52px;border:0;border-radius:14px;background:var(--navy);color:#fff;font-weight:700;font-size:17px;cursor:pointer}
+.ask-ok.danger{background:#d92d20}
+.ask-no{min-height:52px;font-size:17px;border-radius:14px}
+/* fotózás / feltöltés */
+.addph.cam{border-color:var(--navy);border-style:solid;color:var(--navy);background:#eef0ff}
+.vw-btn{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-height:62px;font-size:14px}
+.vw-btn .addph-ic{font-size:22px}
+.ph-actions{display:flex;gap:10px;margin-bottom:10px}
+.ph-btn{flex:1;display:flex;align-items:center;justify-content:center;gap:8px;min-height:54px;border:1.5px solid var(--line);border-radius:14px;background:#fff;font-weight:700;font-size:16px;cursor:pointer;user-select:none;-webkit-user-select:none}
+.ph-btn.cam{border-color:var(--navy);background:#eef0ff;color:var(--navy)}
+.ph-btn .addph-ic{font-size:22px}
+.gallery:empty{display:none}
