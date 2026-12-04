@@ -159,7 +159,9 @@ dialog::backdrop{background:#0a0a4577}
 .user-box{display:flex;align-items:center;gap:10px;min-width:0}
 .user-mail{font-size:13px;color:var(--mut);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:28vw}
 .ghost-btn.small{min-height:36px;padding:0 12px;font-size:14px}
-.list-actions{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.list-actions{display:flex;gap:10px;align-items:stretch}
+.list-actions>*{min-width:0}.list-actions .primary-btn{flex:0 1 auto}
+.list-actions .ghost-btn{min-height:56px;padding:0 18px;font-size:17px;border-radius:14px}
 .pill.amber{background:#fff4dc;color:#92400e}
 .pill.green{background:#e3f6ea;color:#1d7a46}
 @media(max-width:520px){.user-mail{display:none}}
@@ -237,6 +239,8 @@ dialog.viewer::backdrop{background:#05051a}
   .nav{gap:8px;padding-left:12px;padding-right:12px}
   .nav .pg{min-width:44px}
   .sheet{padding-left:14px;padding-right:14px}
+  .list-actions .primary-btn{flex:1 1 auto;padding:0 14px;font-size:16px}
+  .list-actions .ghost-btn{padding:0 14px;font-size:16px}
   .vw-nav{width:42px;height:56px;font-size:30px}
 }
 .vw-x:focus:not(:focus-visible),.vw-btn:focus:not(:focus-visible){outline:none}
