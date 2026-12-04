@@ -287,3 +287,24 @@ dialog.ask::backdrop{background:#0a0a4588}
 .ph-btn .ic{width:24px;height:24px}
 .vw-btn .ic{width:24px;height:24px}
 .menu-item.cancel{justify-content:center}
+/* ikonok: kereső, gombok, jelzések */
+.search-wrap{position:relative;flex:1 1 220px;min-width:0}
+.search-wrap .ic{position:absolute;left:14px;top:50%;transform:translateY(-50%);width:20px;height:20px;color:var(--mut);pointer-events:none}
+.search-wrap .search{padding-left:44px;width:100%}
+.ghost-btn{display:inline-flex;align-items:center;justify-content:center;gap:8px}
+.ghost-btn .ic{width:20px;height:20px}
+.viewtabs button{display:inline-flex;align-items:center;justify-content:center;gap:6px}
+.viewtabs .ic{width:18px;height:18px}
+.fnote{display:flex;align-items:center;gap:5px}
+.fnote .ic{width:15px;height:15px}
+.ic-h{display:flex;align-items:center;gap:8px}
+.ic-h .ic{width:22px;height:22px}
+.card.complete{display:flex;align-items:center;gap:8px}
+.card.complete .ic{width:20px;height:20px}
+.sync-chip{display:inline-flex;align-items:center;gap:5px}
+.sync-chip .ic{width:18px;height:18px}
+.sync-chip[data-s=busy] .ic{animation:spin 1.2s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.sync-chip .s:empty{display:none!important}
+.cloud{display:inline-flex}
+.cloud .ic{width:20px;height:20px}
