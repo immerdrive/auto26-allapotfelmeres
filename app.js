@@ -126,7 +126,22 @@ const CAR = {
   w: CAR_ART.w, h: CAR_ART.h,
   svg: CAR_ART.fill + '<g>' + CAR_ART.zones.map(([n, d]) => P(n, d)).join('') + '</g>' + CAR_ART.lines
 };
-const layoutOf = () => 'v4';
+// v5: „kiterített” elrendezés, mint a papír lapon (v4: öt külön nézet)
+const LAYOUT = 'v5', layoutOf = () => LAYOUT;
+// panelenként a legnagyobb azonos nevű zóna egy biztosan belső pontja (gen-car.py: anchors)
+const ZONE_C = Object.fromEntries(Object.entries(CAR_ART.anchors || {}).map(([n, [x, y]]) => [n, { x, y }]));
+// régi elrendezésű jelölések: a panel neve alapján az új rajz azonos nevű elemének közepére kerülnek
+// (azonos panelen több jelölés kicsit eltolva, hogy ne takarják egymást). true, ha változott valami.
+function migratePins(r) {
+  const seen = {}; let changed = false;
+  r.pins.forEach(p => {
+    if (p.layout === LAYOUT) return;
+    const c = p.panel && ZONE_C[p.panel];
+    if (c) { const k = seen[p.panel] = (seen[p.panel] || 0) + 1; p.x = +(c.x + (k - 1) * 0.02).toFixed(4); p.y = +(c.y + (k - 1) * 0.012).toFixed(4); }
+    p.layout = LAYOUT; changed = true;
+  });
+  return changed;
+}
 // csak az autó sziluettjére lehet jelölést tenni (± pár egység tűréssel)
 const HIT = (() => { try { const ctx = document.createElement('canvas').getContext('2d'); return { ctx, paths: CAR_ART.hit.map(d => new Path2D(d)) }; } catch { return null; } })();
 const onCar = (fx, fy) => {
@@ -550,20 +565,9 @@ function renderDamage(m) {
     h('button', { 'aria-pressed': dmgType === 'paint', onclick: () => { dmgType = 'paint'; renderEditor(); } }, '■ Rétegvastagság'));
   const zoom = h('div', { class: 'viewtabs' }, [['1×', 1], ['1,5×', 1.5], ['2×', 2]].map(([l, z]) =>
     h('button', { 'aria-pressed': dmgZoom === z, onclick: () => { dmgZoom = z; renderEditor(); } }, ico('zoom'), h('span', {}, l))));
-  const canvas = h('div', { class: 'canvas' + (dmgZoom === 1 ? ' fit' : ''), style: `aspect-ratio:${V.w}/${V.h};width:${dmgZoom * 100}%` });
+  if (migratePins(cur)) touch();
+  const canvas = h('div', { class: 'canvas' + (dmgZoom === 1 ? ' fit' : ''), style: `aspect-ratio:${V.w}/${V.h};--ar:${V.w / V.h};width:${dmgZoom * 100}%` });
   canvas.innerHTML = `<svg viewBox="0 0 ${V.w} ${V.h}" role="img" aria-label="Autó kihajtott nézete"><defs><filter id="bl" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="9"/></filter></defs>${V.svg}</svg>`;
-  const remap = () => {
-    const svg = canvas.querySelector('svg');
-    cur.pins.forEach(p => {
-      if (p.layout === L) return;
-      if (p.layout && p.panel) {
-        const el = [...canvas.querySelectorAll('[data-p="' + p.panel + '"]')].sort((a, b) => { const A = a.getBBox(), B = b.getBBox(); return B.width * B.height - A.width * A.height; })[0];
-        // a zónák rajz-koordinátában vannak (nincs transform), így a bbox közepe közvetlenül használható
-        if (el) { const b = el.getBBox(); p.x = +((b.x + b.width / 2) / V.w).toFixed(4); p.y = +((b.y + b.height / 2) / V.h).toFixed(4); }
-      }
-      p.layout = L;
-    });
-  };
   const drawPins = () => {
     canvas.querySelectorAll('.pin').forEach(p => p.remove());
     cur.pins.forEach(p => {
@@ -580,7 +584,6 @@ function renderDamage(m) {
     cur.pins.push(p); touch(); drawPins(); openPin(p, true);
   });
   drawPins();
-  setTimeout(() => { if (cur.pins.some(p => p.layout !== L)) { remap(); drawPins(); touch(); } }, 0);
   // jelölések listája az ábra alatt, típus szerint lenyitható csoportokban (a nyitott állapot megmarad)
   const group = (type, title) => {
     const items = cur.pins.map((p, i) => [p, i]).filter(([p]) => p.type === type);
@@ -821,6 +824,7 @@ function buildPrint(r) {
       [cell('spare'), cell('spare_match')], [cell('rim'), cell('set2')], [cell('set2_rim'), ''], [cell('tread'), cell('tire_bad')]]),
     egyeb('tire_other')));
   // 8. sérülések: az ábra a jelölésekkel + lista
+  migratePins(r);
   const car = h('div', { class: 'canvas pp-car', style: `aspect-ratio:${CAR.w}/${CAR.h}` });
   car.innerHTML = `<svg viewBox="0 0 ${CAR.w} ${CAR.h}">${CAR.svg}</svg>`;
   r.pins.forEach((p, i) => car.append(pinEl('span', p, i, { style: `left:${p.x * 100}%;top:${p.y * 100}%` })));

@@ -132,7 +132,7 @@ dialog::backdrop{background:#0a0a4577}
 .canvas svg path.pn:hover{fill:#2b5cff;fill-opacity:.12}
 .zoomwrap{width:100%}
 /* 1×-nél az ábra kiférjen a képernyő magasságába (iPad fekvő módban is) */
-.canvas.fit{max-width:calc((76vh - 24px) * 1276 / 1090);margin:0 auto}
+.canvas.fit{max-width:calc((76vh - 24px) * var(--ar, 1));margin:0 auto}
 .dmg-wrap{gap:12px}
 .dmg-tools{display:grid;gap:10px}.dmg-tools>*{margin:0!important}
 @media(min-width:700px){.dmg-tools{grid-template-columns:1fr 1fr}}
@@ -351,7 +351,7 @@ dialog.ask::backdrop{background:#0a0a4588}
 #printdoc .pp-chk-h,.pdf-render .pp-chk-h{font-weight:700;border-bottom:0;padding-top:1.6mm}
 #printdoc .pp-cb,.pdf-render .pp-cb{flex:0 0 3.2mm;height:3.2mm;margin-top:.5mm;border:.7pt solid #333;display:grid;place-items:center;font-size:8pt;line-height:1;font-weight:700}
 #printdoc .pp-chk.on,.pdf-render .pp-chk.on{font-weight:700}
-#printdoc .pp-car,.pdf-render .pp-car{width:100%;margin:2mm auto 0;cursor:default}
+#printdoc .pp-car,.pdf-render .pp-car{width:118mm;margin:0 auto;cursor:default}
 #printdoc .pp-car .pin,.pdf-render .pp-car .pin{width:6mm;height:6mm;margin:-3mm 0 0 -3mm;font-size:8pt;border-width:.8pt;box-shadow:none}
 #printdoc .pp-dmg-h,.pdf-render .pp-dmg-h{margin-top:4mm;font-size:10pt}
 #printdoc .pp-dmg-h b,.pdf-render .pp-dmg-h b{font-size:10.5pt}

@@ -1,4 +1,4 @@
-const C = 'auto26-v18';
+const C = 'auto26-v19';
 const LIB = 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.min.js';
 // a PDF-készítő könyvtárak (app.js: PDF_LIBS) – csak az első PDF-nél töltődnek le, onnantól offline is megvannak
 const PDF_LIBS = ['https://cdn.jsdelivr.net/npm/html2canvas-pro@2.6.6/dist/html2canvas-pro.min.js', 'https://cdn.jsdelivr.net/npm/jspdf@4.2.1/dist/jspdf.umd.min.js'];

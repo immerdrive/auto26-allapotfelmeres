@@ -458,19 +458,89 @@ def top_view():
     return v
 
 
-# ---------------------------------------------------------------- összerakás
+# ---------------------------------------------------------------- vágás
+# Az eleje/hátulja nézetből csak az alsó rész kell (lökhárító, lámpák, kerekek): a szélvédő,
+# a tető és a motorháztető felülről látszik. Vágás vízszintes egyenessel (y >= c marad).
 
-W, H = 1276, 1090
+
+def clip_poly(poly, c):
+    """Sutherland–Hodgman: a zárt sokszög y >= c része."""
+    out = []
+    n = len(poly)
+    for i in range(n):
+        a, b = poly[i - 1], poly[i]
+        ina, inb = a[1] >= c, b[1] >= c
+        if inb:
+            if not ina:
+                out.append(lerp(a, b, (c - a[1]) / (b[1] - a[1])))
+            out.append(b)
+        elif ina:
+            out.append(lerp(a, b, (c - a[1]) / (b[1] - a[1])))
+    return out if len(out) >= 3 and abs(area(out)) > 40 else None  # a levágott tükör-maradékok kiesnek
+
+
+def clip_line(pts, c):
+    """Nyitott vonal y >= c darabjai."""
+    parts, curp = [], []
+    for i in range(len(pts)):
+        b = pts[i]
+        if i and (pts[i - 1][1] >= c) != (b[1] >= c):
+            a = pts[i - 1]
+            m = lerp(a, b, (c - a[1]) / (b[1] - a[1]))
+            curp.append(m)
+            if b[1] < c:
+                parts.append(curp)
+                curp = []
+        if b[1] >= c:
+            curp.append(b)
+    if curp:
+        parts.append(curp)
+    return [p for p in parts if len(p) >= 2]
+
+
+def cropped(v, c):
+    o = View()
+    for n, polys in v.zones:
+        ps = [q for q in (clip_poly(p, c) for p in polys) if q]
+        if ps:
+            o.zones.append((n, ps))
+    for cls, pts, closed in v.draw:
+        if closed:
+            q = clip_poly(pts, c)
+            if q:
+                o.draw.append((cls, q, True))
+        else:
+            o.draw.extend((cls, q, False) for q in clip_line(pts, c))
+    o.hit = [q for q in (clip_poly(p, c) for p in v.hit) if q]
+    return o
+
+
+# ---------------------------------------------------------------- összerakás
+# „Kiterített” elrendezés, mint a papír lapon: középen felülnézet (eleje fent), két oldalt
+# a kihajtott bal és jobb oldal (eleje fent, a kerekek kifelé), fent az eleje fejjel lefelé
+# (a motorháztető széle csatlakozik), lent a hátulja (a csomagtartó széle csatlakozik).
+# A kép bal fele mindenhol az autó BAL oldala.
+
+W, H = 980, 1270
+CX = W / 2
+YT = 216            # felülnézet: v=0 (eleje)
+FCUT, RCUT = 100, 100  # eleje / hátulja nézet vágása (a szélvédő és a tükrök alatt)
 side = side_view()
 views = [
-    side.mapped(lambda p: (30 + p[0], 470 + p[1])),
-    side.mapped(lambda p: (873 - p[0], 800 + p[1]), swap=lambda n: n.replace('Jobb', 'Bal')),
-    front_view().mapped(lambda p: (215 + p[0], 150 + p[1])),
-    rear_view().mapped(lambda p: (640 + p[0], 150 + p[1])),
-    top_view().mapped(lambda p: (1085 + p[0], 198 + p[1])),
+    # jobb oldal: x (hátul 0 … elöl 840) → lefelé hátrafelé, y (tető 0 … talaj 260) → kifelé jobbra
+    side.mapped(lambda p: (CX + 198 + p[1], YT + 840 - p[0])),
+    # bal oldal: tükörkép, kifelé balra
+    side.mapped(lambda p: (CX - 198 - p[1], YT + 840 - p[0]), swap=lambda n: n.replace('Jobb', 'Bal')),
+    # eleje: 180°-kal elforgatva (a kerekek felfelé), a szemből nézet jobb fele = az autó bal oldala → balra kerül
+    cropped(front_view(), FCUT).mapped(lambda p: (CX - p[0], YT - 18 - (p[1] - FCUT))),
+    # hátulja: álló helyzetben, a csomagtartó széle csatlakozik
+    cropped(rear_view(), RCUT).mapped(lambda p: (CX + p[0], YT + 856 + (p[1] - RCUT))),
+    top_view().mapped(lambda p: (CX + p[0], YT + p[1])),
 ]
-labels = [(215, 128, 'middle', 'Elölről'), (640, 128, 'middle', 'Hátulról'), (1085, 178, 'middle', 'Felülről (eleje fent)'),
-          (30, 500, 'start', 'Jobb oldal'), (873, 830, 'end', 'Bal oldal')]
+GL = 16              # „talajvonal” a két oldal mellett, mint a papíron
+labels = [(CX - 182, YT - 90, 'end', 'Eleje'), (CX - 182, YT + 945, 'end', 'Hátulja'),
+          (24, YT - 24, 'start', 'Bal oldal'), (W - 24, YT - 24, 'end', 'Jobb oldal')]
+guides = [[(GL, YT - 6), (GL, YT + 846)], [(W - GL, YT - 6), (W - GL, YT + 846)]]
 
 
 def d_of(pts, closed=True):
@@ -500,20 +570,71 @@ for v in views:
             strokes.append(f'<path d="{d_of(pts)}" stroke-width="2"/>')
         else:
             strokes.append(f'<path d="{d_of(pts, closed)}" {STYLE[cls]}/>')
+strokes += [f'<path d="{d_of(g, False)}" stroke-width="1" stroke="#9aa0b0"/>' for g in guides]
 
 text = ''.join(f'<text x="{x}" y="{y}" text-anchor="{a}">{t}</text>' for x, y, a, t in labels)
 fill_svg = '<g pointer-events="none">' + ''.join(fills) + '</g>'
 line_svg = ('<g pointer-events="none" fill="none" stroke="#23263a" stroke-linejoin="round" stroke-linecap="round">'
             + ''.join(strokes) + '</g>'
-            + '<g pointer-events="none" fill="#8a90a2" font-size="22" font-family="system-ui,sans-serif" font-weight="600">'
+            + '<g pointer-events="none" fill="#8a90a2" font-size="27" font-family="system-ui,sans-serif" font-weight="600">'
             + text + '</g>')
 zones = [[n, ''.join(d_of(p) for p in polys)] for v in views for n, polys in v.zones]
+
+
+def inside(pt, polys):
+    """evenodd: páratlan számú sokszögben van-e a pont."""
+    x, y = pt
+    c = False
+    for poly in polys:
+        n = len(poly)
+        for i in range(n):
+            (x1, y1), (x2, y2) = poly[i - 1], poly[i]
+            if (y1 > y) != (y2 > y) and x < x1 + (y - y1) * (x2 - x1) / (y2 - y1):
+                c = not c
+    return c
+
+
+def seg_dist(p, a, b):
+    dx, dy = b[0] - a[0], b[1] - a[1]
+    t = max(0, min(1, ((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / ((dx * dx + dy * dy) or 1)))
+    return math.dist(p, (a[0] + t * dx, a[1] + t * dy))
+
+
+def anchor(polys):
+    """A zóna „legbelső” pontja (rácson keresve a szélektől legtávolabbi belső pont)."""
+    xs = [x for p in polys for x, _ in p]
+    ys = [y for p in polys for _, y in p]
+    best, bd = None, -1
+    step = max(2.0, min(max(xs) - min(xs), max(ys) - min(ys)) / 24)
+    y = min(ys) + step / 2
+    while y < max(ys):
+        x = min(xs) + step / 2
+        while x < max(xs):
+            if inside((x, y), polys):
+                d = min(seg_dist((x, y), q[i - 1], q[i]) for q in polys for i in range(len(q)))
+                if d > bd:
+                    best, bd = (x, y), d
+            x += step
+        y += step
+    return best
+
+
+# panelenként a legnagyobb területű zóna belső pontja: ide kerülnek a régi elrendezésű jelölések
+anchors = {}
+for v in views:
+    for n, polys in v.zones:
+        a_ = abs(area(polys[0])) - sum(abs(area(q)) for q in polys[1:])
+        if n not in anchors or anchors[n][0] < a_:
+            pt = anchor(polys)
+            if pt:
+                anchors[n] = (a_, pt)
+anchors = {n: [round(pt[0] / W, 4), round(pt[1] / H, 4)] for n, (_, pt) in anchors.items()}
 hit = [d_of(p) for v in views for p in v.hit]
 
 out = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'car.js')
 with open(out, 'w', encoding='utf-8') as f:
     f.write('// GENERÁLT FÁJL – a tools/gen-car.py készíti, kézzel ne szerkeszd.\n')
-    f.write('// Saját rajz: vonalak (lines), alap kitöltés (fill), koppintható panelek (zones), sziluett (hit).\n')
+    f.write('// Saját rajz: vonalak (lines), alap kitöltés (fill), koppintható panelek (zones), sziluett (hit),\n// panelenként egy belső pont (anchors, a vászon törtrészében).\n')
     f.write('window.CAR_ART = ' + json.dumps({'w': W, 'h': H, 'fill': fill_svg, 'lines': line_svg,
-                                             'zones': zones, 'hit': hit}, ensure_ascii=False) + ';\n')
+                                             'zones': zones, 'hit': hit, 'anchors': anchors}, ensure_ascii=False) + ';\n')
 print(f'car.js kész: {len(zones)} zóna, {len(hit)} sziluett-elem, {os.path.getsize(out) // 1024} KB')
