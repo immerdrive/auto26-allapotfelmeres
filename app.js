@@ -522,6 +522,7 @@ const PAGE_RENDER = {
   muszaki: m => checkPage(m, 'muszaki'),
   kenyelmi: m => checkPage(m, 'kenyelmi'),
   biztonsagi: m => checkPage(m, 'biztonsagi'),
+  multimedia: m => checkPage(m, 'multimedia'),
   egyeb: m => checkPage(m, 'egyeb'),
   allapot(m) {
     m.append(card(h('h2', { style: 'margin-top:0' }, 'Tisztasági állapot')));
@@ -696,11 +697,12 @@ function openViewer(p, i, after) {
 
 // ---------- összegzés ----------
 function renderSummary(m) {
+  setTimeout(() => cur && preparePrint(cur), 0);
   const f = cur.f, v = k => f[k] || '–';
   const dl = rows => h('dl', {}, rows.filter(r => r[1] || r[1] === 0).flatMap(([k, val]) => [h('dt', {}, k), h('dd', {}, String(val))]));
   const extrasText = [];
   m.append(h('div', { class: 'toolbar no-print' },
-    h('button', { class: 'ghost-btn', onclick: () => print() }, ico('print'), 'Nyomtatás / PDF'),
+    h('button', { class: 'ghost-btn', onclick: () => { preparePrint(cur); setTimeout(() => print(), 150); } }, ico('print'), 'Nyomtatás / PDF'),
     h('button', { class: 'ghost-btn', onclick: () => download(cur) }, ico('download'), 'Mentés JSON-ként')));
   // hiányzó kötelező alapadatok – koppintásra odaugrik
   const FORM_PAGE = { azonosito: 'alap', dokumentumok: 'alap', tisztasag: 'allapot', muszakiallapot: 'allapot', szerviz: 'szerviz', gumi: 'szerviz' };
@@ -743,6 +745,108 @@ function renderSummary(m) {
       h('b', {}, `${i + 1}. ${pinTitle(p)}`), ` · ${p.panel || 'Karosszéria'}`, p.note ? h('div', {}, p.note) : null,
       p.photos.length ? h('div', { class: 'sum-photos' }, p.photos.map((s, j) => h('button', { class: 'gl-item', 'aria-label': `${j + 1}. fotó megnyitása`, onclick: () => openViewer(p, j, renderEditor) }, h('img', { src: s, alt: '' })))) : null)) : h('span', { style: 'color:var(--mut)' }, 'Nincs jelölés')));
 }
+
+// ---------- nyomtatás: a papír „Gépjármű állapotfelmérő lap” elrendezésében ----------
+// A #printdoc csak nyomtatáskor látszik (style.css: @media print). Az összegzés oldal előre elkészíti
+// (így a logó és a fotók betöltődnek), a „beforeprint” pedig frissíti, ha közben változott a felmérés.
+function buildPrint(r) {
+  const f = r.f, D = k => ALL_FIELDS().find(d => d.k === k) || { k, label: k, opts: [] };
+  const val = (k, unit) => f[k] ? (D(k).type === 'number' ? group3(dig(f[k])) : String(f[k])) + (unit ? ' ' + unit : '') : '';
+  // választható értékek; a kiválasztott „bekarikázva”, mint kézzel kitöltve
+  const opts = k => h('span', { class: 'pp-opts' }, (D(k).opts || []).flatMap((o, i) => [i ? ' / ' : '', h('span', { class: 'pp-o' + (f[k] === o ? ' on' : '') }, o)]));
+  const head = () => h('div', { class: 'pp-head' }, h('img', { class: 'pp-logo', src: 'logo.png', alt: 'AUTO26.HU' }),
+    h('div', { class: 'pp-plate' }, h('span', {}, 'RENDSZÁM'), h('b', {}, f.plate || '')));
+  const page = (...k) => h('section', { class: 'pp-page' }, head(), ...k);
+  const tight = (...k) => { const s = page(...k); s.classList.add('pp-tight'); return s; };
+  const t4 = rows => h('table', { class: 'pp-t4' }, h('tbody', {}, rows.map(([a, b, c, d]) =>
+    h('tr', {}, h('th', {}, a), h('td', {}, b), h('th', {}, c || ''), h('td', {}, d || '')))));
+  const t2 = rows => h('table', { class: 'pp-t2' }, h('tbody', {}, rows.map(cells => h('tr', {}, cells.map(c => h('td', {}, c))))));
+  const cell = (k, extra) => [h('span', { class: 'pp-l' }, D(k).label + ': '), extra || opts(k)];
+  const note = (label, k) => [h('span', { class: 'pp-l' }, label + ': '), h('span', { class: 'pp-v' }, f[k] || '')];
+  const lines = (label, text, n = 2) => h('div', { class: 'pp-lines-wrap' }, label ? h('div', { class: 'pp-l' }, label) : null,
+    h('div', { class: 'pp-lines', style: `min-height:${n * 1.9}em` }, text || ''));
+  const egyeb = k => h('div', { class: 'pp-egyeb' }, h('span', { class: 'pp-l' }, 'Egyéb:'), h('span', { class: 'pp-dots' }, f[k] || ''));
+  const bar = t => h('div', { class: 'pp-bar' }, t + ':');
+  // felszereltségi lista: a papírhoz hasonlóan 3 oszlopban, ☒ = megvan
+  const checklist = (key, groups) => h('div', { class: 'pp-checks' }, groups.flatMap(g => [
+    g.radio ? h('div', { class: 'pp-chk-h' }, g.name) : null,
+    ...g.items.map(l => {
+      const id = slug(l), on = g.radio ? (r.checks[g.key] || [])[0] === id : (r.checks[key] || []).includes(id);
+      return h('div', { class: 'pp-chk' + (on ? ' on' : '') }, h('span', { class: 'pp-cb' }, on ? '✕' : ''), h('span', {}, l));
+    })]));
+  const secPage = key => { const S = SECTIONS[key], named = S.groups.filter(g => g.name && !g.radio);
+    return named.length ? named.map(g => [bar(g.name), checklist(key, [g])]) : [bar(S.title), checklist(key, S.groups)]; };
+
+  const doc = h('div', { id: 'printdoc', 'data-u': r.updated });
+  // 1. alapadatok
+  doc.append(page(
+    h('h1', { class: 'pp-title' }, 'Gépjármű állapotfelmérő lap'),
+    h('h2', {}, 'Gépjármű azonosító paraméterek'),
+    t4([['Gyártmány:', val('make'), 'Típus:', val('model')],
+      ['Kivitel:', val('body'), 'Szín:', val('color')],
+      ['Km számláló állása:', val('km', 'km'), 'Váltó típusa:', opts('gearbox')],
+      ['Tulajdonosok száma:', val('owners'), 'Biztosítás:', opts('insurance')],
+      ['Magyarországi:', opts('hu'), 'Matrica:', val('vignette')],
+      ['Alvázszám (VIN):', val('vin'), 'Évjárat:', ymText(f)],
+      ['Üzemanyag:', val('fuel'), 'Teljesítmény:', f.kw ? `${val('kw')} kW (${Math.round(f.kw * 1.35962)} LE)` : ''],
+      ['Hengerűrtartalom:', val('ccm', 'cm³'), 'Műszaki vizsga érvényes:', val('mot_valid')]]),
+    h('h2', {}, 'Dokumentumok'),
+    t4([['Forgalmi engedély:', opts('doc_reg'), 'Érvényesség dátuma:', val('doc_reg_valid')],
+      ['Törzskönyv:', opts('doc_title'), 'Ha nincs, miért nincs:', val('doc_title_why')],
+      ['Szervizkönyv:', opts('doc_service'), 'Meddig van vezetve:', val('doc_service_until')],
+      ['Rendszeresen szervizelt:', opts('serviced'), 'Utolsó szervíz:', val('last_service_km', 'km')]]),
+    h('div', { class: 'pp-sign' },
+      h('div', {}, h('span', { class: 'pp-l' }, 'Felmérő: '), h('b', {}, f.inspector || '')),
+      h('div', {}, h('span', { class: 'pp-l' }, 'Felmérés kezdete: '), h('b', {}, new Date(r.created).toLocaleString('hu-HU', { dateStyle: 'short', timeStyle: 'short' }))))));
+  // 2–6. felszereltség (a papír sorrendjében)
+  ['muszaki', 'kenyelmi', 'biztonsagi', 'multimedia', 'egyeb'].forEach(k => SECTIONS[k] && doc.append(page(...secPage(k))));
+  // 7. állapot, szerviztörténet, gumiabroncsok
+  doc.append(tight(
+    h('h2', {}, 'Tisztasági állapot'),
+    t2([[cell('cl_exterior'), cell('cl_cabin')], [cell('cl_seats'), cell('cl_trunk')], [cell('cl_engine'), '']]),
+    egyeb('cl_other'),
+    h('h2', {}, 'Műszaki állapot'),
+    t2([[cell('tc_lights'), note('Egyéb', 'tc_lights_note')], [cell('tc_hvac'), note('Egyéb', 'tc_hvac_note')],
+      [cell('tc_dash'), note('Ha igen, micsoda', 'tc_dash_note')], [cell('tc_brakes'), ''],
+      [cell('tc_chassis'), note('Hiba leírása', 'tc_chassis_note')], [cell('tc_shocks'), note('Hiba leírása', 'tc_shocks_note')]]),
+    egyeb('tc_other'),
+    h('h2', {}, 'Szerviztörténet'),
+    lines('', f.service_history, 2),
+    h('h2', {}, 'Gumiabroncsok és felnik'),
+    t2([[cell('tire_type'), [h('span', { class: 'pp-l' }, 'Gyártmány: '), h('span', { class: 'pp-v' }, f.tire_brand || ''), h('span', { class: 'pp-l', style: 'margin-left:6mm' }, 'Méret: '), h('span', { class: 'pp-v' }, f.tire_size || '')]],
+      [cell('spare'), cell('spare_match')], [cell('rim'), cell('set2')], [cell('set2_rim'), ''], [cell('tread'), cell('tire_bad')]]),
+    egyeb('tire_other')));
+  // 8. sérülések: az ábra a jelölésekkel + lista
+  const car = h('div', { class: 'canvas pp-car', style: `aspect-ratio:${CAR.w}/${CAR.h}` });
+  car.innerHTML = `<svg viewBox="0 0 ${CAR.w} ${CAR.h}">${CAR.svg}</svg>`;
+  r.pins.forEach(p => { if (p.panel) car.querySelectorAll('[data-p="' + p.panel + '"]').forEach(n => n.classList.add(p.type === 'paint' ? 'hit-p' : 'hit-d')); });
+  r.pins.forEach((p, i) => car.append(h('span', { class: 'pin' + (p.type === 'paint' ? ' paint' : ''), style: `left:${p.x * 100}%;top:${p.y * 100}%` }, i + 1)));
+  doc.append(page(car,
+    lines('Korábbi sérülések / javítások leírása', r.prior, 2),
+    h('div', { class: 'pp-dmg-h' }, h('b', {}, 'Szemrevételezéssel megállapítható sérülések, karcolások, hiányok (X jelölés + szöveges megjegyzés)'),
+      h('div', {}, 'Festékvastagság ha eltér a normáltól a kép mellett feltüntetendő.')),
+    r.pins.length ? h('table', { class: 'pp-pins' },
+      h('thead', {}, h('tr', {}, h('th', {}, '#'), h('th', {}, 'Hely'), h('th', {}, 'Megállapítás'), h('th', {}, 'Megjegyzés'), h('th', {}, 'Fotó'))),
+      h('tbody', {}, r.pins.map((p, i) => h('tr', {},
+        h('td', {}, h('span', { class: 'pin' + (p.type === 'paint' ? ' paint' : '') }, i + 1)), h('td', {}, p.panel || 'Karosszéria'),
+        h('td', {}, p.type === 'paint' ? `Rétegvastagság eltérés${p.thick ? ': ' + p.thick + ' µm' : ''}` : `Sérülés${p.sub ? ': ' + p.sub : ''}`),
+        h('td', {}, p.note || ''), h('td', {}, p.photos.length ? p.photos.length + ' db' : '–')))))
+      : h('div', { class: 'pp-l', style: 'margin-top:3mm' }, 'Nincs jelölés.')));
+  // melléklet: fotók jelölésenként
+  const withPh = r.pins.map((p, i) => [p, i]).filter(([p]) => p.photos.length);
+  if (withPh.length) doc.append(page(h('h2', {}, 'Melléklet – fotók'),
+    withPh.map(([p, i]) => h('div', { class: 'pp-ph-block' },
+      h('div', { class: 'pp-ph-cap' }, h('span', { class: 'pin' + (p.type === 'paint' ? ' paint' : '') }, i + 1), h('b', {}, pinTitle(p)), ` · ${p.panel || 'Karosszéria'}`, p.note ? ` – ${p.note}` : ''),
+      h('div', { class: 'pp-ph-grid' }, p.photos.map(src => h('img', { src, alt: '' })))))));
+  return doc;
+}
+function preparePrint(r) {
+  const old = $('#printdoc');
+  if (old && old.dataset.u === String(r.updated) && old.dataset.id === r.id) return;
+  const doc = buildPrint(r); doc.dataset.id = r.id;
+  old ? old.replaceWith(doc) : document.body.append(doc);
+}
+window.addEventListener('beforeprint', () => { if (cur) preparePrint(cur); });
 
 // ---------- indulás ----------
 (async () => {

@@ -112,7 +112,7 @@ dialog::backdrop{background:#0a0a4577}
 .sum-photos .gl-item{width:96px;aspect-ratio:1}
 .toast{position:fixed;left:50%;bottom:96px;transform:translateX(-50%);background:var(--navy);color:#fff;padding:10px 18px;border-radius:999px;font-weight:600;z-index:50;opacity:0;transition:.2s;pointer-events:none}
 .toast.show{opacity:1}
-@media print{header.top .stepper,.nav,.toast,.no-print{display:none!important}header.top{position:static}main{padding:0}body{background:#fff}.card{break-inside:avoid}}
+
 
 .zoomwrap{overflow:auto;max-height:76vh;margin:0 auto;-webkit-overflow-scrolling:touch}
 .zoomwrap .canvas{margin:0}
@@ -308,3 +308,59 @@ dialog.ask::backdrop{background:#0a0a4588}
 .sync-chip .s:empty{display:none!important}
 .cloud{display:inline-flex}
 .cloud .ic{width:20px;height:20px}
+
+/* ---------- nyomtatás: a papír állapotfelmérő lap elrendezése (#printdoc, buildPrint) ---------- */
+#printdoc{display:none}
+@page{size:A4;margin:11mm 12mm}
+@media print{
+  html,body{background:#fff!important;overflow:visible!important}
+  body>*:not(#printdoc){display:none!important}
+  #printdoc{display:block;color:#111;font:10pt/1.35 Helvetica,Arial,sans-serif;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+}
+#printdoc .pp-page{break-after:page;page-break-after:always}
+#printdoc .pp-page:last-child{break-after:auto;page-break-after:auto}
+#printdoc .pp-head{position:relative;text-align:center;margin-bottom:5mm;min-height:12mm}
+#printdoc .pp-logo{height:8mm;width:auto;display:inline-block}
+#printdoc .pp-plate{position:absolute;right:0;top:9mm;display:flex;border:.6pt solid #999;font-size:9.5pt}
+#printdoc .pp-plate span{padding:1.2mm 3mm;border-right:.6pt solid #999;letter-spacing:.04em}
+#printdoc .pp-plate b{min-width:30mm;padding:1.2mm 3mm;letter-spacing:.06em;text-align:center}
+#printdoc .pp-title{text-align:center;font-size:12.5pt;margin:7mm 0 4mm;color:#111}
+#printdoc h2{font-size:12pt;margin:5mm 0 2.5mm;color:#111}
+#printdoc table{width:100%;border-collapse:collapse}
+#printdoc .pp-t4 th,#printdoc .pp-t4 td,#printdoc .pp-t2 td{border:.6pt solid #aaa;padding:1.8mm 2.2mm;vertical-align:middle;text-align:left}
+#printdoc .pp-t4 th{font-weight:400;width:19%}
+#printdoc .pp-t4 td{width:31%;font-weight:700}
+#printdoc .pp-t2 td{width:50%}
+#printdoc .pp-t2 td{padding:1.3mm 2.2mm;font-size:9.5pt}
+#printdoc .pp-page.pp-tight h2{margin:3mm 0 1.5mm}
+#printdoc .pp-l{color:#222;font-weight:400}
+#printdoc .pp-v{font-weight:700}
+#printdoc .pp-opts{white-space:normal}
+#printdoc .pp-o{color:#777;font-weight:400}
+#printdoc .pp-o.on{color:#000;font-weight:700;border:1.2pt solid #000;border-radius:999px;padding:0 1.6mm}
+#printdoc .pp-egyeb{display:flex;gap:2mm;margin-top:2mm}
+#printdoc .pp-dots{flex:1;border-bottom:.8pt dotted #555;font-weight:700;min-height:1.3em}
+#printdoc .pp-lines-wrap{margin-top:3mm}
+#printdoc .pp-lines-wrap>.pp-l{font-weight:700;font-size:11pt;margin-bottom:1mm}
+#printdoc .pp-lines{line-height:1.9em;font-weight:700;white-space:pre-wrap;background-image:linear-gradient(to bottom,transparent calc(1.9em - .8pt),#888 calc(1.9em - .8pt),#888 1.9em);background-size:100% 1.9em}
+#printdoc .pp-sign{display:flex;justify-content:space-between;gap:8mm;margin-top:8mm;padding-top:3mm;border-top:.6pt solid #aaa}
+#printdoc .pp-bar{background:#dbe5f0;border-left:1.6mm solid #5b7fa6;padding:1.6mm 3mm;font-weight:700;font-size:11pt;margin:3mm 0 1mm}
+#printdoc .pp-checks{column-count:3;column-gap:4mm;column-rule:.4pt solid #e2e2e2}
+#printdoc .pp-chk,#printdoc .pp-chk-h{break-inside:avoid;padding:1mm .5mm;border-bottom:.4pt solid #e6e6e6;font-size:9.5pt;display:flex;gap:1.6mm;align-items:flex-start}
+#printdoc .pp-chk-h{font-weight:700;border-bottom:0;padding-top:1.6mm}
+#printdoc .pp-cb{flex:0 0 3.2mm;height:3.2mm;margin-top:.5mm;border:.7pt solid #333;display:grid;place-items:center;font-size:8pt;line-height:1;font-weight:700}
+#printdoc .pp-chk.on{font-weight:700}
+#printdoc .pp-car{width:100%;margin:2mm auto 0;cursor:default}
+#printdoc .pp-car .pin{width:6mm;height:6mm;margin:-3mm 0 0 -3mm;font-size:8pt;border-width:.8pt;box-shadow:none}
+#printdoc .pp-dmg-h{margin-top:4mm;font-size:10pt}
+#printdoc .pp-dmg-h b{font-size:10.5pt}
+#printdoc .pp-pins{margin-top:3mm}
+#printdoc .pp-pins th,#printdoc .pp-pins td{border:.6pt solid #aaa;padding:1.4mm 2mm;text-align:left;vertical-align:top;font-size:9.5pt}
+#printdoc .pp-pins th{background:#f1f3f6}
+#printdoc .pp-pins tr{break-inside:avoid}
+#printdoc .pin{position:static;display:inline-grid;place-items:center;width:5.5mm;height:5.5mm;margin:0;border:.8pt solid #fff;font-size:8pt;box-shadow:none;vertical-align:middle}
+#printdoc .pp-car .pin{position:absolute}
+#printdoc .pp-ph-block{break-inside:avoid;margin-bottom:5mm}
+#printdoc .pp-ph-cap{display:flex;align-items:center;gap:2mm;margin-bottom:2mm;flex-wrap:wrap}
+#printdoc .pp-ph-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:2.5mm}
+#printdoc .pp-ph-grid img{width:100%;aspect-ratio:4/3;object-fit:cover;border:.5pt solid #ccc;break-inside:avoid}

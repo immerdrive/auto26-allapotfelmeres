@@ -56,6 +56,25 @@ window.SECTIONS = {
       'ütközés veszélyre felkészítő rendszer','vészfék asszisztens','vezetőoldali légzsák','visszagurulás-gátló','xenon fényszóró'
     ]}]
   },
+  multimedia: {
+    title: 'HiFi, multimédia és kiegészítők',
+    groups: [
+      { name: 'HiFi és multimédia', items: [
+        'Android Auto','Apple CarPlay','bluetooth-os kihangosító','1 DIN','2 DIN','2 hangszóró','4 hangszóró','5 hangszóró',
+        '6 hangszóró','7 hangszóró','8 hangszóró','9 hangszóró','10 hangszóró','11 hangszóró','12 hangszóró',
+        'analóg TV tuner','autótelefon','AUX csatlakozó','CD tár','CD-s autórádió','DVB tuner','DVB-T tuner','DVD',
+        'érintőkijelző','erősítő','erősítő kimenet','fejtámlamonitor','FM transzmitter','GPS (navigáció)','gyári erősítő',
+        'HDMI bemenet','Hi-Fi','iPhone/iPod csatlakozó','kihangosító','kormányra szerelhető távirányító',
+        'kormányról vezérelhető hifi','mélynyomó','memóriakártya-olvasó','merevlemez','mikrofon bemenet','MP3 lejátszás',
+        'MP4 lejátszás','multifunkciós kijelző','rádió','rádiós magnó','távirányító','tetőmonitor','tolatókamera bemenet',
+        'TV','USB csatlakozó','vezeték nélküli telefontöltés','WiFi Hotspot','WMA lejátszás'
+      ]},
+      { name: 'Kiegészítő felszereltség', items: [
+        'defektjavító készlet','otthoni hálózati töltő','pótkerék','tetőcsomagtartó','tetőre szerelhető kerékpártartó',
+        'Type2 töltőkábel','vonóhorgos kerékpártartó'
+      ]}
+    ]
+  },
   egyeb: {
     title: 'Egyéb információk',
     groups: [{ items: [
@@ -156,6 +175,7 @@ window.PAGES = [
   { id: 'muszaki', title: 'Műszaki felszereltség', short: 'Műszaki' },
   { id: 'kenyelmi', title: 'Kényelmi felszereltség', short: 'Kényelmi' },
   { id: 'biztonsagi', title: 'Biztonsági felszereltség', short: 'Biztonsági' },
+  { id: 'multimedia', title: 'HiFi, multimédia és kiegészítők', short: 'Multimédia' },
   { id: 'egyeb', title: 'Egyéb információk', short: 'Egyéb' },
   { id: 'allapot', title: 'Tisztasági és műszaki állapot', short: 'Állapot' },
   { id: 'szerviz', title: 'Szerviz és gumiabroncsok', short: 'Szerviz' },
