@@ -23,7 +23,7 @@ Build nélküli, vanilla HTML/CSS/JS. Nincs npm, nincs framework.
 - `data.js` – `SECTIONS` (műszaki, kényelmi, biztonsági, egyéb – checkbox listák, a „Klíma" rádiócsoport), `FORMS` (azonosító, dokumentumok, tisztaság, műszaki állapot, szerviz, gumi; `showIf` feltételekkel; mezőtípusok: `text`, `number` (+`unit`, `note`, `max`, `group` – ezres tagolás; csak számjegy, tárolás számjegyekkel), `seg`, `area`, `date` (natív), `combo` (kereshető lenyíló; `strict: true` = csak listaelem, a listákban van „Egyéb”; `opts` lehet függvény), `yearmonth` (`year` + `year_m`), `plate` (maszk: ABC-123 / AA BC-123; `plate_custom` kapcsolóval egyedi/külföldi), `vin` (17 karakter, I/O/Q nem írható), `tire` (205/55 R16; csak a számokat kell beírni)), `BODY_TYPES`/`FUELS`/`COLORS` (ezek NEM a hasznaltauto hivatalos listái – egyeztetni), `REQUIRED` (kötelező alapadatok, az összegzés hiánylistája), `DAMAGE_SUBS`, `PAGES` (9 oldal).
 - `app.js` – minden logika: DOM helper `h(tag, attrs, ...kids)`, IndexedDB (`DB`, store `insp`, db `auto26`), hash-routing `#/e/<id>/<oldal>`, lista képernyő, szerkesztő keret, oldal-renderelők (`PAGE_RENDER`), sérülés oldal (`renderDamage`, `openPin`), összegzés (nyomtatás, JSON export, hasznaltauto-másolás), teljes képernyős fotónézegető (`openViewer(pin, index, after)`: lapozás gombbal/húzással, Csere, Törlés megerősítéssel; a jelölés-ablakból, a sérüléslista bélyegképéről és az összegzésből is nyílik).
 - `style.css` – téma (`--navy:#0a0a45`, `--red:#ff2e1f`), `.opt` kártyás checkbox, `.seg` gombok, sérülés-ábra stílusok.
-- `sw.js` (network-first cache `auto26-v14`; csak a saját fájlokat és a supabase-js-t cache-eli, a Supabase API-hívásokat soha), `manifest.webmanifest`, `icons/`.
+- `sw.js` (network-first cache `auto26-v15`; csak a saját fájlokat és a supabase-js-t cache-eli, a Supabase API-hívásokat soha), `manifest.webmanifest`, `icons/`.
 - `car.js` – **generált** autó-ábra (`window.CAR_ART`: `w`, `h`, `fill`, `zones`, `lines`, `hit`). Kézzel ne szerkeszd!
 - `tools/gen-icons.py` – az app-ikonok (`icons/`) generátora a `logo.png` betűiből („AUTO” / „26”, fehér alapon; Pillow kell): `python3 tools/gen-icons.py`. Telepíthető PWA: `manifest.webmanifest` (short_name „Auto26”, maskable ikon is), iOS-en `apple-touch-icon.png`.
 - `tools/gen-car.py` – a `car.js` generátora (Python, csak standard könyvtár): `python3 tools/gen-car.py`.
@@ -56,7 +56,7 @@ Automatikus, 350 ms debounce, IndexedDB-be (`touch()`), utána `Sync.queue()` (2
 - Azonos nevű panel (pl. „Első lökhárító") minden nézeten ugyanaz, és mindenhol kiszíneződik.
 - Pont tétele: kattintás a vásznon → `onCar(fx,fy)` `Path2D` + `isPointInPath` segítségével ellenőrzi a `CAR_ART.hit` sziluetteken, hogy az autón van-e (±5 egység tűrés). Pin: `{id, panel, view:'all', layout:'v4', x, y (a vászon törtrésze), type:'damage'|'paint', sub, thick (µm), note, photos[] (JPEG data URL, ≤1280 px, q .78)}`.
 - Régi elrendezésű pinek (`layout !== 'v4'`) a panel neve alapján a legnagyobb azonos nevű zóna közepére kerülnek (`remap`, a zóna `getBBox()`-a alapján).
-- Nagyítás 1× / 1,7× / 2,5× görgethető tárolóban (`.zoomwrap`). A vonalak `vector-effect:non-scaling-stroke`-kal minden nagyításnál azonos vastagságúak.
+- Nagyítás 1× / 1,5× / 2× görgethető tárolóban (`.zoomwrap`). A vonalak `vector-effect:non-scaling-stroke`-kal minden nagyításnál azonos vastagságúak.
 - CSS: a `.canvas svg` alatt **ne** legyen általános `*{fill/stroke}` szabály, mert felülírja a generált rajz saját színeit.
 
 ## Futtatás helyben

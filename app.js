@@ -545,7 +545,7 @@ function renderDamage(m) {
   const typeSeg = h('div', { class: 'seg', style: 'margin-bottom:12px' },
     h('button', { 'aria-pressed': dmgType === 'damage', onclick: () => { dmgType = 'damage'; renderEditor(); } }, '● Sérülés'),
     h('button', { 'aria-pressed': dmgType === 'paint', onclick: () => { dmgType = 'paint'; renderEditor(); } }, '■ Rétegvastagság eltérés'));
-  const zoom = h('div', { class: 'viewtabs' }, [['1×', 1], ['1,7×', 1.7], ['2,5×', 2.5]].map(([l, z]) =>
+  const zoom = h('div', { class: 'viewtabs' }, [['1×', 1], ['1,5×', 1.5], ['2×', 2]].map(([l, z]) =>
     h('button', { 'aria-pressed': dmgZoom === z, onclick: () => { dmgZoom = z; renderEditor(); } }, ico('zoom'), h('span', {}, l))));
   const canvas = h('div', { class: 'canvas' + (dmgZoom === 1 ? ' fit' : ''), style: `aspect-ratio:${V.w}/${V.h};width:${dmgZoom * 100}%` });
   canvas.innerHTML = `<svg viewBox="0 0 ${V.w} ${V.h}" role="img" aria-label="Autó kihajtott nézete"><defs><filter id="bl" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="9"/></filter></defs>${V.svg}</svg>`;
