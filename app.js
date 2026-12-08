@@ -702,7 +702,7 @@ function renderSummary(m) {
   const dl = rows => h('dl', {}, rows.filter(r => r[1] || r[1] === 0).flatMap(([k, val]) => [h('dt', {}, k), h('dd', {}, String(val))]));
   const extrasText = [];
   m.append(h('div', { class: 'toolbar no-print' },
-    h('button', { class: 'ghost-btn', onclick: () => { preparePrint(cur); setTimeout(() => print(), 150); } }, ico('print'), 'Nyomtatás / PDF'),
+    h('button', { class: 'ghost-btn', onclick: () => { if (isStandalone()) return exportPdf(cur); preparePrint(cur); setTimeout(() => print(), 150); } }, ico('print'), 'Nyomtatás / PDF'),
     h('button', { class: 'ghost-btn', onclick: () => download(cur) }, ico('download'), 'Mentés JSON-ként')));
   // hiányzó kötelező alapadatok – koppintásra odaugrik
   const FORM_PAGE = { azonosito: 'alap', dokumentumok: 'alap', tisztasag: 'allapot', muszakiallapot: 'allapot', szerviz: 'szerviz', gumi: 'szerviz' };
@@ -832,12 +832,21 @@ function buildPrint(r) {
         h('td', {}, p.type === 'paint' ? `Rétegvastagság eltérés${p.thick ? ': ' + p.thick + ' µm' : ''}` : `Sérülés${p.sub ? ': ' + p.sub : ''}`),
         h('td', {}, p.note || ''), h('td', {}, p.photos.length ? p.photos.length + ' db' : '–')))))
       : h('div', { class: 'pp-l', style: 'margin-top:3mm' }, 'Nincs jelölés.')));
-  // melléklet: fotók jelölésenként
-  const withPh = r.pins.map((p, i) => [p, i]).filter(([p]) => p.photos.length);
-  if (withPh.length) doc.append(page(h('h2', {}, 'Melléklet – fotók'),
-    withPh.map(([p, i]) => h('div', { class: 'pp-ph-block' },
-      h('div', { class: 'pp-ph-cap' }, h('span', { class: 'pin' + (p.type === 'paint' ? ' paint' : '') }, i + 1), h('b', {}, pinTitle(p)), ` · ${p.panel || 'Karosszéria'}`, p.note ? ` – ${p.note}` : ''),
-      h('div', { class: 'pp-ph-grid' }, p.photos.map(src => h('img', { src, alt: '' })))))));
+  // melléklet: fotók jelölésenként, lapokra bontva (laponként legfeljebb 4 képsor), hogy a képek ne vágódjanak el
+  const withPh = r.pins.map((p, i) => [p, i]).filter(([p]) => p.photos.length), phPages = [];
+  let pg = null, left = 0;
+  withPh.forEach(([p, i]) => {
+    const rest = p.photos.slice(); let cont = false;
+    while (rest.length) {
+      if (left < 1) { pg = []; phPages.push(pg); left = 4; }
+      const take = rest.splice(0, left * 3); left -= Math.ceil(take.length / 3);
+      pg.push(h('div', { class: 'pp-ph-block' },
+        h('div', { class: 'pp-ph-cap' }, h('span', { class: 'pin' + (p.type === 'paint' ? ' paint' : '') }, i + 1), h('b', {}, pinTitle(p)), ` · ${p.panel || 'Karosszéria'}`, p.note ? ` – ${p.note}` : '', cont ? ' (folytatás)' : ''),
+        h('div', { class: 'pp-ph-grid' }, take.map(src => h('img', { src, alt: '' })))));
+      cont = true;
+    }
+  });
+  phPages.forEach((bl, n) => doc.append(page(h('h2', {}, 'Melléklet – fotók' + (phPages.length > 1 ? ` (${n + 1}/${phPages.length})` : '')), bl)));
   return doc;
 }
 function preparePrint(r) {
@@ -847,6 +856,75 @@ function preparePrint(r) {
   old ? old.replaceWith(doc) : document.body.append(doc);
 }
 window.addEventListener('beforeprint', () => { if (cur) preparePrint(cur); });
+
+// ---------- PDF (telepített appban) ----------
+// iOS-en a főképernyőről indított (standalone) PWA-ban a window.print() nem csinál semmit, ezért ott
+// az app maga készít PDF-et a #printdoc oldalaiból (html2canvas-pro + jsPDF, első használatkor töltődnek
+// be, utána a service worker offline is adja), és a megosztás-lapot kínálja (Nyomtatás, Fájlokba mentés…).
+const PDF_LIBS = ['https://cdn.jsdelivr.net/npm/html2canvas-pro@2.6.6/dist/html2canvas-pro.min.js', 'https://cdn.jsdelivr.net/npm/jspdf@4.2.1/dist/jspdf.umd.min.js'];
+const isStandalone = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+const loadScript = src => new Promise((ok, no) => {
+  const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = () => { s.remove(); no(new Error('betöltés: ' + src)); }; document.head.append(s);
+});
+// az SVG-t a html2canvas a stíluslapok nélkül rajzolná ki (a zónák feketék lennének): a számított
+// stílusokat beírjuk az elemekre, és képpé alakítjuk; a nem skálázódó vonalvastagságot átszámoljuk
+function svgToImg(svg) {
+  const P = ['fill', 'fill-opacity', 'fill-rule', 'stroke', 'stroke-opacity', 'stroke-linecap', 'stroke-linejoin', 'stroke-dasharray', 'opacity', 'display', 'font-family', 'font-size', 'font-weight', 'font-style', 'letter-spacing', 'text-anchor', 'dominant-baseline'];
+  const vb = svg.viewBox.baseVal, k = vb.width / svg.getBoundingClientRect().width;
+  svg.querySelectorAll('*').forEach(el => {
+    const cs = getComputedStyle(el), sw = parseFloat(cs.strokeWidth) || 0;
+    el.setAttribute('style', P.map(p => `${p}:${cs.getPropertyValue(p)}`).join(';') + `;stroke-width:${cs.vectorEffect === 'non-scaling-stroke' ? sw * k : sw}`);
+    el.removeAttribute('class');
+  });
+  svg.setAttribute('xmlns', 'http://www.w3.org/2000/svg'); svg.setAttribute('width', vb.width * 2); svg.setAttribute('height', vb.height * 2);
+  const img = h('img', { src: 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(new XMLSerializer().serializeToString(svg)), alt: '', style: 'display:block;width:100%;height:auto' });
+  svg.replaceWith(img);
+  return img.decode().catch(() => {});
+}
+async function makePdf(r, progress) {
+  for (const src of PDF_LIBS) if (!(src.includes('jspdf') ? window.jspdf : window.html2canvas)) await loadScript(src);
+  const h2c = window.html2canvas.default || window.html2canvas, { jsPDF } = window.jspdf;
+  const doc = buildPrint(r); doc.removeAttribute('id'); doc.className = 'pdf-render';
+  document.body.append(doc);
+  try {
+    await Promise.all([...doc.querySelectorAll('img')].map(i => i.decode().catch(() => {})));
+    await Promise.all([...doc.querySelectorAll('svg')].map(svgToImg));
+    const pdf = new jsPDF({ unit: 'mm', format: 'a4', compress: true });
+    const W = 186, H = 275, X = 12, Y = 11, secs = [...doc.querySelectorAll('.pp-page')];
+    let first = true;
+    for (const [n, sec] of secs.entries()) {
+      progress && progress(n + 1, secs.length);
+      const c = await h2c(sec, { scale: 2, backgroundColor: '#ffffff', logging: false });
+      const pxPerPage = Math.floor(c.width * H / W);   // ha egy lap mégis hosszabb, darabokra vágjuk
+      for (let y = 0; y < c.height; y += pxPerPage) {
+        const hh = Math.min(pxPerPage, c.height - y), part = document.createElement('canvas');
+        part.width = c.width; part.height = hh;
+        const g = part.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, part.width, hh); g.drawImage(c, 0, y, c.width, hh, 0, 0, c.width, hh);
+        if (!first) pdf.addPage(); first = false;
+        pdf.addImage(part.toDataURL('image/jpeg', 0.86), 'JPEG', X, Y, W, hh * W / c.width, undefined, 'FAST');
+      }
+    }
+    return pdf.output('blob');
+  } finally { doc.remove(); }
+}
+async function exportPdf(r) {
+  const dlg = $('#dlg'), msg = h('div', { class: 'menu-sub' }, 'Előkészítés…');
+  if (dlg.open) dlg.close();
+  delete dlg.dataset.lock; dlg.onclose = null; dlg.innerHTML = '';
+  dlg.append(h('div', { class: 'sheet menu-sheet' }, h('h3', {}, 'PDF készül…'), msg));
+  dlg.showModal();
+  let blob;
+  try { blob = await makePdf(r, (i, n) => { msg.textContent = `${i}. oldal / ${n}`; }); }
+  catch (e) { console.error(e); dlg.close(); ask('Nem sikerült a PDF', navigator.onLine ? 'Próbáld újra.' : 'Az első PDF-hez internetkapcsolat kell (a PDF-készítő ekkor töltődik le).', 'Rendben'); return; }
+  const name = `allapotfelmeres-${(r.f.plate || 'auto').replace(/[^0-9A-Za-z]+/g, '')}.pdf`;
+  const file = new File([blob], name, { type: 'application/pdf' });
+  const save = () => { const u = URL.createObjectURL(blob), a = h('a', { href: u, download: name }); document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 60000); };
+  dlg.close();
+  // a megosztás friss koppintást kér (a PDF-készítés alatt lejár), ezért külön gomb indítja
+  sheetMenu('A PDF elkészült', name, [
+    navigator.canShare && navigator.canShare({ files: [file] }) ? ['print', 'Nyomtatás / megosztás', () => { dlg.close(); navigator.share({ files: [file], title: name }).catch(() => {}); }] : null,
+    ['download', 'Letöltés', () => { dlg.close(); save(); }]].filter(Boolean));
+}
 
 // ---------- indulás ----------
 (async () => {
