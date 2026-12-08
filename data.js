@@ -111,10 +111,10 @@ window.FORMS = {
     { k: 'color', label: 'Szín', type: 'combo', strict: true, opts: COLORS, ph: 'Válassz vagy gépelj' },
     { k: 'km', label: 'Km számláló állása', type: 'number', unit: 'km', max: 2000000, group: true },
     { k: 'gearbox', label: 'Váltó típusa', type: 'seg', opts: ['Mechanikus', 'Automata'] },
-    { k: 'owners', label: 'Tulajdonosok száma', type: 'number', max: 50 },
+    { k: 'owners', label: 'Tulajdonosok száma', type: 'pick', opts: Array.from({ length: 20 }, (_, i) => String(i + 1)) },
     { k: 'insurance', label: 'Biztosítás', type: 'seg', opts: YN('van', 'nincs') },
     { k: 'hu', label: 'Magyarországi', type: 'seg', opts: YN('igen', 'nem') },
-    { k: 'vignette', label: 'Matrica', type: 'text' },
+    { k: 'vignette', label: 'Van autópálya-matrica?', type: 'seg', opts: YN('igen', 'nem') },
     { k: 'inspector', label: 'Felmérő', type: 'text', ph: 'A felmérő neve' }
   ],
   dokumentumok: [
@@ -124,7 +124,7 @@ window.FORMS = {
     { k: 'doc_title', label: 'Törzskönyv', type: 'seg', opts: YN('van', 'nincs') },
     { k: 'doc_title_why', label: 'Ha nincs, miért nincs', type: 'text', showIf: f => f.doc_title === 'nincs' },
     { k: 'doc_service', label: 'Szervizkönyv', type: 'seg', opts: YN('van', 'nincs') },
-    { k: 'doc_service_until', label: 'Meddig van vezetve', type: 'text', showIf: f => f.doc_service === 'van' },
+    { k: 'doc_service_until', label: 'Meddig van vezetve', type: 'date', showIf: f => f.doc_service === 'van' },
     { k: 'serviced', label: 'Rendszeresen szervizelt', type: 'seg', opts: YN('igen', 'nem') },
     { k: 'last_service_km', label: 'Utolsó szervíz', type: 'number', unit: 'km', max: 2000000, group: true }
   ],
