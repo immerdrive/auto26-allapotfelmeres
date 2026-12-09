@@ -931,6 +931,7 @@ function ocrReview(res) {
     h('div', { class: 'ocr-rows' }, rows.map(x => h('label', { class: 'ocr-row' + (x.k === 'vin' ? ' vin' : '') }, x.cb,
       h('span', { class: 'ocr-l' }, label(x.k)),
       h('span', { class: 'ocr-v' }, ocrDiff(x)),
+      /^alvázszámból/.test(x.r.src || '') ? h('small', { class: 'ocr-now' }, 'A felirat nem volt olvasható, az alvázszám gyártókódjából') : null,
       x.r.alt ? h('small', { class: 'ocr-alt' }, 'Bizonytalan: a kiemelt karaktereket ellenőrizd (másik olvasat: ' + (OCR_SHOW[x.k] || String)(x.r.alt) + ')') : null,
       x.now && !x.same ? h('small', { class: 'ocr-now' }, 'Jelenleg: ' + x.now) : x.same ? h('small', { class: 'ocr-now ok' }, 'Már ez van beírva') : null))),
     h('div', { class: 'row-actions' },

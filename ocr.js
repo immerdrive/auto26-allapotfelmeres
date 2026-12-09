@@ -8,7 +8,8 @@
 // karakterkészlettel is kiolvassuk, és az nyer.
 (() => {
   const LIB = 'https://cdn.jsdelivr.net/npm/tesseract.js@7.0.0/dist/tesseract.min.js';
-  const TPL_KEY = 'auto26-ocr-tpl';
+  const TPL_KEY = 'auto26-ocr-tpl2';   // (az első verzió sablonja – a kódmezők felismerése előtt – érvényét vesztette)
+  const DBG = {};   // fejlesztéshez: DBG.zones = [] → a kiolvasott kivágások
   // az oldalt a magyar modell olvassa (feliratok); a kódszerű értékeket (VIN, rendszám, dátum, sablon-területek)
   // az angol: a teszteken a magyar modell a VIN-ben a 8-ast S-nek olvasta, az angol hibátlan volt
   let LANG = 'hun'; const ZLANG = 'eng';
@@ -19,7 +20,7 @@
   const FIELDS = [
     { k: 'vin', label: 'Alvázszám', codes: ['E'], cap: ['ALVAZSZAM', 'ALVAZ'], kind: 'vin' },
     { k: 'plate', label: 'Rendszám', codes: ['A'], cap: ['RENDSZAM', 'FORGALMI RENDSZAM'], kind: 'plate' },
-    { k: 'year', label: 'Első forgalomba helyezés', codes: ['B'], cap: ['FORGALOMBA', 'HELYEZES', 'ELSO'], kind: 'date' },
+    { k: 'year', label: 'Évjárat (B: első nyilvántartásba vétel)', codes: ['B'], cap: ['FORGALOMBA', 'HELYEZES', 'ELSO'], kind: 'date' },
     { k: 'make', label: 'Gyártmány', codes: ['D.1'], cap: ['GYARTMANY'], kind: 'make' },
     { k: 'model', label: 'Típus / kereskedelmi név', codes: ['D.3', 'D.2'], cap: ['KERESKEDELMI', 'TIPUS'], kind: 'model' },
     { k: 'ccm', label: 'Hengerűrtartalom', codes: ['P.1'], cap: ['HENGERURTARTALOM', 'HENGERUR'], kind: 'ccm' },
@@ -37,7 +38,34 @@
 
   // ---------- értékfelismerők: szövegből → { v, raw } vagy null ----------
   const DIG = { O: '0', Q: '0', D: '0', I: '1', L: '1', S: '5', B: '8', Z: '2', G: '6' };
-  const LET = { 0: 'O', 1: 'I', 5: 'S', 8: 'B', 2: 'Z', 6: 'G' };
+  const LET = { 0: 'O', 1: 'I', 5: 'S', 8: 'B', 2: 'Z', 6: 'G', 4: 'A' };
+  const cmp = s => nrm(s).replace(/[^A-Z0-9]/g, '');   // tömör alak: CEE'D → CEED, C5 AIRCROSS → C5AIRCROSS
+  // szerkesztési távolság (OCR-tévesztés tűréséhez); a tipikus felismerési tévesztés (S↔5, G↔C …) olcsóbb
+  const CONF = new Set(['S5', 'B8', 'Z2', 'G6', 'O0', 'I1', 'GC', 'A4', 'D0', 'L1', 'Q0', 'EF', 'MN', 'UV'].flatMap(p => [p, p[1] + p[0]]));
+  function lev(a, b) {
+    let p = Array.from({ length: b.length + 1 }, (_, i) => i);
+    for (let i = 1; i <= a.length; i++) {
+      const q = [i];
+      for (let j = 1; j <= b.length; j++) q[j] = Math.min(p[j] + 1, q[j - 1] + 1, p[j - 1] + (a[i - 1] === b[j - 1] ? 0 : CONF.has(a[i - 1] + b[j - 1]) ? .4 : 1));
+      p = q;
+    }
+    return p[b.length];
+  }
+  // hány elírás fér bele egy adott hosszú szóba
+  const tol = x => { const n = typeof x === "number" ? x : x.length; return n >= 8 ? 2 : n >= 4 ? 1 : 0; };
+  // a gyártó azonosítója (WMI) az alvázszám első 3 karakterében → gyártmány (a MAKES nevei)
+  const WMI = {
+    VOLKSWAGEN: 'WVW WV1 WV2 WVG WV3 3VW 1VW', AUDI: 'WAU WA1 WUA TRU', BMW: 'WBA WBS WBY WBX', MINI: 'WMW',
+    'MERCEDES-BENZ': 'WDD WDB WDC WDF W1K W1N W1V VSA', SKODA: 'TMB', OPEL: 'W0L W0V VXK', FORD: 'WF0 WF1 NM0',
+    RENAULT: 'VF1 VF6', DACIA: 'UU1', PEUGEOT: 'VF3 VR3', CITROEN: 'VF7 VR7', DS: 'VR1', SEAT: 'VSS', FIAT: 'ZFA',
+    'ALFA ROMEO': 'ZAR', TOYOTA: 'JTD JTE JTN JTM JTK SB1 NMT VNK', LEXUS: 'JTH JTJ', MAZDA: 'JMZ JM1',
+    NISSAN: 'JN1 SJN VSK 5N1', HONDA: 'JHM SHH SHS', HYUNDAI: 'KMH TMA NLH', KIA: 'KNA KNE U5Y U6Y', SUZUKI: 'TSM JSA',
+    VOLVO: 'YV1 YV4 LVY', 'LAND ROVER': 'SAL', JAGUAR: 'SAJ SAD', PORSCHE: 'WP0 WP1', SUBARU: 'JF1', MITSUBISHI: 'JMB JMY',
+    JEEP: '1C4 ZAC', TESLA: '5YJ LRW XP7', SSANGYONG: 'KPT', SMART: 'WME', MG: 'SDP LSJ'
+  };
+  const WMI_MAKE = {};
+  for (const [mk, cs] of Object.entries(WMI)) for (const c of cs.split(' ')) WMI_MAKE[c] = mk;
+  const SWAP = { S: '5', 5: 'S', B: '8', 8: 'B', Z: '2', 2: 'Z', G: '6', 6: 'G', O: '0', 0: 'O', I: '1', 1: 'I', A: '4', 4: 'A' };
   const X = {
     vin(s) {
       // az OCR a VIN-t szétvághatja: egymás melletti darabokat is összefűzünk
@@ -47,23 +75,35 @@
         for (let j = i; j < parts.length && acc.length < 17; j++) {
           acc += parts[j];
           if (acc.length === 17) {
-            const v = acc.replace(/[OQ]/g, '0').replace(/I/g, '1');
-            if (/^[A-HJ-NPR-Z0-9]{17}$/.test(v) && /\d/.test(v) && /[A-Z]/.test(v) && (v.match(/\d/g) || []).length >= 4) return { v, raw: acc };
+            let v = acc.replace(/[OQ]/g, '0').replace(/I/g, '1');
+            if (!/^[A-HJ-NPR-Z0-9]{17}$/.test(v) || !/\d/.test(v) || !/[A-Z]/.test(v) || (v.match(/\d/g) || []).length < 4) continue;
+            // ismeretlen gyártókód: egy tipikus tévesztés (S↔5, B↔8 …) javításával ismertté tehető-e
+            if (!WMI_MAKE[v.slice(0, 3)]) {
+              const fix = [];
+              for (let k = 0; k < 3; k++) { const c = SWAP[v[k]]; if (c && WMI_MAKE[v.slice(0, k) + c + v.slice(k + 1, 3)]) fix.push(v.slice(0, k) + c + v.slice(k + 1)); }
+              if (fix.length === 1) v = fix[0];
+            }
+            // a 12–17. karakter (gyártási sorszám) a gyakorlatban szám: ha legfeljebb egy betű van benne, javítjuk
+            const tail = v.slice(11);
+            if ((tail.match(/[A-Z]/g) || []).length === 1) v = v.slice(0, 11) + tail.replace(/[A-Z]/g, c => DIG[c] || c);
+            return { v, raw: acc };
           }
         }
       }
       return null;
     },
-    plate(s) {
+    plate(s, _, scan) {
       const t = ' ' + nrm(s).replace(/[^A-Z0-9 \-–]/g, ' ') + ' ';
       // új (2022-től): AA BC-123; régi: ABC-123
       const fixL = x => x.replace(/[0-9]/g, c => LET[c] || c), fixD = x => x.replace(/[A-Z]/g, c => DIG[c] || c);
       let m = t.match(/[^A-Z0-9]([A-Z0-9]{2})\s?([A-Z0-9]{2})\s?[-–]?\s?([0-9OQDILSBZG]{3})(?![A-Z0-9])/);
-      if (m && /^[A-Z]{4}$/.test(fixL(m[1] + m[2])) && (m[1] + m[2]).replace(/[^A-Z]/g, '').length >= 3 && /^\d{3}$/.test(fixD(m[3]))) {
+      // keresésnél (nem a rendszám mellől) legalább két valódi számjegy kell, különben pl. a motorkódból is „rendszám” lenne
+      const dOk = x => /^\d{3}$/.test(fixD(x)) && (!scan || x.replace(/\D/g, '').length >= 2);
+      if (m && /^[A-Z]{4}$/.test(fixL(m[1] + m[2])) && (m[1] + m[2]).replace(/[^A-Z]/g, '').length >= 3 && dOk(m[3])) {
         return { v: `${fixL(m[1])} ${fixL(m[2])}-${fixD(m[3])}`, raw: m[0].trim() };
       }
       m = t.match(/[^A-Z0-9]([A-Z0-9]{3})\s?[-–]?\s?([0-9OQDILSBZG]{3})(?![A-Z0-9])/);
-      if (m && m[1].replace(/[^A-Z]/g, '').length >= 2 && /^[A-Z]{3}$/.test(fixL(m[1])) && /^\d{3}$/.test(fixD(m[2]))) return { v: `${fixL(m[1])}-${fixD(m[2])}`, raw: m[0].trim() };
+      if (m && m[1].replace(/[^A-Z]/g, '').length >= 2 && /^[A-Z]{3}$/.test(fixL(m[1])) && dOk(m[2])) return { v: `${fixL(m[1])}-${fixD(m[2])}`, raw: m[0].trim() };
       return null;
     },
     date(s) {
@@ -92,13 +132,18 @@
         [/BENZIN\s?[\/\-+]\s?(GAZ|LPG|PB)/, 'Benzin/Gáz'], [/BENZIN/, 'Benzin'], [/GAZOLAJ|DIZEL|DIESEL/, 'Dízel'], [/ELEKTROMOS|ELEKTR|VILLAMOS/, 'Elektromos'],
         [/\bLPG\b|AUTOGAZ/, 'LPG'], [/\bCNG\b|FOLDGAZ/, 'CNG'], [/HIDROGEN/, 'Hidrogén']];
       for (const [re, v] of R) { const m = t.match(re); if (m) return { v, raw: m[0] }; }
+      // elírással (Gézolaj, G4zolaj, Benzln …)
+      const W = [['BENZIN', 'Benzin'], ['GAZOLAJ', 'Dízel'], ['DIZEL', 'Dízel'], ['DIESEL', 'Dízel'], ['ELEKTROMOS', 'Elektromos']];
+      for (const w of t.split(' ').map(cmp).filter(w => w.length >= 4)) for (const [k, v] of W) if (lev(w, k) <= tol(k)) return { v, raw: w };
       return null;
     },
     color(s) {
-      const t = ' ' + nrm(s).replace(/[^A-Z]/g, ' ') + ' ';
       const R = [['FEHER', 'Fehér'], ['FEKETE', 'Fekete'], ['SZURKE', 'Szürke'], ['EZUST', 'Ezüst'], ['KEK', 'Kék'], ['PIROS', 'Piros'], ['VOROS', 'Piros'], ['BORDO', 'Bordó'],
         ['ZOLD', 'Zöld'], ['BARNA', 'Barna'], ['BEZS', 'Bézs'], ['SARGA', 'Sárga'], ['NARANCS', 'Narancs'], ['LILA', 'Lila'], ['ARANY', 'Arany']];
-      for (const [w, v] of R) if (new RegExp(' ' + w).test(t)) return { v, raw: w };
+      // a szín előtt kétjegyű kód áll (07 ZÖLD); a szóban a számjegy betű-tévesztés (Z0LD → ZOLD)
+      const ws = nrm(s).split(/\s+/).map(w => w.replace(/^\d{1,2}$/, '')).map(w => w.replace(/[0-9]/g, c => LET[c] || c).replace(/[^A-Z]/g, '')).filter(w => w.length >= 3);
+      for (const w of ws) for (const [k, v] of R) if (w.startsWith(k)) return { v, raw: k };
+      for (const w of ws) for (const [k, v] of R) if (lev(w, k) <= tol(k)) return { v, raw: w };
       return null;
     },
     make(s, _, scan) {
@@ -116,12 +161,18 @@
     model(s, f) {
       const mk = (window.MAKES || []).find(m => m[0] === f.make);
       if (!mk) return null;
-      const t = ' ' + nrm(s).replace(/[^A-Z0-9]/g, ' ').replace(/\s+/g, ' ') + ' ';
+      const t = ' ' + nrm(s).replace(/[^A-Z0-9]/g, ' ').replace(/\s+/g, ' ') + ' ', T = cmp(s), M = cmp(mk[0]);
+      // a gyártmány neve az érték elején (MAZDA6 → 6)
+      const cands = [T]; if (T.length > M.length && lev(T.slice(0, M.length), M) <= 1) cands.push(T.slice(M.length));
       let best = null;
       for (const name of mk[2]) {
-        const n = nrm(name).replace(/[^A-Z0-9]/g, ' ').replace(/\s+/g, ' ').trim();
-        if (n === 'EGYEB' || n.length < 2) continue;
-        if (t.includes(' ' + n + ' ') && (!best || n.length > best.n.length)) best = { v: name, n };
+        const n = cmp(name);
+        if (n === 'EGYEB' || !n) continue;
+        for (const c of cands) {
+          // pontos egyezés, ill. hosszabb név a szövegben; elírással csak a hosszabb neveknél
+          const d = c === n ? 0 : n.length >= 3 && c.includes(n) ? .5 : lev(c, n) <= tol(n) ? lev(c, n) : 99;
+          if (d < 99 && (!best || d < best.d || (d === best.d && n.length > best.n.length))) best = { v: name, n, d };
+        }
       }
       if (best) return { v: best.v, raw: best.n };
       // BMW: 320D → 3-AS SOROZAT; Mercedes: C 220 → C-OSZTÁLY
@@ -131,8 +182,16 @@
       return null;
     }
   };
+  // a VIN 10. karaktere a modellév (30 évente ismétlődik: K = 1989 vagy 2019); nem minden gyártó tölti ki
+  const VY = 'ABCDEFGHJKLMNPRSTVWXY123456789';
+  const vinYear = vin => { const i = vin ? VY.indexOf(vin[9]) : -1; return i < 0 ? null : [1980 + i, 2010 + i]; };
+  // gyártmány az alvázszámból (ha a D.1 nem olvasható)
+  const makeFromVin = vin => vin && WMI_MAKE[vin.slice(0, 3)] && (window.MAKES || []).some(m => m[0] === WMI_MAKE[vin.slice(0, 3)]) ? WMI_MAKE[vin.slice(0, 3)] : null;
 
   // ---------- kép előkészítése ----------
+
+  // a kép előkészítése: méretezés, a legvilágosabb színcsatorna (a színes – zöld-sárga – biztonsági háttér így
+  // kifehéredik, a fekete betű fekete marad), kontraszt-nyújtás. Közben megkeressük a kódmezőket (lásd findBoxes).
   async function toCanvas(file) {
     let bmp;
     try { bmp = await createImageBitmap(file, { imageOrientation: 'from-image' }); }
@@ -141,16 +200,78 @@
     const k = L > 3200 ? 3200 / L : L < 1800 ? 1800 / L : 1;
     const c = document.createElement('canvas'); c.width = Math.round(w0 * k); c.height = Math.round(h0 * k);
     const g = c.getContext('2d', { willReadFrequently: true }); g.imageSmoothingQuality = 'high'; g.drawImage(bmp, 0, 0, c.width, c.height);
-    // szürkeárnyalat + kontraszt-nyújtás (1–99. percentilis)
-    const im = g.getImageData(0, 0, c.width, c.height), d = im.data, hist = new Uint32Array(256), n = d.length / 4;
-    for (let i = 0; i < d.length; i += 4) { const y = (d[i] * 299 + d[i + 1] * 587 + d[i + 2] * 114) / 1000 | 0; d[i] = y; hist[y]++; }
+    const W = c.width, H = c.height, im = g.getImageData(0, 0, W, H), d = im.data, n = W * H;
+    const v = new Float32Array(n);
+    for (let i = 0, j = 0; j < n; i += 4, j++) v[j] = Math.max(d[i], d[i + 1], d[i + 2]);
+    const hist = new Uint32Array(256);
+    for (let j = 0; j < n; j++) hist[v[j] | 0]++;
     let lo = 0, hi = 255, acc = 0;
     for (; lo < 255 && (acc += hist[lo]) < n * .01; lo++);
     acc = 0; for (; hi > 0 && (acc += hist[hi]) < n * .01; hi--);
     const span = Math.max(1, hi - lo);
-    for (let i = 0; i < d.length; i += 4) { const y = Math.max(0, Math.min(255, (d[i] - lo) * 255 / span)); d[i] = d[i + 1] = d[i + 2] = y; }
+    for (let j = 0; j < n; j++) v[j] = Math.max(0, Math.min(255, (v[j] - lo) * 255 / span));
+    c.boxes = findBoxes(d, v, W, H);
+    for (let i = 0, j = 0; j < n; i += 4, j++) d[i] = d[i + 1] = d[i + 2] = v[j];
     g.putImageData(im, 0, 0);
     return c;
+  }
+
+  // A forgalmi kódmezői (A, B, D.1, E, P.1 …): világos betű tömör, sötét téglalapban. Keresés sablonillesztéssel
+  // (fél felbontáson, integrálképpel): a téglalap belseje nagyrészt sötét (a betű mellett is), körülötte vékony
+  // világos keret van. A pontszám a belső és a keret sötét arányának különbsége – a vastag betűs szövegnél és a
+  // vonalkódnál a keret is sötét, ott alacsony. A doboz belső pereme körben szinte végig sötét, a betű közepe
+  // világos (ez szűri ki a nagy betűkből kivágott ablakot). Több méretben, háromféle szélességgel (A; D.1; P.5).
+  function findBoxes(d, v, W, H) {
+    const w2 = W >> 1, h2 = H >> 1, I = new Int32Array((w2 + 1) * (h2 + 1));
+    for (let y = 0; y < h2; y++) {
+      let s = 0;
+      for (let x = 0; x < w2; x++) {
+        const j = 2 * y * W + 2 * x, m = (v[j] + v[j + 1] + v[j + W] + v[j + W + 1]) / 4;
+        s += m < 140 ? 1 : 0; I[(y + 1) * (w2 + 1) + x + 1] = I[y * (w2 + 1) + x + 1] + s;
+      }
+    }
+    const sum = (x0, y0, x1, y1) => I[y1 * (w2 + 1) + x1] - I[y0 * (w2 + 1) + x1] - I[y1 * (w2 + 1) + x0] + I[y0 * (w2 + 1) + x0];
+    const L = Math.max(w2, h2);
+    const scan = (hs, step) => {
+      const out = [];
+      for (const h of hs) {
+        const g = Math.max(2, Math.round(h * .12)), e = Math.max(1, Math.round(h * .1));
+        for (const ar of [.85, 1.5, 1.72]) {
+          const w = Math.round(h * ar);
+          for (let y = g; y + h + g < h2; y += step) for (let x = g; x + w + g < w2; x += step) {
+            const si = sum(x, y, x + w, y + h), inn = si / (w * h);
+            if (inn < .55 || inn > .95) continue;
+            // a doboz pereme (belül, körben) szinte végig sötét; egy betűből kivágott ablaké nem
+            const rim = (si - sum(x + e, y + e, x + w - e, y + h - e)) / (w * h - (w - 2 * e) * (h - 2 * e));
+            if (rim < .75) continue;
+            const out2 = (sum(x - g, y - g, x + w + g, y + h + g) - si) / ((w + 2 * g) * (h + 2 * g) - w * h);
+            if (inn - out2 > .35) out.push({ x, y, w, h, sc: inn - out2 });
+          }
+        }
+      }
+      return out.sort((p, q) => q.sc - p.sc);
+    };
+    // 1. durván (minden méret, 2 képpontos lépés): a jellemző dobozmagasság a legjobb jelöltekből – csak az ehhez
+    // közeli méretek versenyeznek (különben egy betű részletéből kivágott kisebb ablak elnyomhatja a valódi dobozt)
+    const hAll = []; for (let h = Math.round(L / 140); h <= L / 30; h++) hAll.push(h);
+    const c0 = scan(hAll, 2); if (!c0.length) return [];
+    const hs0 = c0.slice(0, 30).map(c => c.h).sort((p, q) => p - q), mh = hs0[hs0.length >> 1];
+    // 2. finoman, csak e méret körül
+    const hNear = hAll.filter(h => Math.abs(h - mh) <= Math.max(2, mh * .12));
+    let cand = scan(hNear, 1);
+    const at = new Map();
+    for (const c of cand) { const k = `${c.x},${c.y}`; if (!at.has(k)) at.set(k, []); at.get(k).push(c); }
+    const keep = [], ovl = (k, c) => Math.min(k.x + k.w, c.x + c.w) - Math.max(k.x, c.x) > 0 && Math.min(k.y + k.h, c.y + c.h) - Math.max(k.y, c.y) > 0;
+    for (let c of cand) {
+      if (keep.some(k => ovl(k, c))) continue;
+      // ha egy szélesebb jelölt (pl. „D.1” a „.1” helyett) lefedi, és alig rosszabb, az a doboz
+      for (let dy = -2; dy <= 2; dy++) for (let dx = -Math.round(c.h * .95); dx <= 2; dx++) for (const o of at.get(`${c.x + dx},${c.y + dy}`) || [])
+        if (o.w > c.w && o.sc > c.sc - .15 && Math.abs(o.h - c.h) <= 2 && o.x + o.w >= c.x + c.w - 2 && !keep.some(k => ovl(k, o))) c = o;
+      keep.push(c);
+      if (keep.length > 120) break;
+    }
+    // a jellemző dobozmagasság (medián) körüli méretek maradnak
+    return keep.map(k => ({ x: k.x * 2, y: k.y * 2, w: k.w * 2, h: k.h * 2, sc: k.sc }));
   }
 
   // ---------- Tesseract ----------
@@ -187,7 +308,10 @@
   const isCap = (w, f) => !!w && f.cap.some(c => { const t = clean(w.t).replace(/\./g, ''); return t.length >= 3 && (t.startsWith(c.split(' ')[0]) || (c.length >= 6 && c.startsWith(t) && t.length >= 6)); });
   function anchors(f, P) {
     const out = [];
+    // a hátoldali „Kódmagyarázat” (E: alvázszám …) nem felirat: az alatta / jobbra lévő szöveg kimarad
+    const lg = P.words.find(w => /KODMAGYARAZAT/.test(nrm(w.t)));
     for (const w of P.words) {
+      if (lg && w.y > lg.y - lg.h && w.x > lg.x - lg.h * 2) continue;
       const c = nrm(w.t).replace(/\s/g, '');
       const code = f.codes.some(cd => codeRe(cd).test(c));
       // az egybetűs kód (A, B, E, R) csak a sor elején vagy felirat előtt számít
@@ -223,11 +347,20 @@
     return { left, top, width: Math.max(8, Math.min(size.w - left, Math.round(r.width))), height: Math.max(8, Math.min(size.h - top, Math.round(r.height))) };
   };
   // a terület kivágva, felnagyítva (kb. 110 px magas sor), fehér kerettel, egysoros módban
-  async function readZone(W, canvas, f, rect, size) {
-    const r = clampR(rect, size), k = Math.max(1, Math.min(4, 110 / r.height)), pad = 16;
+  // bin: a kivágás fekete-fehér (Otsu-küszöb) – a halványabb biztonsági minta így eltűnik a betűk mögül
+  async function readZone(W, canvas, f, rect, size, bin = false, zh = 110) {
+    const r = clampR(rect, size), k = Math.max(.5, Math.min(4, zh / r.height)), pad = 16;
     const c = document.createElement('canvas'); c.width = Math.round(r.width * k) + pad * 2; c.height = Math.round(r.height * k) + pad * 2;
-    const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.imageSmoothingQuality = 'high';
+    const g = c.getContext('2d', { willReadFrequently: true }); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.imageSmoothingQuality = 'high';
     g.drawImage(canvas, r.left, r.top, r.width, r.height, pad, pad, c.width - pad * 2, c.height - pad * 2);
+    if (bin) {
+      const im = g.getImageData(pad, pad, c.width - pad * 2, c.height - pad * 2), d = im.data, n = d.length / 4, hist = new Float64Array(256);
+      for (let j = 0; j < n; j++) hist[d[j * 4]]++;
+      const th = otsu(hist, n);
+      for (let j = 0; j < n; j++) d[j * 4] = d[j * 4 + 1] = d[j * 4 + 2] = d[j * 4] <= th ? 0 : 255;
+      g.putImageData(im, pad, pad);
+    }
+    if (DBG.zones) DBG.zones.push(c.toDataURL('image/png'));
     await W.setParameters({ tessedit_pageseg_mode: '7', tessedit_char_whitelist: WL[f.kind] || '' });
     try { const { data } = await W.recognize(c); return (data.text || '').trim(); }
     finally { await W.setParameters({ tessedit_pageseg_mode: '3', tessedit_char_whitelist: '' }); }
@@ -241,6 +374,103 @@
     return { left: x0 - hh * .5, top: y0 - hh * .3, width: x1 - x0 + hh, height: hh * 1.6 };
   }
 
+  // ---------- kódmezők ----------
+  // A dobozok feliratai egy menetben: mindegyik kivágva, „kifordítva” (a dobozon kívüli világos háttér fehér, a
+  // doboz fehér, a benne lévő világos betű fekete), egymás alá rakva, egy képként olvasva.
+  async function labelBoxes(Z, canvas, boxes) {
+    if (!boxes || !boxes.length) return [];
+    const SH = 56, GAP = 44, M = 30, src = canvas.getContext('2d', { willReadFrequently: true });
+    const items = boxes.map(b => ({ b, w: Math.max(20, Math.round(b.w * SH / b.h)) }));
+    const c = document.createElement('canvas'); c.width = Math.max(...items.map(i => i.w)) + M * 2; c.height = items.length * (SH + GAP) + GAP;
+    const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height);
+    const t = document.createElement('canvas'), tg = t.getContext('2d', { willReadFrequently: true });
+    items.forEach((it, i) => {
+      const { b } = it, x0 = Math.max(0, b.x), y0 = Math.max(0, b.y), w = Math.min(canvas.width - x0, b.w), h = Math.min(canvas.height - y0, b.h);
+      const im = src.getImageData(x0, y0, w, h), d = im.data, n = w * h, light = new Uint8Array(n);
+      for (let j = 0; j < n; j++) light[j] = d[j * 4] > 150 ? 1 : 0;
+      // a kivágás széléről elérhető világos képpont: háttér (a dobozon kívül)
+      const st = [];
+      for (let x = 0; x < w; x++) { st.push(x, (h - 1) * w + x); }
+      for (let y = 0; y < h; y++) { st.push(y * w, y * w + w - 1); }
+      while (st.length) { const j = st.pop(); if (light[j] !== 1) continue; light[j] = 2; const x = j % w; if (x > 0) st.push(j - 1); if (x < w - 1) st.push(j + 1); if (j >= w) st.push(j - w); if (j < n - w) st.push(j + w); }
+      for (let j = 0; j < n; j++) { const o = light[j] === 1 ? 0 : 255; d[j * 4] = d[j * 4 + 1] = d[j * 4 + 2] = o; }
+      t.width = w; t.height = h; tg.putImageData(im, 0, 0);
+      g.drawImage(t, 0, 0, w, h, M, GAP + i * (SH + GAP), it.w, SH);
+    });
+    await Z.setParameters({ tessedit_pageseg_mode: '6', tessedit_char_whitelist: 'ABDEFGHIJKPQRSV0123456789.,()' });
+    let words;
+    try { const { data } = await Z.recognize(c, {}, { tsv: true }); words = parseTsv(data.tsv || '').words; }
+    finally { await Z.setParameters({ tessedit_pageseg_mode: '3', tessedit_char_whitelist: '' }); }
+    const lab = items.map(() => []);
+    for (const w of words) { const i = Math.floor((w.y + w.h / 2 - GAP / 2) / (SH + GAP)); if (lab[i]) lab[i].push(w); }
+    return items.map((it, i) => ({ ...it.b, label: lab[i].sort((p, q) => p.x - q.x).map(w => w.t).join('').toUpperCase().replace(/[()\s]/g, '').replace(/,/g, '.'), conf: lab[i].length ? Math.min(...lab[i].map(w => w.conf)) : 0 }));
+  }
+  // felirat → kód; a D és a 0 (D.1 / 0.1) összetéveszthető: D-nek csak a valódi D számít, a többit a hely adja (codeBoxes)
+  const CODE_RE = [[/^A$/, 'A'], [/^B$/, 'B'], [/^E$/, 'E'], [/^R$/, 'R'], [/^D\.?([123])$/, 'D.'], [/^P\.?([1235])$/, 'P.'], [/^C\.?1?(\.?\d)?$/, 'C']];
+  const COL = ['A', 'B', 'D.1', 'D.2', 'D.3', 'P.1'];
+  function codeBoxes(lb) {
+    for (const b of lb) for (const [re, c] of CODE_RE) { const m = b.label.match(re); if (m) { b.code = c.endsWith('.') ? c + m[1] : c; break; } }
+    // az első oszlop (A, B, D.1, D.2, D.3, P.1 – mindkét forgalmi-változaton így): a felismert feliratú dobozhoz
+    // képest a sortávolság alapján a többi is megkapja a kódját (a felirat-olvasás itt gyakran téved: D.1 → „DA”)
+    const ref = lb.filter(b => COL.includes(b.code) && b.conf > 50).sort((p, q) => q.conf - p.conf)[0];
+    // (a referencia magassága is legyen a szokásos – egy összeolvadt dupla doboz nem jó kiindulópont)
+    if (ref) {
+      const hs = lb.map(b => b.h).sort((p, q) => p - q), mh = hs[hs.length >> 1];
+      const col = lb.filter(b => Math.abs(b.x - ref.x) < mh * .6 && b.h > mh * .7 && b.h < mh * 1.4).sort((p, q) => p.y - q.y);
+      const gaps = col.slice(1).map((b, i) => b.y - col[i].y).filter(g => g > mh * .9 && g < mh * 1.7).sort((p, q) => p - q);
+      const pitch = gaps.length ? gaps[gaps.length >> 1] : mh * 1.2, k0 = COL.indexOf(ref.code);
+      for (const b of col) {
+        const k = k0 + Math.round((b.y - ref.y) / pitch);
+        if (k >= 0 && k < COL.length && Math.abs(b.y - ref.y - (k - k0) * pitch) < pitch * .3) { b.code = COL[k]; b.conf = Math.max(b.conf, 1); }
+        else if (COL.includes(b.code)) b.code = null;
+      }
+      // az oszlopon kívül nincs A, B, D.x, P.1 (a lenti 0.1, 0.2 dobozt a D-vel lehet összetéveszteni)
+      for (const b of lb) if (!col.includes(b) && COL.includes(b.code)) b.code = null;
+    }
+    const out = {}, pick = c => lb.filter(b => b.code === c).sort((p, q) => q.conf - p.conf || p.y - q.y)[0];
+    for (const k of [...COL, 'P.2', 'P.3', 'E', 'R']) out[k] = pick(k);
+    return out;
+  }
+  const BOX_FIELD = { plate: ['A', 6.5], year: ['B', 6.2], make: ['D.1', 12], model: ['D.3', 12], ccm: ['P.1', 6], kw: ['P.2', 5.5], fuel: ['P.3', 7], vin: ['E', 15], color: ['R', 8] };
+  // az érték helye: a doboztól jobbra, a sor következő (felismert) dobozáig. Az érték nincs mindig a doboz
+  // közepénél (a nyomtató dokumentumonként máshová illeszt), ezért a doboz körüli sávban megkeressük a hozzá
+  // legközelebbi szövegsort (a sötét képpontok soronkénti száma alapján).
+  function boxValueRect(canvas, b, lb, maxW) {
+    const cy = b.y + b.h / 2, left = b.x + b.w + b.h * .12;
+    let right = Math.min(canvas.width, left + b.h * maxW);
+    for (const o of lb) if (o !== b && o.code && o.x > b.x + b.w * .5 && Math.abs(o.y + o.h / 2 - cy) < b.h * .6) right = Math.min(right, o.x - b.h * .1);
+    const others = lb.filter(o => o !== b && o.code);
+    const width = Math.max(b.h, right - left), def = { left, top: cy - b.h * .6, width, height: b.h * 1.2 };
+    const y0 = Math.max(0, Math.round(cy - b.h * 1.15)), y1 = Math.min(canvas.height, Math.round(cy + b.h * 1.15)), x0 = Math.round(left), w = Math.round(Math.min(width, canvas.width - x0));
+    if (w < 4 || y1 - y0 < 4) return def;
+    const d = canvas.getContext('2d', { willReadFrequently: true }).getImageData(x0, y0, w, y1 - y0).data, hist = new Float64Array(256), n = d.length / 4;
+    for (let j = 0; j < n; j++) hist[d[j * 4]]++;
+    const th = otsu(hist, n), cnt = [];
+    // a sávba eső többi doboz nem szöveg
+    const skip = new Uint8Array(w * (y1 - y0));
+    for (const o of others) for (let y = Math.max(0, o.y - 2 - y0); y < Math.min(y1 - y0, o.y + o.h + 2 - y0); y++) for (let x = Math.max(0, o.x - 2 - x0); x < Math.min(w, o.x + o.w + 2 - x0); x++) skip[y * w + x] = 1;
+    for (let y = 0; y < y1 - y0; y++) { let c = 0; for (let x = 0; x < w; x++) if (!skip[y * w + x] && d[(y * w + x) * 4] <= th) c++; cnt.push(c); }
+    const mx = Math.max(...cnt); if (mx < 3) return def;
+    const runs = []; let st = -1;
+    cnt.forEach((c, y) => { const on = c > mx * .2; if (on && st < 0) st = y; if ((!on || y === cnt.length - 1) && st >= 0) { runs.push([st, on ? y : y - 1]); st = -1; } });
+    // az ékezet (rövid darab közvetlenül a sor fölött) a sorhoz tartozik; két teljes sor, ill. a sáv szélén elvágott
+    // sordarab nem vonható össze
+    for (let i = runs.length - 1; i > 0; i--) {
+      const a = runs[i - 1], c = runs[i];
+      if (c[0] - a[1] < b.h * .15 && Math.min(a[1] - a[0], c[1] - c[0]) < b.h * .3 && a[0] > 1 && c[1] < cnt.length - 2) { a[1] = c[1]; runs.splice(i, 1); }
+    }
+    const c0 = cy - y0, best = runs.filter(r => r[1] - r[0] >= b.h * .25).sort((p, q) => Math.abs((p[0] + p[1]) / 2 - c0) - Math.abs((q[0] + q[1]) / 2 - c0))[0];
+    if (!best) return def;
+    const rh = best[1] - best[0] + 1;
+    return { left, top: y0 + best[0] - rh * .3, width, height: rh * 1.6 };
+  }
+  function otsu(hist, n) {
+    let sum = 0; for (let t = 0; t < 256; t++) sum += t * hist[t];
+    let wB = 0, sB = 0, best = 0, th = 128;
+    for (let t = 0; t < 256; t++) { wB += hist[t]; if (!wB) continue; const wF = n - wB; if (!wF) break; sB += t * hist[t]; const mB = sB / wB, mF = (sum - sB) / wF, bv = wB * wF * (mB - mF) ** 2; if (bv > best) { best = bv; th = t; } }
+    return th;
+  }
+
   // a fő függvény: kép → mezők
   async function read(file, opt = {}) {
     onProg = opt.onProgress || null;
@@ -249,24 +479,51 @@
       const canvas = file instanceof HTMLCanvasElement ? file : await toCanvas(file);
       const size = { w: canvas.width, h: canvas.height };
       const W = await getWorker(), Z = await getWorker(ZLANG);
-      await W.setParameters({ tessedit_pageseg_mode: '3', user_defined_dpi: '300', preserve_interword_spaces: '0' });
+      await W.setParameters({ tessedit_pageseg_mode: opt.psm || '3', user_defined_dpi: '300', preserve_interword_spaces: '0' });
       const { data } = await W.recognize(canvas, {}, { text: true, tsv: true });
       const P = parseTsv(data.tsv || '');
+      onProg && onProg('Kódmezők keresése', 0);
+      const lb = await labelBoxes(Z, canvas, canvas.boxes), CB = codeBoxes(lb);
       const fields = {}, ctx = {}, tpl = opt.template || tplGet();
       for (const f of FIELDS) {
         const ex = (s, scan) => X[f.kind === 'date' ? 'date' : f.kind](s, ctx, scan);
         let hit = null;
-        // 1. sablon szerinti terület
-        if (tpl[f.k]) {
+        // 1. a kódmező (pl. „E”) melletti terület, felnagyítva, egysoros módban
+        const bf = BOX_FIELD[f.k], cb = bf && CB[bf[0]];
+        if (cb) {
+          // több változatban olvassuk (fekete-fehér / szürke, kétféle nagyítás), és a gyakoribb érték nyer; ha az
+          // első kettő egyezik, a többi elmarad
+          const rect = boxValueRect(canvas, cb, lb, bf[1]), votes = new Map();
+          // a szöveges mezőket (ZÖLD, Gázolaj …) a magyar modell olvassa jobban, a kódszerűeket az angol
+          const txtKind = ['make', 'model', 'fuel', 'color'].includes(f.kind), A = txtKind ? W : Z, B = txtKind ? Z : W;
+          for (const [M, bin, zh] of [[A, true, 60], [A, false, 60], [B, true, 60], [A, true, 90], [A, false, 40], [B, false, 60]]) {
+            const txt = await readZone(M, canvas, f, rect, size, bin, zh), r = ex(txt);
+            if (opt.debug) opt.debug.push([f.k + (M === W ? '/hun' : '/eng') + (bin ? '/bin' : '/gray') + zh + ' ' + bf[0], txt, r && r.v]);
+            if (r) { const key = JSON.stringify(r.v), e = votes.get(key) || { r, txt, n: 0, a: 0 }; e.n++; if (M === A) e.a++; votes.set(key, e); }
+            if (votes.size === 1 && [...votes.values()][0].n >= 2) break;
+          }
+          // a több szavazat nyer; döntetlennél a mezőhöz illő modell olvasata, az évjáratnál a VIN modellévével
+          // összeférő (a 10. karakter: pl. K = 2019)
+          const vy = f.k === 'year' ? vinYear(ctx.vin) : null, fits = r => !vy ? 0 : vy.includes(+r.v.y) ? 2 : vy.includes(+r.v.y + 1) || vy.includes(+r.v.y - 1) ? 1 : 0;
+          const vs = [...votes.values()].sort((p, q) => fits(q.r) - fits(p.r) || q.n - p.n || q.a - p.a);
+          // számnál a csonka olvasat (9 a 96 helyett) nem nyerhet: ha az egyik a másik eleje, a hosszabb
+          if ((f.kind === 'kw' || f.kind === 'ccm') && vs.length > 1) vs.sort((p, q) => (q.r.v.startsWith(p.r.v) ? 1 : 0) - (p.r.v.startsWith(q.r.v) ? 1 : 0) || q.n - p.n);
+          if (vs.length) {
+            hit = { ...vs[0].r, src: 'kódmező (' + bf[0] + ')', text: vs[0].txt, box: clampR(rect, size) };
+            if (vs.length > 1 && (f.kind === 'vin' || f.kind === 'plate' || f.kind === 'date')) hit.alt = vs[1].r.v;
+          }
+        }
+        // 2. sablon szerinti terület
+        if (!hit && tpl[f.k]) {
           const rect = zoneRect(tpl[f.k], f, P, size);
           if (rect) { const txt = await readZone(Z, canvas, f, rect, size); const r = ex(txt); if (r) hit = { ...r, src: 'sablon (' + rect.by + ')', text: txt, box: clampR(rect, size) }; }
         }
-        // 2. a felirat mellől
+        // 3. a felirat mellől
         if (!hit) for (const a of anchors(f, P)) {
           for (const g of regionTexts(a, P, size)) { const r = ex(g.text); if (r) { hit = { ...r, src: 'felirat', text: g.text, ws: g.ws, anchor: a.w }; break; } }
           if (hit) break;
         }
-        // 3. az egész szövegben (csak az egyértelmű formájú mezőknél)
+        // 4. az egész szövegben (csak az egyértelmű formájú mezőknél)
         if (!hit && !f.noScan) {
           if (f.k === 'year') {
             const ds = P.lines.map(l => ({ r: X.date(l.text), l })).filter(x => x.r).sort((p, q) => (p.r.v.y + p.r.v.m + p.r.v.d).localeCompare(q.r.v.y + q.r.v.m + q.r.v.d));
@@ -276,7 +533,9 @@
             if (r && !(f.k === 'plate' && ctx.vin && nrm(l.text).replace(/[^A-Z0-9]/g, '').includes(ctx.vin.slice(0, 8)))) { hit = { ...r, src: 'keresés', text: l.text, ws: l.words }; break; }
           }
         }
-        // 4. alvázszám, rendszám, dátum: még egyszer, felnagyítva, csak a megengedett karakterekkel
+        // a gyártmány az alvázszám gyártókódjából, ha a D.1 sehogy sem olvasható
+        if (!hit && f.k === 'make' && makeFromVin(ctx.vin)) hit = { v: makeFromVin(ctx.vin), raw: ctx.vin.slice(0, 3), src: 'alvázszámból (' + ctx.vin.slice(0, 3) + ')', text: ctx.vin };
+        // 5. alvázszám, rendszám, dátum: még egyszer, felnagyítva, csak a megengedett karakterekkel
         if (hit && hit.ws && WL[f.kind] && (f.kind === 'vin' || f.kind === 'plate' || f.kind === 'date')) {
           const box = valueBox(hit.ws, hit.raw);
           if (box) {
@@ -287,7 +546,7 @@
         if (hit && !hit.box && hit.ws) { const b = valueBox(hit.ws, hit.raw); if (b) hit.box = clampR(b, size); }
         if (hit) { delete hit.ws; fields[f.k] = hit; ctx[f.k] = hit.v; }
       }
-      return { fields, P, size, canvas, text: data.text || '' };
+      return { fields, P, size, canvas, boxes: lb, text: data.text || '' };
     } finally { onProg = null; }
   }
 
@@ -312,5 +571,5 @@
     return { text: txt, box: clampR(rect, res.size), hit: r ? { ...r, src: 'sablon (' + rect.by + ')', text: txt, box: clampR(rect, res.size) } : null };
   }
 
-  window.Forgalmi = { setLang: l => { LANG = l; }, FIELDS, read, done, learnZone, readOne, tplGet, tplSet, TPL_KEY, LIB, extract: X };
+  window.Forgalmi = { DBG, prep: toCanvas, setLang: l => { LANG = l; }, FIELDS, read, done, learnZone, readOne, tplGet, tplSet, TPL_KEY, LIB, extract: X };
 })();

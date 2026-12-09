@@ -33,6 +33,10 @@
   .mark-btn{min-height:32px;padding:0 8px;border:1.5px solid var(--line);background:#fff;border-radius:8px;font-size:12px;cursor:pointer;white-space:nowrap}
   .mark-btn.on{background:#ffb300;border-color:#ffb300}
   .mark-btn.has{border-color:#1d7a3a;color:#1d7a3a}
+  .ok-btn{min-height:36px;padding:0 10px;border:1.5px solid #1d7a3a;color:#1d7a3a;background:#fff;border-radius:8px;font-size:13px;font-weight:700;cursor:pointer;white-space:nowrap}
+  .ok-btn.on{background:#1d7a3a;color:#fff}
+  .cell{display:flex;gap:6px;align-items:center}
+  .todo{color:var(--mut)}
   .hint{background:#fff6d6;border:1.5px solid #ffd84d;border-radius:10px;padding:8px 10px;font-size:14px;margin:8px 0;display:none}
   .hint.show{display:block}
   details pre{white-space:pre-wrap;font-size:12px;background:#f6f7fc;padding:8px;border-radius:8px;max-height:260px;overflow:auto}
@@ -47,7 +51,7 @@
     <p class="mut" style="margin:0">A képek <b>csak ezen a készüléken</b> vannak, amíg az oldal nyitva van: nem töltődnek fel sehová, és bezáráskor eltűnnek. A felismerés a készüléken fut.</p>
     <ol class="mut" style="margin:8px 0 0;padding-left:20px">
       <li>Válassz ki egy vagy több forgalmi-fényképet vagy -fénymásolatot.</li>
-      <li>Mezőnként írd be a helyes értéket, ha a kiolvasott hibás (a „Helyes érték” rovat a kiolvasottal indul).</li>
+      <li><b>Minden mezőt ellenőrizz a fotón:</b> ha a kiolvasott érték pontosan egyezik a forgalmival, nyomd meg a <b>✓ Jó</b> gombot; ha hibás vagy üres, írd be a helyes értéket (ha a forgalmin sincs ilyen adat, hagyd üresen, és nyomd meg a ✓ Jó gombot). A „Helyes érték” rovat üresen indul, az összesítés csak az ellenőrzött mezőket számolja.</li>
       <li>Ha egy mezőt rosszul vagy egyáltalán nem talál: <b>Hely jelölése</b>, majd húzz egy téglalapot az <b>értékre</b> (a felirat nélkül). Ez a sablonba kerül, és ezen a készüléken az app is ezt használja.</li>
       <li>A végén az <b>Eredmény exportálása</b> csak a járműadatokat menti (név, cím nem kerül bele), ezt küldheted el a fejlesztőnek.</li>
     </ol>
@@ -90,16 +94,19 @@ function renderSum() {
   if (!samples.length) return;
   $('#sumbox').style.display = '';
   const rows = Forgalmi.FIELDS.map(f => {
-    let ok = 0, n = 0;
-    samples.forEach(s => { const r = s.rows[f.k]; if (!r.inp.value && !r.ocr) return; n++; if (N(r.inp.value) === N(r.ocr)) ok++; });
-    return el('tr', {}, el('td', { text: f.label }), el('td', { text: n ? `${ok} / ${n}` : '–' }), el('td', { class: n && ok === n ? 'ok' : n ? 'bad' : '', text: n ? Math.round(ok / n * 100) + '%' : '' }));
+    let ok = 0, n = 0, wrong = 0, todo = 0;
+    samples.forEach(s => { const r = s.rows[f.k]; if (!r.judged) { todo++; return; } if (!r.inp.value && !r.ocr) return; n++; if (N(r.inp.value) === N(r.ocr)) ok++; else if (r.ocr) wrong++; });
+    return el('tr', {}, el('td', { text: f.label }), el('td', { text: n ? `${ok} / ${n}` : '–' }), el('td', { class: wrong ? 'bad' : '', text: n ? String(wrong) : '' }), el('td', { class: n && ok === n ? 'ok' : n ? 'bad' : '', text: n ? Math.round(ok / n * 100) + '%' : '' }), el('td', { class: 'todo', text: todo ? String(todo) : '' }));
   });
-  $('#sum').replaceChildren(el('tr', {}, el('th', { text: 'Mező' }), el('th', { text: 'Helyes' }), el('th', { text: 'Arány' })), ...rows);
+  $('#sum').replaceChildren(el('tr', {}, el('th', { text: 'Mező' }), el('th', { text: 'Helyes' }), el('th', { text: 'Téves' }), el('th', { text: 'Arány' }), el('th', { text: 'Ellenőrizetlen' })), ...rows);
 }
 function paint(s) {
   const c = s.cv, g = c.getContext('2d');
   g.drawImage(s.res.canvas, 0, 0);
   const lw = Math.max(2, c.width / 500);
+  // a megtalált kódmezők (A, B, D.1 …) halványan, hogy látsszon, mit ismert fel
+  g.lineWidth = lw / 2; g.font = `${Math.round(lw * 7)}px sans-serif`;
+  for (const b of s.res.boxes || []) { if (!b.code) continue; g.strokeStyle = g.fillStyle = 'rgba(40,40,160,.7)'; g.strokeRect(b.x, b.y, b.w, b.h); g.fillText(b.code, b.x, b.y - lw); }
   for (const f of Forgalmi.FIELDS) {
     const r = s.res.fields[f.k], b = r && r.box;
     if (b) { g.strokeStyle = COLORS[f.k]; g.lineWidth = lw; g.strokeRect(b.left, b.top, b.width, b.height); g.fillStyle = COLORS[f.k]; g.font = `${Math.round(lw * 9)}px sans-serif`; g.fillText(f.label, b.left, b.top + b.height + lw * 10); }
@@ -137,11 +144,18 @@ function updRow(s, k, readText) {
   r.out.textContent = r.ocr || '—';
   r.src.textContent = f ? f.src + (f.refined ? ' + újraolvasva' : '') + (readText != null && readText !== '' ? ` · nyers: „${readText}”` : '') : 'nem találta';
   r.alt.textContent = f && f.alt ? 'másik olvasat: ' + show(k, f.alt) : '';
-  if (!r.touched) r.inp.value = r.ocr;
+  if (r.judged && !r.touched) r.inp.value = r.ocr;   // „✓ Jó” után újraolvasás: az új kiolvasottat kell újra megerősíteni
+  if (r.judged && !r.touched && f && f.v != null && r.okv !== r.ocr) { r.judged = false; r.inp.value = ''; }
+  r.ok.classList.toggle('on', !!r.judged && !r.touched);
   r.mb.classList.toggle('has', !!Forgalmi.tplGet()[k]);
   st(r);
 }
-const st = r => { const a = r.inp.value, b = r.ocr; r.st.className = !a && !b ? '' : N(a) === N(b) ? 'ok' : 'bad'; r.st.textContent = !a && !b ? '–' : N(a) === N(b) ? '✓' : '✗'; };
+const st = r => {
+  const a = r.inp.value, b = r.ocr;
+  if (!r.judged) { r.st.className = 'todo'; r.st.textContent = '?'; r.st.title = 'még nincs ellenőrizve'; return; }
+  r.st.title = '';
+  r.st.className = !a && !b ? '' : N(a) === N(b) ? 'ok' : 'bad'; r.st.textContent = !a && !b ? '–' : N(a) === N(b) ? '✓' : '✗';
+};
 
 async function addSample(file, i, n) {
   $('#prog').textContent = `${i + 1}/${n}: ${file.name} olvasása…`;
@@ -152,10 +166,13 @@ async function addSample(file, i, n) {
   const tb = el('table', {}, el('tr', {}, el('th', { text: 'Mező' }), el('th', { text: 'Kiolvasott' }), el('th', { text: 'Helyes érték' }), el('th', { text: '' }), el('th', { text: '' })));
   for (const f of Forgalmi.FIELDS) {
     const r = { inp: el('input', { type: 'text', autocomplete: 'off', spellcheck: 'false' }), out: el('b'), src: el('div', { class: 'src' }), alt: el('div', { class: 'alt' }), st: el('span') };
-    r.inp.oninput = () => { r.touched = true; st(r); renderSum(); };
+    r.inp.oninput = () => { r.touched = !!r.inp.value; r.judged = !!r.inp.value; r.ok.classList.remove('on'); st(r); renderSum(); };
+    r.ok = el('button', { class: 'ok-btn', title: 'A kiolvasott érték pontosan egyezik a forgalmival', onclick: () => {
+      r.touched = false; r.judged = true; r.okv = r.ocr; r.inp.value = r.ocr; r.ok.classList.add('on'); st(r); renderSum();
+    } }, '✓ Jó');
     r.mb = el('button', { class: 'mark-btn', onclick: () => setDraw(s, drawing && drawing.s === s && drawing.k === f.k ? null : f.k) }, 'Hely jelölése');
     s.rows[f.k] = r;
-    tb.append(el('tr', {}, el('td', { text: f.label }), el('td', {}, r.out, r.src, r.alt), el('td', {}, r.inp), el('td', {}, r.st), el('td', {}, r.mb)));
+    tb.append(el('tr', {}, el('td', { text: f.label }), el('td', {}, r.out, r.src, r.alt), el('td', {}, el('div', { class: 'cell' }, r.ok, r.inp)), el('td', {}, r.st), el('td', {}, r.mb)));
   }
   const raw = el('details', {}, el('summary', { class: 'mut', text: 'Teljes felismert szöveg (személyes adatot is tartalmazhat – csak itt látszik)' }), el('pre', { text: res.text }));
   const card = el('div', { class: 'box' }, el('h2', { text: file.name }), el('div', { class: 'sample' }, el('div', {}, s.hint, s.cv), el('div', { class: 'tw' }, tb, raw)));
@@ -173,10 +190,12 @@ $('#files').onchange = async e => {
 const download = (name, obj) => { const a = el('a', { href: URL.createObjectURL(new Blob([JSON.stringify(obj, null, 1)], { type: 'application/json' })), download: name }); document.body.append(a); a.click(); a.remove(); };
 $('#exp').onclick = () => {
   if (!samples.length) return alert('Még nincs feldolgozott kép.');
+  const todo = samples.reduce((n, s) => n + Object.values(s.rows).filter(r => !r.judged).length, 0);
+  if (todo && !confirm(`${todo} mező még nincs ellenőrizve (✓ Jó vagy a helyes érték beírása). Így is exportálod? (Az ellenőrizetlenek „ok: null”-lal kerülnek bele.)`)) return;
   // csak a járműadatok: a kiolvasott és a helyes érték, a forrás és a mező nyers szövege; a teljes szöveg és a kép nem kerül bele
   download(`forgalmi-teszt-${new Date().toISOString().slice(0, 10)}.json`, {
-    created: new Date().toISOString(), ua: navigator.userAgent, template: Forgalmi.tplGet(),
-    samples: samples.map((s, i) => ({ n: i + 1, size: s.res.size, fields: Object.fromEntries(Forgalmi.FIELDS.map(f => { const r = s.rows[f.k], x = s.res.fields[f.k]; return [f.k, { ocr: r.ocr, correct: r.inp.value, ok: N(r.ocr) === N(r.inp.value), src: x ? x.src : null, alt: x && x.alt ? show(f.k, x.alt) : null, text: x ? x.text : null }]; })) }))
+    created: new Date().toISOString(), v: 2, ua: navigator.userAgent, template: Forgalmi.tplGet(),
+    samples: samples.map((s, i) => ({ n: i + 1, size: s.res.size, fields: Object.fromEntries(Forgalmi.FIELDS.map(f => { const r = s.rows[f.k], x = s.res.fields[f.k]; return [f.k, { ocr: r.ocr, correct: r.judged ? r.inp.value : null, ok: r.judged ? N(r.ocr) === N(r.inp.value) : null, src: x ? x.src : null, alt: x && x.alt ? show(f.k, x.alt) : null, text: x ? x.text : null }]; })) }))
   });
 };
 $('#tplExp').onclick = () => download('forgalmi-sablon.json', Forgalmi.tplGet());
