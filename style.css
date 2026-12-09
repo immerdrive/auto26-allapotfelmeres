@@ -103,6 +103,8 @@ dialog::backdrop{background:#0a0a4577}
 .addph{width:92px;height:92px;border:2px dashed #b6bdcc;border-radius:12px;display:grid;place-items:center;text-align:center;font-size:13px;color:var(--mut);cursor:pointer;font-weight:600}
 .row-actions{display:flex;gap:10px;margin-top:18px}
 .row-actions>*{flex:1}
+.row-actions>.icon-btn{flex:0 0 52px;padding:0}
+.ghost-btn.icon-btn .ic{width:22px;height:22px}
 /* összegzés */
 .sum dl{display:grid;grid-template-columns:minmax(110px,220px) minmax(0,1fr);gap:6px 14px;margin:0}
 .sum dt{color:var(--mut);font-size:14px;overflow-wrap:anywhere}.sum dd{margin:0;font-weight:600;overflow-wrap:anywhere;min-width:0}

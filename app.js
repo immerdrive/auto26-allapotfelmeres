@@ -659,10 +659,10 @@ function openPin(p, isNew) {
         h('textarea', { rows: 3, oninput: e => { p.note = e.target.value; touch(); } }, p.note)),
       h('div', { style: 'margin-top:14px' }, h('label', { class: 'lbl', style: 'display:block;margin-bottom:6px;font-size:13px;font-weight:600;color:var(--mut)' }, `Fotók (${p.photos.length})`), photos),
       h('div', { class: 'row-actions' },
-        h('button', { class: 'ghost-btn danger', onclick: async () => {
+        h('button', { class: 'ghost-btn danger icon-btn', 'aria-label': 'Jelölés törlése', title: 'Jelölés törlése', onclick: async () => {
           if ((p.photos.length || p.note || p.sub || p.thick) && !(await ask('Törlöd a jelölést?', `A jelölés${p.photos.length ? ` és a ${p.photos.length} fotója` : ''} törlődik.`, 'Törlés', true))) return;
           cur.pins = cur.pins.filter(x => x !== p); touch(); dlg.close(); renderEditor();
-        } }, 'Jelölés törlése'),
+        } }, ico('trash')),
         h('button', { class: 'primary-btn', onclick: () => dlg.close() }, 'Kész'))));
   };
   draw();
