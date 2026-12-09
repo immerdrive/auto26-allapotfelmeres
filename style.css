@@ -378,3 +378,18 @@ dialog.ask::backdrop{background:#0a0a4588}
   .canvas:not(.pp-car) .pin.paint{border-radius:6px}
   .canvas:not(.pp-car) .pin.val{width:auto;min-width:0;height:19px;padding:0 4px;margin:0;font-size:10px;gap:1px}
 }
+/* rétegvastagság-mérés a rajzon: vékony sárga X + kis érték (pinMark) */
+.canvas .pin.mark,.canvas:not(.pp-car) .pin.mark{width:22px;height:22px;margin:-11px 0 0 -11px;padding:0;border:0;border-radius:0;background:none;box-shadow:none;transform:none;display:block;overflow:visible}
+.canvas .pin.mark svg{display:block;width:16px;height:16px;margin:3px}
+.canvas .pin.mark .mk-v{position:absolute;left:18px;top:50%;transform:translateY(-50%);font-size:11px;font-weight:800;line-height:1.25;color:#1b1b1b;background:#ffffffc8;border-radius:3px;padding:0 2px;white-space:nowrap;pointer-events:none}
+@media(max-width:520px){.canvas .pin.mark .mk-v{font-size:9.5px;left:16px}.canvas:not(.pp-car) .pin.mark svg{width:13px;height:13px;margin:4.5px}}
+#printdoc .pp-car .pin.mark,.pdf-render .pp-car .pin.mark{width:4mm;height:4mm;margin:-2mm 0 0 -2mm;padding:0;border:0;background:none;transform:none;display:block}
+#printdoc .pp-car .pin.mark svg,.pdf-render .pp-car .pin.mark svg{width:3mm;height:3mm;margin:.5mm}
+#printdoc .pp-car .pin.mark .mk-v,.pdf-render .pp-car .pin.mark .mk-v{left:3.6mm;font-size:6.5pt;padding:0 .4mm}
+/* adatbuborék a rajzon lévő jelöléseken: csak rámutatáskor (egér) / billentyűs fókuszkor */
+.pin-tip{display:none;position:absolute;left:50%;bottom:calc(100% + 7px);transform:translateX(-50%);background:var(--navy);color:#fff;font-size:12.5px;font-weight:700;line-height:1.3;padding:5px 9px;border-radius:8px;white-space:nowrap;pointer-events:none;text-align:left;box-shadow:0 4px 14px #0003;z-index:6}
+.pin-tip small{display:block;font-weight:500;font-size:11.5px;opacity:.8;max-width:240px;overflow:hidden;text-overflow:ellipsis}
+.canvas .pin:hover,.canvas .pin:focus-visible{z-index:5}
+@media(hover:hover){.canvas .pin:hover .pin-tip{display:block}}
+.canvas .pin:focus-visible .pin-tip{display:block}
+.canvas .pin svg *{vector-effect:none}

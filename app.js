@@ -572,7 +572,7 @@ function renderDamage(m) {
     canvas.querySelectorAll('.pin').forEach(p => p.remove());
     cur.pins.forEach(p => {
       const n = cur.pins.indexOf(p) + 1;
-      canvas.append(pinEl('button', p, n - 1, { style: `left:${p.x * 100}%;top:${p.y * 100}%`, 'aria-label': `Jelölés ${n}`,
+      canvas.append(pinMark('button', p, n - 1, { style: `left:${p.x * 100}%;top:${p.y * 100}%`, 'aria-label': `Jelölés ${n}`,
         onclick: e => { e.stopPropagation(); openPin(p); } }));
     });
   };
@@ -612,6 +612,17 @@ function renderDamage(m) {
 const pinEl = (tag, p, i, attrs = {}) => p.type === 'paint' && p.thick
   ? h(tag, { ...attrs, class: 'pin paint val' }, dig(p.thick), h('small', {}, 'µm'))
   : h(tag, { ...attrs, class: 'pin' + (p.type === 'paint' ? ' paint' : '') }, i + 1);
+// a rajzon a rétegvastagság-mérés vékony sárga X (egymás mellett több mérés is elfér), mellette kicsiben
+// a mért érték (ha nincs, a sorszám); a sérülés marad kerek, számozott pötty
+const X_SVG = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 3l10 10M13 3 3 13" fill="none" stroke="#3d2a00" stroke-width="2.9" stroke-linecap="round"/><path d="M3 3l10 10M13 3 3 13" fill="none" stroke="#ffb300" stroke-width="1.6" stroke-linecap="round"/></svg>';
+// A rajzon (gomb) az adatok csak rámutatáskor látszanak buborékban (koppintásra a jelölés ablaka nyílik);
+// nyomtatásban (span) az X mellett ott az érték.
+const pinMark = (tag, p, i, attrs = {}) => {
+  const el = p.type === 'paint' ? h(tag, { ...attrs, class: 'pin mark', html: X_SVG }) : pinEl(tag, p, i, attrs);
+  if (p.type === 'paint' && tag !== 'button') el.append(h('span', { class: 'mk-v' }, p.thick ? dig(p.thick) : String(i + 1)));
+  if (tag === 'button') el.append(h('span', { class: 'pin-tip', 'aria-hidden': 'true' }, `${i + 1}. ${pinTitle(p)}`, h('small', {}, [p.panel || 'Karosszéria', p.note].filter(Boolean).join(' · '))));
+  return el;
+};
 const pinTitle = p => p.type === 'paint' ? `Rétegvastagság${p.thick ? ' · ' + p.thick + ' µm' : ''}` : `Sérülés${p.sub ? ' · ' + p.sub : ''}`;
 
 function openPin(p, isNew) {
@@ -827,7 +838,7 @@ function buildPrint(r) {
   migratePins(r);
   const car = h('div', { class: 'canvas pp-car', style: `aspect-ratio:${CAR.w}/${CAR.h}` });
   car.innerHTML = `<svg viewBox="0 0 ${CAR.w} ${CAR.h}">${CAR.svg}</svg>`;
-  r.pins.forEach((p, i) => car.append(pinEl('span', p, i, { style: `left:${p.x * 100}%;top:${p.y * 100}%` })));
+  r.pins.forEach((p, i) => car.append(pinMark('span', p, i, { style: `left:${p.x * 100}%;top:${p.y * 100}%` })));
   doc.append(page(car,
     lines('Korábbi sérülések / javítások leírása', r.prior, 2),
     h('div', { class: 'pp-dmg-h' }, h('b', {}, 'Szemrevételezéssel megállapítható sérülések, karcolások, hiányok (X jelölés + szöveges megjegyzés)'),
