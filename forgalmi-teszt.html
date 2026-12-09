@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Forgalmi-olvasó teszt – Auto26</title>
+<link rel="stylesheet" href="style.css">
+<style>
+  body{background:#f3f4f8}
+  .wrap{max-width:1100px;margin:0 auto;padding:16px}
+  .top{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-bottom:8px}
+  .top img{height:30px}
+  .top h1{font-size:20px;margin:0}
+  .box{background:#fff;border:1.5px solid var(--line);border-radius:16px;padding:16px;margin:12px 0}
+  .box h2{margin:0 0 8px;font-size:17px}
+  .mut{color:var(--mut);font-size:14px}
+  .btns{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+  .btns .ghost-btn,.btns .primary-btn{min-height:44px}
+  .sample{display:grid;grid-template-columns:minmax(0,1fr);gap:12px}
+  .cv{max-width:100%;max-height:72vh;width:auto;height:auto;border:1px solid var(--line);border-radius:8px;display:block;margin:0 auto}
+  .tw{overflow-x:auto}
+  table{min-width:640px}
+  td:nth-child(3){width:34%}
+  .cv.draw{cursor:crosshair;touch-action:none;outline:3px solid #ffb300}
+  table{width:100%;border-collapse:collapse;font-size:14px}
+  td,th{padding:6px 6px;border-bottom:1px solid var(--line);text-align:left;vertical-align:middle}
+  th{font-size:12px;color:var(--mut);font-weight:600}
+  td input{width:100%;min-height:36px;padding:4px 8px;border:1.5px solid var(--line);border-radius:8px;font:inherit}
+  .ok{color:#1d7a3a;font-weight:700}.bad{color:#c01b0e;font-weight:700}
+  .src{font-size:11px;color:var(--mut)}
+  .alt{font-size:11px;color:#a15c00}
+  .mark-btn{min-height:32px;padding:0 8px;border:1.5px solid var(--line);background:#fff;border-radius:8px;font-size:12px;cursor:pointer;white-space:nowrap}
+  .mark-btn.on{background:#ffb300;border-color:#ffb300}
+  .mark-btn.has{border-color:#1d7a3a;color:#1d7a3a}
+  .hint{background:#fff6d6;border:1.5px solid #ffd84d;border-radius:10px;padding:8px 10px;font-size:14px;margin:8px 0;display:none}
+  .hint.show{display:block}
+  details pre{white-space:pre-wrap;font-size:12px;background:#f6f7fc;padding:8px;border-radius:8px;max-height:260px;overflow:auto}
+  .sum td:nth-child(n+2){text-align:center}
+  .prog{font-size:14px;color:var(--mut);margin-top:6px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top"><img src="logo.png" alt="Auto26"><h1>Forgalmi-olvasó teszt (házon belül)</h1></div>
+  <div class="box">
+    <p class="mut" style="margin:0">A képek <b>csak ezen a készüléken</b> vannak, amíg az oldal nyitva van: nem töltődnek fel sehová, és bezáráskor eltűnnek. A felismerés a készüléken fut.</p>
+    <ol class="mut" style="margin:8px 0 0;padding-left:20px">
+      <li>Válassz ki egy vagy több forgalmi-fényképet vagy -fénymásolatot.</li>
+      <li>Mezőnként írd be a helyes értéket, ha a kiolvasott hibás (a „Helyes érték” rovat a kiolvasottal indul).</li>
+      <li>Ha egy mezőt rosszul vagy egyáltalán nem talál: <b>Hely jelölése</b>, majd húzz egy téglalapot az <b>értékre</b> (a felirat nélkül). Ez a sablonba kerül, és ezen a készüléken az app is ezt használja.</li>
+      <li>A végén az <b>Eredmény exportálása</b> csak a járműadatokat menti (név, cím nem kerül bele), ezt küldheted el a fejlesztőnek.</li>
+    </ol>
+    <div class="btns">
+      <label class="primary-btn" style="display:inline-flex;align-items:center;justify-content:center;padding:0 18px">Képek kiválasztása<input id="files" type="file" accept="image/*" multiple style="display:none"></label>
+      <button class="ghost-btn" id="exp">Eredmény exportálása</button>
+    </div>
+    <div class="prog" id="prog"></div>
+  </div>
+  <div class="box" id="sumbox" style="display:none"><h2>Összesítés</h2><table class="sum" id="sum"></table></div>
+  <div id="samples"></div>
+  <div class="box">
+    <h2>Sablon (a bejelölt mezőhelyek)</h2>
+    <p class="mut" style="margin:0">A sablon csak helyeket tartalmaz, adatot nem. Ezen a készüléken az app „Kitöltés forgalmiból” gombja is ezt használja. Más készülékre az exportált fájllal vihető át, vagy elküldheted a fejlesztőnek, és beépíti mindenkinek.</p>
+    <div id="tpl" class="mut" style="margin-top:8px"></div>
+    <div class="btns">
+      <button class="ghost-btn" id="tplExp">Sablon exportálása</button>
+      <label class="ghost-btn">Sablon betöltése<input id="tplImp" type="file" accept="application/json,.json" style="display:none"></label>
+      <button class="ghost-btn danger" id="tplDel">Sablon törlése</button>
+    </div>
+  </div>
+</div>
+<script src="makes.js"></script>
+<script src="ocr.js"></script>
+<script>
+const $ = s => document.querySelector(s);
+const el = (tag, attrs = {}, ...kids) => { const e = document.createElement(tag); for (const [k, v] of Object.entries(attrs)) { if (v == null) continue; if (k.startsWith('on')) e[k] = v; else if (k === 'class') e.className = v; else if (k === 'text') e.textContent = v; else e.setAttribute(k, v); } e.append(...kids.flat().filter(x => x != null)); return e; };
+const SHOW = { year: v => `${v.y}/${v.m}`, mot_valid: v => `${v.y}.${v.m}.${v.d}` };
+const show = (k, v) => v == null ? '' : (SHOW[k] || String)(v);
+const N = s => String(s || '').toUpperCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[\s\-.\/]/g, '');
+const COLORS = { vin: '#d92d20', plate: '#0a64d8', year: '#7a3fd1', make: '#1d7a3a', model: '#1d7a3a', ccm: '#a15c00', kw: '#a15c00', fuel: '#0b7a8a', color: '#c2185b', mot_valid: '#7a3fd1' };
+const samples = [];
+let drawing = null;   // { s, k }
+
+function renderTpl() {
+  const t = Forgalmi.tplGet(), ks = Object.keys(t);
+  $('#tpl').textContent = ks.length ? 'Bejelölt mezők: ' + ks.map(k => Forgalmi.FIELDS.find(f => f.k === k)?.label + (t[k].rel ? ' (felirathoz kötve)' : ' (képarány szerint)')).join(', ') : 'Még nincs bejelölt mező.';
+}
+function renderSum() {
+  if (!samples.length) return;
+  $('#sumbox').style.display = '';
+  const rows = Forgalmi.FIELDS.map(f => {
+    let ok = 0, n = 0;
+    samples.forEach(s => { const r = s.rows[f.k]; if (!r.inp.value && !r.ocr) return; n++; if (N(r.inp.value) === N(r.ocr)) ok++; });
+    return el('tr', {}, el('td', { text: f.label }), el('td', { text: n ? `${ok} / ${n}` : '–' }), el('td', { class: n && ok === n ? 'ok' : n ? 'bad' : '', text: n ? Math.round(ok / n * 100) + '%' : '' }));
+  });
+  $('#sum').replaceChildren(el('tr', {}, el('th', { text: 'Mező' }), el('th', { text: 'Helyes' }), el('th', { text: 'Arány' })), ...rows);
+}
+function paint(s) {
+  const c = s.cv, g = c.getContext('2d');
+  g.drawImage(s.res.canvas, 0, 0);
+  const lw = Math.max(2, c.width / 500);
+  for (const f of Forgalmi.FIELDS) {
+    const r = s.res.fields[f.k], b = r && r.box;
+    if (b) { g.strokeStyle = COLORS[f.k]; g.lineWidth = lw; g.strokeRect(b.left, b.top, b.width, b.height); g.fillStyle = COLORS[f.k]; g.font = `${Math.round(lw * 9)}px sans-serif`; g.fillText(f.label, b.left, b.top + b.height + lw * 10); }
+  }
+  if (s.drag) { g.strokeStyle = '#ffb300'; g.lineWidth = lw * 1.5; g.setLineDash([lw * 4, lw * 3]); g.strokeRect(s.drag.x, s.drag.y, s.drag.w, s.drag.h); g.setLineDash([]); }
+}
+function setDraw(s, k) {
+  samples.forEach(o => { o.cv.classList.remove('draw'); o.hint.classList.remove('show'); Object.values(o.rows).forEach(r => r.mb.classList.remove('on')); });
+  drawing = k ? { s, k } : null;
+  if (!k) return;
+  s.cv.classList.add('draw'); s.rows[k].mb.classList.add('on');
+  s.hint.textContent = `Húzz egy téglalapot a(z) „${Forgalmi.FIELDS.find(f => f.k === k).label}” ÉRTÉKÉRE a képen (a felirat nélkül). Mégse: koppints újra a gombra.`;
+  s.hint.classList.add('show');
+}
+function bindCanvas(s) {
+  const pt = e => { const b = s.cv.getBoundingClientRect(), k = s.cv.width / b.width; return { x: (e.clientX - b.left) * k, y: (e.clientY - b.top) * k }; };
+  let p0 = null;
+  s.cv.onpointerdown = e => { if (!drawing || drawing.s !== s) return; e.preventDefault(); s.cv.setPointerCapture(e.pointerId); p0 = pt(e); };
+  s.cv.onpointermove = e => { if (!p0) return; const p = pt(e); s.drag = { x: Math.min(p0.x, p.x), y: Math.min(p0.y, p.y), w: Math.abs(p.x - p0.x), h: Math.abs(p.y - p0.y) }; paint(s); };
+  s.cv.onpointerup = async () => {
+    if (!p0) return; p0 = null;
+    const box = s.drag, k = drawing.k; s.drag = null; setDraw(s, null);
+    if (!box || box.w < 10 || box.h < 6) { paint(s); return; }
+    Forgalmi.learnZone(s.res, k, box); renderTpl();
+    s.rows[k].src.textContent = 'olvasás…';
+    const r = await Forgalmi.readOne(s.res, k);
+    if (r && r.hit) s.res.fields[k] = r.hit; else if (s.res.fields[k]) s.res.fields[k] = { ...s.res.fields[k], box: r && r.box };
+    else if (r) s.res.fields[k] = { v: null, src: 'sablon – nem értelmezhető', text: r.text, box: r.box };
+    updRow(s, k, r ? r.text : ''); paint(s); renderSum();
+  };
+}
+function updRow(s, k, readText) {
+  const r = s.rows[k], f = s.res.fields[k];
+  r.ocr = f && f.v != null ? show(k, f.v) : '';
+  r.out.textContent = r.ocr || '—';
+  r.src.textContent = f ? f.src + (f.refined ? ' + újraolvasva' : '') + (readText != null && readText !== '' ? ` · nyers: „${readText}”` : '') : 'nem találta';
+  r.alt.textContent = f && f.alt ? 'másik olvasat: ' + show(k, f.alt) : '';
+  if (!r.touched) r.inp.value = r.ocr;
+  r.mb.classList.toggle('has', !!Forgalmi.tplGet()[k]);
+  st(r);
+}
+const st = r => { const a = r.inp.value, b = r.ocr; r.st.className = !a && !b ? '' : N(a) === N(b) ? 'ok' : 'bad'; r.st.textContent = !a && !b ? '–' : N(a) === N(b) ? '✓' : '✗'; };
+
+async function addSample(file, i, n) {
+  $('#prog').textContent = `${i + 1}/${n}: ${file.name} olvasása…`;
+  const res = await Forgalmi.read(file, { onProgress: (t, p) => { $('#prog').textContent = `${i + 1}/${n}: ${t}${p > 0 && p < 1 ? ' ' + Math.round(p * 100) + '%' : '…'}`; } });
+  const s = { name: file.name, res, rows: {} };
+  s.cv = el('canvas', { class: 'cv' }); s.cv.width = res.size.w; s.cv.height = res.size.h;
+  s.hint = el('div', { class: 'hint' });
+  const tb = el('table', {}, el('tr', {}, el('th', { text: 'Mező' }), el('th', { text: 'Kiolvasott' }), el('th', { text: 'Helyes érték' }), el('th', { text: '' }), el('th', { text: '' })));
+  for (const f of Forgalmi.FIELDS) {
+    const r = { inp: el('input', { type: 'text', autocomplete: 'off', spellcheck: 'false' }), out: el('b'), src: el('div', { class: 'src' }), alt: el('div', { class: 'alt' }), st: el('span') };
+    r.inp.oninput = () => { r.touched = true; st(r); renderSum(); };
+    r.mb = el('button', { class: 'mark-btn', onclick: () => setDraw(s, drawing && drawing.s === s && drawing.k === f.k ? null : f.k) }, 'Hely jelölése');
+    s.rows[f.k] = r;
+    tb.append(el('tr', {}, el('td', { text: f.label }), el('td', {}, r.out, r.src, r.alt), el('td', {}, r.inp), el('td', {}, r.st), el('td', {}, r.mb)));
+  }
+  const raw = el('details', {}, el('summary', { class: 'mut', text: 'Teljes felismert szöveg (személyes adatot is tartalmazhat – csak itt látszik)' }), el('pre', { text: res.text }));
+  const card = el('div', { class: 'box' }, el('h2', { text: file.name }), el('div', { class: 'sample' }, el('div', {}, s.hint, s.cv), el('div', { class: 'tw' }, tb, raw)));
+  $('#samples').append(card);
+  samples.push(s); bindCanvas(s);
+  Forgalmi.FIELDS.forEach(f => updRow(s, f.k, res.fields[f.k] && res.fields[f.k].refined ? res.fields[f.k].text : null));
+  paint(s); renderSum();
+}
+
+$('#files').onchange = async e => {
+  const fs = [...e.target.files]; e.target.value = '';
+  try { for (let i = 0; i < fs.length; i++) await addSample(fs[i], i, fs.length); $('#prog').textContent = `Kész: ${fs.length} kép.`; }
+  catch (err) { console.error(err); $('#prog').textContent = 'Hiba: ' + (err.message || err); }
+};
+const download = (name, obj) => { const a = el('a', { href: URL.createObjectURL(new Blob([JSON.stringify(obj, null, 1)], { type: 'application/json' })), download: name }); document.body.append(a); a.click(); a.remove(); };
+$('#exp').onclick = () => {
+  if (!samples.length) return alert('Még nincs feldolgozott kép.');
+  // csak a járműadatok: a kiolvasott és a helyes érték, a forrás és a mező nyers szövege; a teljes szöveg és a kép nem kerül bele
+  download(`forgalmi-teszt-${new Date().toISOString().slice(0, 10)}.json`, {
+    created: new Date().toISOString(), ua: navigator.userAgent, template: Forgalmi.tplGet(),
+    samples: samples.map((s, i) => ({ n: i + 1, size: s.res.size, fields: Object.fromEntries(Forgalmi.FIELDS.map(f => { const r = s.rows[f.k], x = s.res.fields[f.k]; return [f.k, { ocr: r.ocr, correct: r.inp.value, ok: N(r.ocr) === N(r.inp.value), src: x ? x.src : null, alt: x && x.alt ? show(f.k, x.alt) : null, text: x ? x.text : null }]; })) }))
+  });
+};
+$('#tplExp').onclick = () => download('forgalmi-sablon.json', Forgalmi.tplGet());
+$('#tplImp').onchange = async e => { const f = e.target.files[0]; e.target.value = ''; if (!f) return; try { const t = JSON.parse(await f.text()); Forgalmi.tplSet(t.template || t); renderTpl(); alert('Sablon betöltve.'); } catch { alert('Ez nem sablonfájl.'); } };
+$('#tplDel').onclick = () => { if (confirm('Törlöd a bejelölt mezőhelyeket?')) { Forgalmi.tplSet({}); renderTpl(); samples.forEach(s => Object.values(s.rows).forEach(r => r.mb.classList.remove('has'))); } };
+renderTpl();
+</script>
+</body>
+</html>

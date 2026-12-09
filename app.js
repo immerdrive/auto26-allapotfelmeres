@@ -234,6 +234,7 @@ function userMenu() {
   sheetMenu(userName() || 'Fiók', Sync.user.email, [
     ['edit', 'Név módosítása', () => { dlg.close(); askName(false); }],
     ['sync', 'Szinkronizálás most', () => { dlg.close(); syncNow(); }],
+    ['search', 'Forgalmi-olvasó teszt', () => { location.href = 'forgalmi-teszt.html'; }],
     ['x', 'Kilépés', () => { dlg.close(); logout(); }, 'danger']]);
 }
 async function syncNow() { if (!Sync.user) return; toast('Szinkronizálás…'); if (await Sync.sync() && !cur) renderList(); }
@@ -531,7 +532,7 @@ function checkPage(host, key) {
 // ---------- oldalak ----------
 const PAGE_RENDER = {
   alap(m) {
-    m.append(card(h('h2', { style: 'margin-top:0' }, 'Gépjármű azonosító paraméterek')));
+    m.append(card(h('h2', { style: 'margin-top:0' }, 'Gépjármű azonosító paraméterek'), ocrBar()));
     fieldsBlock(FORMS.azonosito, m.lastChild);
     m.append(card(h('h2', { style: 'margin-top:0' }, 'Dokumentumok')));
     fieldsBlock(FORMS.dokumentumok, m.lastChild);
@@ -877,6 +878,78 @@ window.addEventListener('beforeprint', () => { if (cur) preparePrint(cur); });
 
 // ---------- PDF (telepített appban) ----------
 // iOS-en a főképernyőről indított (standalone) PWA-ban a window.print() nem csinál semmit, ezért ott
+// ---------- kitöltés a forgalmi engedély fotójáról (ocr.js; a kép a készüléken marad) ----------
+const OCR_SHOW = {
+  year: v => `${v.y}/${v.m}`,
+  mot_valid: v => `${v.y}.${v.m}.${v.d}`,
+  kw: v => v + ' kW', ccm: v => v + ' cm³'
+};
+const ocrCur = (k, f) => k === 'year' ? ymText(f) : k === 'kw' && f.kw ? f.kw + ' kW' : k === 'ccm' && f.ccm ? f.ccm + ' cm³' : f[k] || '';
+const ocrStore = (k, v) => k === 'mot_valid' ? `${v.y}.${v.m}.${v.d}` : v;
+function ocrBar() {
+  const run = async ([file]) => {
+    const dlg = $('#dlg'), msg = h('div', { class: 'menu-sub' }, 'Kép előkészítése…'), bar = h('div', { class: 'ocr-prog' }, h('i'));
+    if (dlg.open) dlg.close();
+    dlg.dataset.lock = '1'; dlg.onclose = null; dlg.innerHTML = '';
+    dlg.append(h('div', { class: 'sheet menu-sheet' }, h('h3', {}, 'Forgalmi olvasása…'), msg, bar,
+      h('div', { class: 'menu-sub' }, 'Első alkalommal letölti az olvasóprogramot (kb. 10 MB). A kép nem töltődik fel sehová.')));
+    dlg.oncancel = e => e.preventDefault();
+    dlg.showModal();
+    let res;
+    try {
+      res = await Forgalmi.read(file, { onProgress: (t, p) => { msg.textContent = t + (p > 0 && p < 1 ? ` – ${Math.round(p * 100)}%` : '…'); bar.firstChild.style.width = Math.round((p || 0) * 100) + '%'; } });
+    } catch (e) {
+      console.error(e); delete dlg.dataset.lock; dlg.oncancel = null; dlg.close();
+      return ask('Nem sikerült kiolvasni', String(e.message || e), 'Rendben');
+    } finally { Forgalmi.done(); }
+    delete dlg.dataset.lock; dlg.oncancel = null; dlg.close();
+    ocrReview(res);
+  };
+  return h('div', { class: 'ocr-bar' },
+    h('div', { class: 'ocr-t' }, h('b', {}, 'Kitöltés forgalmiból'), h('small', {}, 'Fotó vagy fénymásolat a forgalmi engedélyről. A kép a készüléken marad, nem töltődik fel.')),
+    h('div', { class: 'ocr-btns' },
+      canCapture() ? photoBtn('ghost-btn', 'camera', 'Fotózás', true, false, run) : null,
+      photoBtn('ghost-btn', 'image', canCapture() ? 'Kép' : 'Kép feltöltése', false, false, run)));
+}
+// a két olvasat között eltérő karakterek kiemelve
+function ocrDiff(x) {
+  if (!x.r.alt || typeof x.r.v !== 'string' || typeof x.r.alt !== 'string' || x.r.alt.length !== x.r.v.length) return x.val;
+  return h('span', {}, [...x.r.v].map((c, i) => c === x.r.alt[i] ? c : h('mark', {}, c)));
+}
+function ocrReview(res) {
+  const f = cur.f, found = Forgalmi.FIELDS.filter(d => res.fields[d.k]);
+  if (!found.length) return ask('Nem találtam adatot', 'A képen nem sikerült felismerni a forgalmi mezőit. Próbáld élesebb, egyenesen fotózott képpel vagy a fénymásolatról.', 'Rendben');
+  const label = k => (Object.values(FORMS).flat().find(d => d.k === k) || Forgalmi.FIELDS.find(d => d.k === k)).label;
+  const rows = found.map(d => {
+    const r = res.fields[d.k], val = (OCR_SHOW[d.k] || String)(r.v), now = ocrCur(d.k, f), same = now === val;
+    return { k: d.k, r, cb: h('input', { type: 'checkbox', checked: !now || same }), val, now, same };
+  });
+  const dlg = $('#dlg'); delete dlg.dataset.lock; dlg.onclose = null; dlg.innerHTML = '';
+  dlg.append(h('div', { class: 'sheet ocr-review' },
+    h('h3', {}, 'Kiolvasott adatok'),
+    h('p', { class: 'menu-sub' }, 'Vesd össze a forgalmival, főleg az alvázszámot karakterenként. Csak a bepipált mezők kerülnek be.'),
+    h('div', { class: 'ocr-rows' }, rows.map(x => h('label', { class: 'ocr-row' + (x.k === 'vin' ? ' vin' : '') }, x.cb,
+      h('span', { class: 'ocr-l' }, label(x.k)),
+      h('span', { class: 'ocr-v' }, ocrDiff(x)),
+      x.r.alt ? h('small', { class: 'ocr-alt' }, 'Bizonytalan: a kiemelt karaktereket ellenőrizd (másik olvasat: ' + (OCR_SHOW[x.k] || String)(x.r.alt) + ')') : null,
+      x.now && !x.same ? h('small', { class: 'ocr-now' }, 'Jelenleg: ' + x.now) : x.same ? h('small', { class: 'ocr-now ok' }, 'Már ez van beírva') : null))),
+    h('div', { class: 'row-actions' },
+      h('button', { class: 'ghost-btn', onclick: () => dlg.close() }, 'Mégse'),
+      h('button', { class: 'primary-btn', onclick: () => {
+        let n = 0;
+        rows.forEach(x => {
+          if (!x.cb.checked || x.same) return;
+          if (x.k === 'year') { f.year = x.r.v.y; f.year_m = x.r.v.m; }
+          else if (x.k === 'model') { if (f.make !== res.fields.make?.v && f.make) return; f.model = x.r.v; }
+          else f[x.k] = ocrStore(x.k, x.r.v);
+          if (x.k === 'make' && f.model && !(MAKES.find(m => m[0] === f.make) || [0, 0, []])[2].includes(f.model)) f.model = undefined;
+          n++;
+        });
+        dlg.close(); touch(); renderEditor(); toast(n ? `${n} mező kitöltve` : 'Nem változott semmi');
+      } }, 'Kitöltés'))));
+  dlg.showModal();
+}
+
 // az app maga készít PDF-et a #printdoc oldalaiból (html2canvas-pro + jsPDF, első használatkor töltődnek
 // be, utána a service worker offline is adja), és a megosztás-lapot kínálja (Nyomtatás, Fájlokba mentés…).
 const PDF_LIBS = ['https://cdn.jsdelivr.net/npm/html2canvas-pro@2.6.6/dist/html2canvas-pro.min.js', 'https://cdn.jsdelivr.net/npm/jspdf@4.2.1/dist/jspdf.umd.min.js'];
