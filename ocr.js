@@ -158,23 +158,28 @@
       if (!best) for (const [a, name] of alias) if (t.includes(' ' + a + ' ') && (!scan || a.length >= 4)) return { v: name, raw: a };
       return best && { v: best.v, raw: best.raw };
     },
-    model(s, f) {
+    model(s, f, scan) {
       const mk = (window.MAKES || []).find(m => m[0] === f.make);
       if (!mk) return null;
-      const t = ' ' + nrm(s).replace(/[^A-Z0-9]/g, ' ').replace(/\s+/g, ' ') + ' ', T = cmp(s), M = cmp(mk[0]);
+      const sp = x => ' ' + nrm(x).replace(/[^A-Z0-9]/g, ' ').replace(/\s+/g, ' ').trim() + ' ';
+      const t = sp(s), T = cmp(s), M = cmp(mk[0]);
       // a gyártmány neve az érték elején (MAZDA6 → 6)
-      const cands = [T]; if (T.length > M.length && lev(T.slice(0, M.length), M) <= 1) cands.push(T.slice(M.length));
+      const strip = T.length > M.length && lev(T.slice(0, M.length), M) <= 1, cands = [T]; if (strip) cands.push(T.slice(M.length));
       let best = null;
       for (const name of mk[2]) {
         const n = cmp(name);
         if (n === 'EGYEB' || !n) continue;
+        // a név csak önálló szóként számít (a „GYÁRTÁSI ÉV: 2018”-ban nincs „EV2”)
+        const inText = n.length >= 2 && t.includes(sp(name));
         for (const c of cands) {
-          // pontos egyezés, ill. hosszabb név a szövegben; elírással csak a hosszabb neveknél
-          const d = c === n ? 0 : n.length >= 3 && c.includes(n) ? .5 : lev(c, n) <= tol(n) ? lev(c, n) : 99;
-          if (d < 99 && (!best || d < best.d || (d === best.d && n.length > best.n.length))) best = { v: name, n, d };
+          // pontos egyezés, ill. a név önálló szóként a szövegben; elírással csak a hosszabb neveknél, és nem a szabad keresésnél
+          let d = c === n ? 0 : inText ? .5 : !scan && lev(c, n) <= tol(n) ? lev(c, n) : 99, unsure = false;
+          // rövid név a gyártmány után (MAZDAG → 6): egyetlen összetéveszthető karakter – bizonytalanként jelölve
+          if (d === 99 && !scan && strip && c !== T && c.length <= 3 && n.length === c.length && lev(c, n) <= .4) { d = .9; unsure = true; }
+          if (d < 99 && (!best || d < best.d || (d === best.d && n.length > best.n.length))) best = { v: name, n, d, unsure };
         }
       }
-      if (best) return { v: best.v, raw: best.n };
+      if (best) return best.unsure ? { v: best.v, raw: best.n, unsure: true } : { v: best.v, raw: best.n };
       // BMW: 320D → 3-AS SOROZAT; Mercedes: C 220 → C-OSZTÁLY
       let m;
       if (/^BMW/.test(f.make) && (m = t.match(/ ([1-8])\d\d[A-Z]{0,2} /))) { const v = mk[2].find(x => x.startsWith(m[1] + '-')); if (v) return { v, raw: m[0].trim() }; }
@@ -500,12 +505,12 @@
             const txt = await readZone(M, canvas, f, rect, size, bin, zh), r = ex(txt);
             if (opt.debug) opt.debug.push([f.k + (M === W ? '/hun' : '/eng') + (bin ? '/bin' : '/gray') + zh + ' ' + bf[0], txt, r && r.v]);
             if (r) { const key = JSON.stringify(r.v), e = votes.get(key) || { r, txt, n: 0, a: 0 }; e.n++; if (M === A) e.a++; votes.set(key, e); }
-            if (votes.size === 1 && [...votes.values()][0].n >= 2) break;
+            if (votes.size === 1 && [...votes.values()][0].n >= 2 && !r?.unsure) break;
           }
           // a több szavazat nyer; döntetlennél a mezőhöz illő modell olvasata, az évjáratnál a VIN modellévével
           // összeférő (a 10. karakter: pl. K = 2019)
           const vy = f.k === 'year' ? vinYear(ctx.vin) : null, fits = r => !vy ? 0 : vy.includes(+r.v.y) ? 2 : vy.includes(+r.v.y + 1) || vy.includes(+r.v.y - 1) ? 1 : 0;
-          const vs = [...votes.values()].sort((p, q) => fits(q.r) - fits(p.r) || q.n - p.n || q.a - p.a);
+          const vs = [...votes.values()].sort((p, q) => (p.r.unsure ? 1 : 0) - (q.r.unsure ? 1 : 0) || fits(q.r) - fits(p.r) || q.n - p.n || q.a - p.a);
           // számnál a csonka olvasat (9 a 96 helyett) nem nyerhet: ha az egyik a másik eleje, a hosszabb
           if ((f.kind === 'kw' || f.kind === 'ccm') && vs.length > 1) vs.sort((p, q) => (q.r.v.startsWith(p.r.v) ? 1 : 0) - (p.r.v.startsWith(q.r.v) ? 1 : 0) || q.n - p.n);
           if (vs.length) {

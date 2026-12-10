@@ -1045,7 +1045,7 @@ function ocrReview(res) {
   const label = k => (Object.values(FORMS).flat().find(d => d.k === k) || Forgalmi.FIELDS.find(d => d.k === k)).label;
   const rows = found.map(d => {
     const r = res.fields[d.k], val = (OCR_SHOW[d.k] || String)(r.v), now = ocrCur(d.k, f), same = now === val;
-    return { k: d.k, r, cb: h('input', { type: 'checkbox', checked: !now || same }), val, now, same };
+    return { k: d.k, r, cb: h('input', { type: 'checkbox', checked: (!now || same) && !r.unsure }), val, now, same };
   });
   const dlg = $('#dlg'); delete dlg.dataset.lock; dlg.onclose = null; dlg.innerHTML = '';
   dlg.append(h('div', { class: 'sheet ocr-review' },
@@ -1054,6 +1054,7 @@ function ocrReview(res) {
     h('div', { class: 'ocr-rows' }, rows.map(x => h('label', { class: 'ocr-row' + (x.k === 'vin' ? ' vin' : '') }, x.cb,
       h('span', { class: 'ocr-l' }, label(x.k)),
       h('span', { class: 'ocr-v' }, ocrDiff(x)),
+      x.r.unsure ? h('small', { class: 'ocr-alt' }, `Bizonytalan olvasat („${x.r.text || ''}”) – csak akkor pipáld be, ha egyezik a forgalmival`) : null,
       /^alvázszámból/.test(x.r.src || '') ? h('small', { class: 'ocr-now' }, 'A felirat nem volt olvasható, az alvázszám gyártókódjából') : null,
       x.r.alt ? h('small', { class: 'ocr-alt' }, 'Bizonytalan: a kiemelt karaktereket ellenőrizd (másik olvasat: ' + (OCR_SHOW[x.k] || String)(x.r.alt) + ')') : null,
       x.now && !x.same ? h('small', { class: 'ocr-now' }, 'Jelenleg: ' + x.now) : x.same ? h('small', { class: 'ocr-now ok' }, 'Már ez van beírva') : null))),

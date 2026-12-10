@@ -95,7 +95,7 @@ function renderSum() {
   $('#sumbox').style.display = '';
   const rows = Forgalmi.FIELDS.map(f => {
     let ok = 0, n = 0, wrong = 0, todo = 0;
-    samples.forEach(s => { const r = s.rows[f.k]; if (!r.judged) { todo++; return; } if (!r.inp.value && !r.ocr) return; n++; if (N(r.inp.value) === N(r.ocr)) ok++; else if (r.ocr) wrong++; });
+    samples.forEach(s => { const r = s.rows[f.k]; if (!r.judged) { todo++; return; } if (!r.inp.value && !r.ocr) return; n++; if (same(f.k, r.inp.value, r.ocr, s)) ok++; else if (r.ocr) wrong++; });
     return el('tr', {}, el('td', { text: f.label }), el('td', { text: n ? `${ok} / ${n}` : '–' }), el('td', { class: wrong ? 'bad' : '', text: n ? String(wrong) : '' }), el('td', { class: n && ok === n ? 'ok' : n ? 'bad' : '', text: n ? Math.round(ok / n * 100) + '%' : '' }), el('td', { class: 'todo', text: todo ? String(todo) : '' }));
   });
   $('#sum').replaceChildren(el('tr', {}, el('th', { text: 'Mező' }), el('th', { text: 'Helyes' }), el('th', { text: 'Téves' }), el('th', { text: 'Arány' }), el('th', { text: 'Ellenőrizetlen' })), ...rows);
@@ -142,7 +142,7 @@ function updRow(s, k, readText) {
   const r = s.rows[k], f = s.res.fields[k];
   r.ocr = f && f.v != null ? show(k, f.v) : '';
   r.out.textContent = r.ocr || '—';
-  r.src.textContent = f ? f.src + (f.refined ? ' + újraolvasva' : '') + (readText != null && readText !== '' ? ` · nyers: „${readText}”` : '') : 'nem találta';
+  r.src.textContent = f ? f.src + (f.unsure ? ' · BIZONYTALAN' : '') + (f.refined ? ' + újraolvasva' : '') + (readText != null && readText !== '' ? ` · nyers: „${readText}”` : '') : 'nem találta';
   r.alt.textContent = f && f.alt ? 'másik olvasat: ' + show(k, f.alt) : '';
   if (r.judged && !r.touched) r.inp.value = r.ocr;   // „✓ Jó” után újraolvasás: az új kiolvasottat kell újra megerősíteni
   if (r.judged && !r.touched && f && f.v != null && r.okv !== r.ocr) { r.judged = false; r.inp.value = ''; }
@@ -150,11 +150,16 @@ function updRow(s, k, readText) {
   r.mb.classList.toggle('has', !!Forgalmi.tplGet()[k]);
   st(r);
 }
+// a helyes értéket is az app listája szerint vetjük össze (a forgalmin „Gázolaj”, az appban „Dízel”; „07 ZÖLD” = „Zöld”)
+const canon = (k, v) => { if (!v || !['fuel', 'color', 'make', 'model'].includes(k)) return v; const kind = Forgalmi.FIELDS.find(f => f.k === k).kind, r = Forgalmi.extract[kind](v, k === 'model' ? { make: curMake } : {}); return r ? r.v : v; };
+let curMake = '';
+const same = (k, a, b, s) => { curMake = s ? (s.rows.make.inp.value || s.rows.make.ocr) : ''; return N(canon(k, a)) === N(b); };
 const st = r => {
   const a = r.inp.value, b = r.ocr;
   if (!r.judged) { r.st.className = 'todo'; r.st.textContent = '?'; r.st.title = 'még nincs ellenőrizve'; return; }
   r.st.title = '';
-  r.st.className = !a && !b ? '' : N(a) === N(b) ? 'ok' : 'bad'; r.st.textContent = !a && !b ? '–' : N(a) === N(b) ? '✓' : '✗';
+  const eq = same(r.k, a, b, r.s);
+  r.st.className = !a && !b ? '' : eq ? 'ok' : 'bad'; r.st.textContent = !a && !b ? '–' : eq ? '✓' : '✗';
 };
 
 async function addSample(file, i, n) {
@@ -165,7 +170,7 @@ async function addSample(file, i, n) {
   s.hint = el('div', { class: 'hint' });
   const tb = el('table', {}, el('tr', {}, el('th', { text: 'Mező' }), el('th', { text: 'Kiolvasott' }), el('th', { text: 'Helyes érték' }), el('th', { text: '' }), el('th', { text: '' })));
   for (const f of Forgalmi.FIELDS) {
-    const r = { inp: el('input', { type: 'text', autocomplete: 'off', spellcheck: 'false' }), out: el('b'), src: el('div', { class: 'src' }), alt: el('div', { class: 'alt' }), st: el('span') };
+    const r = { k: f.k, s, inp: el('input', { type: 'text', autocomplete: 'off', spellcheck: 'false' }), out: el('b'), src: el('div', { class: 'src' }), alt: el('div', { class: 'alt' }), st: el('span') };
     r.inp.oninput = () => { r.touched = !!r.inp.value; r.judged = !!r.inp.value; r.ok.classList.remove('on'); st(r); renderSum(); };
     r.ok = el('button', { class: 'ok-btn', title: 'A kiolvasott érték pontosan egyezik a forgalmival', onclick: () => {
       r.touched = false; r.judged = true; r.okv = r.ocr; r.inp.value = r.ocr; r.ok.classList.add('on'); st(r); renderSum();
@@ -195,7 +200,7 @@ $('#exp').onclick = () => {
   // csak a járműadatok: a kiolvasott és a helyes érték, a forrás és a mező nyers szövege; a teljes szöveg és a kép nem kerül bele
   download(`forgalmi-teszt-${new Date().toISOString().slice(0, 10)}.json`, {
     created: new Date().toISOString(), v: 2, ua: navigator.userAgent, template: Forgalmi.tplGet(),
-    samples: samples.map((s, i) => ({ n: i + 1, size: s.res.size, fields: Object.fromEntries(Forgalmi.FIELDS.map(f => { const r = s.rows[f.k], x = s.res.fields[f.k]; return [f.k, { ocr: r.ocr, correct: r.judged ? r.inp.value : null, ok: r.judged ? N(r.ocr) === N(r.inp.value) : null, src: x ? x.src : null, alt: x && x.alt ? show(f.k, x.alt) : null, text: x ? x.text : null }]; })) }))
+    samples: samples.map((s, i) => ({ n: i + 1, size: s.res.size, fields: Object.fromEntries(Forgalmi.FIELDS.map(f => { const r = s.rows[f.k], x = s.res.fields[f.k]; return [f.k, { ocr: r.ocr, correct: r.judged ? r.inp.value : null, ok: r.judged ? same(f.k, r.inp.value, r.ocr, s) : null, unsure: x ? !!x.unsure : false, src: x ? x.src : null, alt: x && x.alt ? show(f.k, x.alt) : null, text: x ? x.text : null }]; })) }))
   });
 };
 $('#tplExp').onclick = () => download('forgalmi-sablon.json', Forgalmi.tplGet());
