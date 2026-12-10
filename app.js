@@ -57,7 +57,8 @@ const ICONS = {
   cloudoff: '<path d="m2 2 20 20"/><path d="M5.8 5.8A7 7 0 0 0 9 19h8.5a4.5 4.5 0 0 0 1.3-.2"/><path d="M21.5 15.6A4.5 4.5 0 0 0 17.5 10h-1.8A7 7 0 0 0 10 5.2"/>',
   clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
   alert: '<path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0Z"/><path d="M12 9v4M12 17h.01"/>',
-  check: '<path d="M20 6 9 17l-5-5"/>'
+  check: '<path d="M20 6 9 17l-5-5"/>',
+  spark: '<path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8Z"/><path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8Z"/>'
 };
 // keresőmező ikonnal
 const searchBox = inp => h('div', { class: 'search-wrap' }, ico('search'), inp);
@@ -494,23 +495,34 @@ function checkPage(host, key) {
   cur.checks[key] = cur.checks[key] || [];
   const sel = new Set(cur.checks[key]);
   const countEl = h('span', { class: 'count' });
+  // az MI által előjelölt, még nem ellenőrzött extrák ezen az oldalon
+  const pageRefs = new Set(S.groups.flatMap(g => g.items.map(l => `${g.radio ? g.key : key}/${slug(l)}`)));
+  const aiHere = () => aiPre().filter(r => pageRefs.has(r));
   const upd = () => { countEl.textContent = `${key === 'muszaki' ? sel.size + (cur.checks.klima?.length || 0) : sel.size} kijelölve`; };
   const search = h('input', { class: 'search', type: 'text', placeholder: 'Keresés…', 'aria-label': 'Keresés', oninput: e => {
     const q = e.target.value.trim().toLowerCase();
     host.querySelectorAll('.opt').forEach(o => o.classList.toggle('hide', q && !o.textContent.toLowerCase().includes(q)));
   } });
   host.append(h('div', { class: 'toolbar' }, searchBox(search), countEl,
-    h('button', { class: 'btn-sm', onclick: async () => { if (!sel.size || await ask('Mind törlése?', 'Az oldal összes kijelölése törlődik.', 'Törlés', true)) { sel.clear(); cur.checks[key] = []; if (key === 'muszaki') cur.checks.klima = []; touch(); renderEditor(); } } }, 'Mind törlése')));
+    h('button', { class: 'btn-sm', onclick: async () => { if (!sel.size || await ask('Mind törlése?', 'Az oldal összes kijelölése törlődik.', 'Törlés', true)) { sel.clear(); cur.checks[key] = []; if (key === 'muszaki') cur.checks.klima = []; aiUnmark(...aiHere()); touch(); renderEditor(); } } }, 'Mind törlése')));
+  if (aiHere().length) host.append(h('div', { class: 'ai-bar' }, ico('spark'),
+    h('span', {}, `${aiHere().length} extrát az MI jelölt be (a felszereltségi szint alapján). Nézd meg az autón: ami nincs meg, koppintással vedd ki.`),
+    h('button', { class: 'btn-sm', onclick: () => { aiUnmark(...aiHere()); touch(); renderEditor(); toast('MI-jelölések ellenőrizve'); } }, 'Mind ellenőrizve')));
   S.groups.forEach(g => {
     if (g.name) host.append(h('h2', {}, g.name));
     const grid = h('div', { class: 'grid' });
     g.items.forEach(label => {
       const id = slug(label);
       const isOn = () => g.radio ? (cur.checks[g.key] || [])[0] === id : sel.has(id);
-      const el = h('label', { class: 'opt' + (g.radio ? ' radio' : '') + (isOn() ? ' on' : '') },
-        h('input', { type: 'checkbox', checked: isOn() }), h('span', { class: 'box', html: CHECK }), h('span', { class: 't' }, label));
+      const ref = `${g.radio ? g.key : key}/${id}`, ai = isOn() && aiPre().includes(ref);
+      const el = h('label', { class: 'opt' + (g.radio ? ' radio' : '') + (isOn() ? ' on' : '') + (ai ? ' ai' : '') },
+        h('input', { type: 'checkbox', checked: isOn() }), h('span', { class: 'box', html: CHECK }), h('span', { class: 't' }, label),
+        ai ? h('span', { class: 'ai-tag', title: 'Az MI jelölte be – ellenőrizd' }, 'MI') : null);
       const inp = el.firstChild;
       inp.addEventListener('change', () => {
+        // érintés után már a felmérő döntése (az MI-jelölés megszűnik)
+        if (g.radio) { aiUnmark(...g.items.map(x => `${g.key}/${slug(x)}`)); grid.querySelectorAll('.ai-tag').forEach(t => t.remove()); grid.querySelectorAll('.ai').forEach(o => o.classList.remove('ai')); }
+        else if (aiPre().includes(ref)) { aiUnmark(ref); el.classList.remove('ai'); el.querySelector('.ai-tag')?.remove(); }
         if (g.radio) {
           const was = (cur.checks[g.key] || [])[0] === id;
           cur.checks[g.key] = was ? [] : [id];
@@ -741,16 +753,21 @@ function renderSummary(m) {
       ['Törzskönyv', [f.doc_title, f.doc_title_why].filter(Boolean).join(' – ')],
       ['Szervizkönyv', [f.doc_service, f.doc_service_until && 'vezetve: ' + f.doc_service_until].filter(Boolean).join(', ')],
       ['Rendszeresen szervizelt', f.serviced], ['Utolsó szervíz', f.last_service_km && group3(dig(f.last_service_km)) + ' km'],
+      ['Felszereltségi szint', f.trim && f.trim + (trimIsAi(cur) ? ' (MI-becslés)' : '')],
       ['Felmérő', f.inspector], ['Felmérés kezdete', new Date(cur.created).toLocaleString('hu-HU', { dateStyle: 'short', timeStyle: 'short' })]])));
+  m.append(trimCard());
   Object.entries(SECTIONS).forEach(([key, S]) => {
-    const labels = [];
+    const labels = [], aiL = new Set();
     S.groups.forEach(g => g.items.forEach(l => {
       const id = slug(l);
-      if (g.radio ? (cur.checks[g.key] || [])[0] === id : (cur.checks[key] || []).includes(id)) labels.push(g.radio ? `${g.name}: ${l}` : l);
+      if (g.radio ? (cur.checks[g.key] || [])[0] === id : (cur.checks[key] || []).includes(id)) {
+        labels.push(g.radio ? `${g.name}: ${l}` : l);
+        if (aiPre().includes(`${g.radio ? g.key : key}/${id}`)) aiL.add(labels[labels.length - 1]);
+      }
     }));
     extrasText.push(`${S.title}: ${labels.join(', ') || '–'}`);
     m.append(h('div', { class: 'card sum' }, h('h2', { style: 'margin-top:0' }, `${S.title} (${labels.length})`),
-      labels.length ? h('div', { class: 'tags' }, labels.map(l => h('span', {}, l))) : h('span', { style: 'color:var(--mut)' }, 'Nincs kijelölve')));
+      labels.length ? h('div', { class: 'tags' }, labels.map(l => aiL.has(l) ? h('span', { class: 'ai', title: 'Az MI jelölte be, még nincs ellenőrizve' }, l, h('small', {}, ' MI')) : h('span', {}, l))) : h('span', { style: 'color:var(--mut)' }, 'Nincs kijelölve')));
   });
   m.append(h('div', { class: 'toolbar no-print' }, h('button', { class: 'ghost-btn', onclick: async () => {
     const txt = extrasText.join('\n\n');
@@ -791,7 +808,8 @@ function buildPrint(r) {
     g.radio ? h('div', { class: 'pp-chk-h' }, g.name) : null,
     ...g.items.map(l => {
       const id = slug(l), on = g.radio ? (r.checks[g.key] || [])[0] === id : (r.checks[key] || []).includes(id);
-      return h('div', { class: 'pp-chk' + (on ? ' on' : '') }, h('span', { class: 'pp-cb' }, on ? '✕' : ''), h('span', {}, l));
+      const ai = on && aiPre(r).includes(`${g.radio ? g.key : key}/${id}`);
+      return h('div', { class: 'pp-chk' + (on ? ' on' : '') }, h('span', { class: 'pp-cb' }, on ? '✕' : ''), h('span', {}, l, ai ? h('i', { class: 'pp-ai' }, ' (MI)') : null));
     })]));
   const secPage = key => { const S = SECTIONS[key], named = S.groups.filter(g => g.name && !g.radio);
     return named.length ? named.map(g => [bar(g.name), checklist(key, [g])]) : [bar(S.title), checklist(key, S.groups)]; };
@@ -802,6 +820,7 @@ function buildPrint(r) {
     h('h1', { class: 'pp-title' }, 'Gépjármű állapotfelmérő lap'),
     h('h2', {}, 'Gépjármű azonosító paraméterek'),
     t4([['Gyártmány:', val('make'), 'Típus:', val('model')],
+      ['Felszereltségi szint:', f.trim ? f.trim + (trimIsAi(r) ? ' (MI-becslés)' : '') : '', '', ''],
       ['Kivitel:', val('body'), 'Szín:', val('color')],
       ['Km számláló állása:', val('km', 'km'), 'Váltó típusa:', opts('gearbox')],
       ['Tulajdonosok száma:', val('owners'), 'Biztosítás:', opts('insurance')],
@@ -818,7 +837,8 @@ function buildPrint(r) {
       h('div', {}, h('span', { class: 'pp-l' }, 'Felmérő: '), h('b', {}, f.inspector || '')),
       h('div', {}, h('span', { class: 'pp-l' }, 'Felmérés kezdete: '), h('b', {}, new Date(r.created).toLocaleString('hu-HU', { dateStyle: 'short', timeStyle: 'short' }))))));
   // 2–6. felszereltség (a papír sorrendjében)
-  ['muszaki', 'kenyelmi', 'biztonsagi', 'multimedia', 'egyeb'].forEach(k => SECTIONS[k] && doc.append(page(...secPage(k))));
+  const aiFoot = () => aiPre(r).length ? h('p', { class: 'pp-foot' }, '(MI) = a felszereltségi szint alapján az MI jelölte be, a felmérő még nem ellenőrizte.') : null;
+  ['muszaki', 'kenyelmi', 'biztonsagi', 'multimedia', 'egyeb'].forEach(k => SECTIONS[k] && doc.append(page(...secPage(k), aiFoot())));
   // 7. állapot, szerviztörténet, gumiabroncsok
   doc.append(tight(
     h('h2', {}, 'Tisztasági állapot'),
@@ -878,6 +898,109 @@ window.addEventListener('beforeprint', () => { if (cur) preparePrint(cur); });
 
 // ---------- PDF (telepített appban) ----------
 // iOS-en a főképernyőről indított (standalone) PWA-ban a window.print() nem csinál semmit, ezért ott
+// ---------- felszereltségi szint javaslat (MI-becslés, Supabase Edge Function → Claude) ----------
+// Csak járműadat megy ki (gyártmány, modell, évjárat, motor, kivitel, bejelölt extrák) – rendszám, alvázszám, név, fotó nem.
+// Tárolás: r.ai = { trim: { at, model, candidates, note, sources, n, pick }, pre: [MI által előjelölt, még nem ellenőrzött extrák] }
+// Extra-hivatkozás: „<rovat>/<slug>” (rádiócsoportnál a csoport kulcsa, pl. „klima/automata_klima”).
+const aiPre = (r = cur) => (r && r.ai && r.ai.pre) || [];
+function aiUnmark(...refs) { if (!cur.ai || !cur.ai.pre) return; const x = new Set(refs); cur.ai.pre = cur.ai.pre.filter(r => !x.has(r)); }
+const trimIsAi = r => !!(r.f.trim && r.ai && r.ai.trim && r.ai.trim.pick === r.f.trim);
+function trimNote(f) {
+  if (cur && f === cur.f && trimIsAi(cur)) return 'MI-becslés – ha lehet, ellenőrizd (szervizkönyv, feliratok, felszereltség)';
+  return f.trim ? '' : 'Ha nem tudod: az extrák bejelölése után az Összegzés oldalon MI-javaslatot kérhetsz';
+}
+function extrasCatalogue() {
+  const out = [];
+  Object.entries(SECTIONS).forEach(([key, S]) => S.groups.forEach(g => g.items.forEach(l => {
+    const id = slug(l);
+    if (!(g.radio && id === 'nincs')) out.push([`${g.radio ? g.key : key}/${id}`, g.radio ? `${g.name}: ${l}` : l, S.title]);
+  })));
+  return out;
+}
+const refOn = (r, ref) => { const [k, id] = ref.split('/'); return (r.checks[k] || []).includes(id); };
+const RADIO_KEYS = () => new Set(Object.values(SECTIONS).flatMap(S => S.groups.filter(g => g.radio).map(g => g.key)));
+function trimCard() {
+  const t = cur.ai && cur.ai.trim, n = extrasCatalogue().filter(c => refOn(cur, c[0])).length;
+  return h('div', { class: 'card trim-card no-print' },
+    h('h2', { class: 'ic-h', style: 'margin-top:0' }, ico('spark'), 'Felszereltségi szint'),
+    h('p', { class: 'trim-now' }, cur.f.trim ? h('b', {}, cur.f.trim) : h('span', { class: 'mut' }, 'Nincs megadva'), trimIsAi(cur) ? h('span', { class: 'ai-tag' }, 'MI-becslés') : null),
+    h('p', { class: 'mut' }, `A bejelölt extrák (${n}) alapján az MI 1–3 lehetséges gyári felszereltségi szintet javasol, forrásokkal, és megmutatja, mi lenne még széria az adott szintben. Ez becslés: az autón ellenőrizd. Csak járműadatok mennek ki (rendszám és alvázszám nem).`),
+    h('div', { class: 'row-actions', style: 'justify-content:flex-start;flex-wrap:wrap' },
+      h('button', { class: 'primary-btn', onclick: requestTrim }, ico('spark'), t ? 'Új javaslat kérése' : 'Javaslat kérése'),
+      t ? h('button', { class: 'ghost-btn', onclick: () => trimSheet() }, `Legutóbbi javaslat (${new Date(t.at).toLocaleString('hu-HU', { dateStyle: 'short', timeStyle: 'short' })})`) : null));
+}
+async function requestTrim() {
+  const rec = cur, f = rec.f;
+  if (!f.make || !f.model) return ask('Hiányzó adat', 'Előbb add meg a gyártmányt és a modellt (Alap oldal).', 'Rendben');
+  if (!Sync.user) return ask('Bejelentkezés szükséges', 'A javaslathoz be kell jelentkezni.', 'Rendben');
+  if (!navigator.onLine) return ask('Nincs internet', 'A javaslathoz internetkapcsolat kell.', 'Rendben');
+  const cat = extrasCatalogue(), checked = cat.filter(c => refOn(rec, c[0])).map(c => c[0]);
+  if (checked.length < 5 && !(await ask('Kevés bejelölt extra', `Csak ${checked.length} extra van bejelölve, így a javaslat bizonytalan lesz. Előbb érdemes végigmenni a felszereltség oldalain. Így is kéred?`, 'Kérem'))) return;
+  const dlg = $('#dlg'), bar = h('div', { class: 'ocr-prog busy' }, h('i'));
+  if (dlg.open) dlg.close();
+  dlg.dataset.lock = '1'; dlg.onclose = null; dlg.innerHTML = '';
+  dlg.append(h('div', { class: 'sheet menu-sheet' }, h('h3', {}, 'Felszereltségi szint keresése…'), bar,
+    h('div', { class: 'menu-sub' }, 'Az MI megkeresi a modell felszereltségi szintjeit és azok szériafelszereltségét. Általában fél–másfél perc.')));
+  dlg.oncancel = e => e.preventDefault();
+  dlg.showModal();
+  let res;
+  try {
+    res = await Sync.invoke('felszereltseg', {
+      car: { make: f.make, model: f.model, year: f.year, year_m: f.year_m, body: f.body, fuel: f.fuel, kw: f.kw, ccm: f.ccm, gearbox: f.gearbox },
+      checked, catalogue: cat });
+  } catch (e) {
+    console.error(e); delete dlg.dataset.lock; dlg.oncancel = null; dlg.close();
+    return ask('Nem sikerült a javaslat', String(e.message || e), 'Rendben');
+  }
+  delete dlg.dataset.lock; dlg.oncancel = null; dlg.close();
+  if (!res || !res.candidates || !res.candidates.length) return ask('Nincs javaslat', (res && res.note) || 'Az MI nem talált megfelelő felszereltségi szintet.', 'Rendben');
+  rec.ai = { ...(rec.ai || {}), trim: { at: Date.now(), model: res.model, candidates: res.candidates, note: res.note, sources: res.sources || [], n: checked.length, pick: rec.ai && rec.ai.trim ? rec.ai.trim.pick : null } };
+  if (cur !== rec) return;
+  touch(); trimSheet();
+}
+function trimSheet() {
+  const t = cur.ai && cur.ai.trim; if (!t) return;
+  const lab = new Map(extrasCatalogue().map(c => [c[0], c[1]]));
+  const names = refs => refs.map(r => lab.get(r)).filter(Boolean).join(', ');
+  const dlg = $('#dlg'); delete dlg.dataset.lock; dlg.onclose = null; dlg.innerHTML = '';
+  const cands = t.candidates.map((c, i) => {
+    const miss = c.typical_missing.filter(r => lab.has(r) && !refOn(cur, r));
+    const cbs = miss.map(r => ({ r, cb: h('input', { type: 'checkbox', checked: true }) }));
+    return h('div', { class: 'trim-cand' + (i ? '' : ' first') + (cur.f.trim === c.name ? ' picked' : '') },
+      h('div', { class: 'trim-head' }, h('b', {}, c.name), h('span', { class: 'trim-pct' }, c.likelihood + '%')),
+      h('div', { class: 'trim-meter' }, h('i', { style: `width:${c.likelihood}%` })),
+      c.reason ? h('p', {}, c.reason) : null,
+      c.matching.length ? h('p', { class: 'trim-l ok' }, h('b', {}, `Széria ebben a szintben (${c.matching.length}): `), names(c.matching)) : null,
+      c.optional.length ? h('p', { class: 'trim-l' }, h('b', {}, `Nem széria, felár / csomag lehet (${c.optional.length}): `), names(c.optional)) : null,
+      cbs.length ? h('div', { class: 'trim-miss' },
+        h('b', {}, `Ebben a szintben széria, de nincs bejelölve (${cbs.length})`),
+        h('small', {}, 'A kiválasztottakat „MI” jelöléssel bejelöli; a felszereltség oldalain ellenőrizd őket.'),
+        cbs.map(x => h('label', {}, x.cb, h('span', {}, lab.get(x.r))))) : null,
+      h('button', { class: cur.f.trim === c.name ? 'ghost-btn' : 'primary-btn', onclick: () => {
+        const pick = cbs.filter(x => x.cb.checked).map(x => x.r), radios = RADIO_KEYS();
+        cur.f.trim = c.name; cur.ai.trim.pick = c.name;
+        const pre = new Set(aiPre());
+        pick.forEach(ref => {
+          const [k, id] = ref.split('/');
+          if (radios.has(k)) { if ((cur.checks[k] || []).length) return; cur.checks[k] = [id]; }
+          else cur.checks[k] = [...new Set([...(cur.checks[k] || []), id])];
+          pre.add(ref);
+        });
+        cur.ai.pre = [...pre];
+        touch(); dlg.close(); renderEditor();
+        toast(`Felszereltségi szint: ${c.name}` + (pick.length ? ` · ${pick.length} extra MI-jelöléssel` : ''));
+      } }, cur.f.trim === c.name ? 'Ez van kiválasztva – frissítés' : 'Ezt választom'));
+  });
+  dlg.append(h('div', { class: 'sheet trim-sheet' },
+    h('h3', {}, 'Felszereltségi szint – MI-javaslat'),
+    h('p', { class: 'menu-sub' }, `${[cur.f.make, cur.f.model, cur.f.year].filter(Boolean).join(' ')} · ${t.n} bejelölt extra alapján · ${new Date(t.at).toLocaleString('hu-HU', { dateStyle: 'short', timeStyle: 'short' })}. Becslés, tévedhet: a forrásokkal és az autón ellenőrizd.`),
+    h('div', { class: 'trim-list' }, cands,
+      t.note ? h('p', { class: 'trim-note' }, t.note) : null,
+      t.sources.length ? h('div', { class: 'trim-src' }, h('b', {}, 'Források'), t.sources.map(s => h('a', { href: s.url, target: '_blank', rel: 'noopener noreferrer' }, s.title || s.url))) : null),
+    h('div', { class: 'row-actions' }, h('button', { class: 'ghost-btn', onclick: () => dlg.close() }, 'Bezárás'))));
+  dlg.showModal();
+}
+
 // ---------- kitöltés a forgalmi engedély fotójáról (ocr.js; a kép a készüléken marad) ----------
 const OCR_SHOW = {
   year: v => `${v.y}/${v.m}`,

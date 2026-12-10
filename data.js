@@ -103,6 +103,7 @@ window.FORMS = {
     { k: 'vin', label: 'Alvázszám (VIN)', type: 'vin', ph: '17 karakter' },
     { k: 'make', label: 'Gyártmány', type: 'combo', strict: true, opts: () => MAKES.map(m => m[0]), ph: 'Kezdd el gépelni, pl. Skoda' },
     { k: 'model', label: 'Modell', type: 'combo', strict: true, opts: f => (MAKES.find(m => m[0] === f.make) || [0, 0, []])[2], ph: 'Válassz vagy gépelj' },
+    { k: 'trim', label: 'Felszereltségi szint', type: 'text', ph: 'pl. Style, Titanium, M Sport', note: f => typeof trimNote === 'function' ? trimNote(f) : '' },
     { k: 'year', label: 'Évjárat', type: 'yearmonth' },
     { k: 'body', label: 'Kivitel', type: 'combo', strict: true, opts: BODY_TYPES, ph: 'Válassz vagy gépelj' },
     { k: 'fuel', label: 'Üzemanyag', type: 'combo', strict: true, opts: FUELS, ph: 'Válassz vagy gépelj' },

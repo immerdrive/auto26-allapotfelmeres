@@ -50,7 +50,7 @@ const Sync = (() => {
       }
       pins.push({ ...p, photos: paths });
     }
-    const data = { created: rec.created, f: rec.f, checks: rec.checks, pins, prior: rec.prior || '', layout: rec.layout };
+    const data = { created: rec.created, f: rec.f, checks: rec.checks, pins, prior: rec.prior || '', layout: rec.layout, ai: rec.ai || null };
     const { error } = await sb.from('inspections').upsert({ id: rec.id, plate: rec.f?.plate || null, data, updated: rec.updated, deleted: false });
     if (error) throw error;
     // csak akkor jelöljük szinkronizáltnak, ha közben nem módosult
@@ -77,7 +77,7 @@ const Sync = (() => {
       pins.push({ ...p, photos });
     }
     await DB.put({ id: full.id, created: d.created || full.updated, updated: full.updated, synced: full.updated,
-      f: d.f || {}, checks: d.checks || {}, pins, prior: d.prior || '', layout: d.layout, up });
+      f: d.f || {}, checks: d.checks || {}, pins, prior: d.prior || '', layout: d.layout, ai: d.ai || null, up });
   }
 
   // ---------- teljes szinkron ----------
@@ -149,6 +149,21 @@ const Sync = (() => {
       if (error) throw error;
       session = data.session;
       return session;
+    },
+    // Edge Function hívása a felhasználó tokenjével; hiba esetén a függvény magyar hibaüzenetét dobja
+    async invoke(name, body, ms = 150000) {
+      if (!enabled || !session) throw new Error('Ehhez be kell jelentkezni.');
+      if (!navigator.onLine) throw new Error('Nincs internetkapcsolat.');
+      const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), ms);
+      try {
+        const { data, error } = await sb.functions.invoke(name, { body, signal: ctl.signal });
+        if (!error) return data;
+        let msg = error.message;
+        try { const j = await error.context.json(); if (j && j.error) msg = j.error; } catch {}
+        throw new Error(msg);
+      } catch (e) {
+        throw ctl.signal.aborted ? new Error('Túl sokáig tartott, próbáld újra.') : e;
+      } finally { clearTimeout(t); }
     },
     async signOut() { await sb.auth.signOut(); session = null; setStatus('idle'); },
     // a felhasználó saját neve (a felmérésekre ez kerül felmérőként); a fiók adataiban tároljuk
