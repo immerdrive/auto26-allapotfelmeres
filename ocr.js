@@ -26,8 +26,8 @@
     { k: 'ccm', label: 'Hengerűrtartalom', codes: ['P.1'], cap: ['HENGERURTARTALOM', 'HENGERUR'], kind: 'ccm' },
     { k: 'kw', label: 'Teljesítmény', codes: ['P.2'], cap: ['TELJESITMENY'], kind: 'kw' },
     { k: 'fuel', label: 'Üzemanyag', codes: ['P.3'], cap: ['HAJTOANYAG', 'UZEMANYAG'], kind: 'fuel' },
-    { k: 'color', label: 'Szín', codes: ['R'], cap: ['SZIN', 'SZINE'], kind: 'color', noScan: true },
-    { k: 'mot_valid', label: 'Műszaki érvényesség', codes: [], cap: ['ERVENYESSEG', 'MUSZAKI'], kind: 'date', noScan: true }
+    { k: 'color', label: 'Szín', codes: ['R'], cap: ['SZIN', 'SZINE'], kind: 'color', noScan: true }
+    // a műszaki érvényesség a forgalmin kézzel írt / bélyegzett: nem olvassuk, kézzel kell beírni (az app jelzi, ha üres)
   ];
   const WL = {   // szűkített karakterkészlet a sablon szerinti területek olvasásához
     vin: 'ABCDEFGHJKLMNPRSTUVWXYZ0123456789',

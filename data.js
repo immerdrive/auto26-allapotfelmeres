@@ -94,7 +94,7 @@ const BODY_TYPES = ['Cabrio', 'Coupe', 'Egyterű', 'Ferdehátú', 'Kisbusz', 'Ko
 const FUELS = ['Benzin', 'Dízel', 'Benzin/Gáz', 'Hibrid (benzin)', 'Hibrid (dízel)', 'Plug-in hibrid', 'Elektromos', 'LPG', 'CNG', 'Hidrogén', 'Egyéb'];
 const COLORS = ['Fehér', 'Fekete', 'Szürke', 'Ezüst', 'Kék', 'Piros', 'Bordó', 'Zöld', 'Barna', 'Bézs', 'Sárga', 'Narancs', 'Lila', 'Arany', 'Egyéb'];
 // kötelező alapadatok: az összegzés jelzi, ha hiányoznak
-window.REQUIRED = ['plate', 'vin', 'make', 'model', 'year', 'fuel', 'km', 'gearbox'];
+window.REQUIRED = ['plate', 'vin', 'make', 'model', 'year', 'fuel', 'km', 'gearbox', 'mot_valid'];
 
 // Űrlap mezők oldalanként. type: text | number | date | seg | area
 window.FORMS = {
@@ -121,7 +121,7 @@ window.FORMS = {
   dokumentumok: [
     { k: 'doc_reg', label: 'Forgalmi engedély', type: 'seg', opts: YN('van', 'nincs') },
     { k: 'doc_reg_valid', label: 'Érvényesség dátuma', type: 'date' },
-    { k: 'mot_valid', label: 'Műszaki vizsga érvényes', type: 'date' },
+    { k: 'mot_valid', label: 'Műszaki vizsga érvényes', type: 'date', note: f => f.mot_valid ? '' : '⚠ Nincs kitöltve – írd be a forgalmiból (kézzel írt dátum, a forgalmi-olvasó nem olvassa ki)' },
     { k: 'doc_title', label: 'Törzskönyv', type: 'seg', opts: YN('van', 'nincs') },
     { k: 'doc_title_why', label: 'Ha nincs, miért nincs', type: 'text', showIf: f => f.doc_title === 'nincs' },
     { k: 'doc_service', label: 'Szervizkönyv', type: 'seg', opts: YN('van', 'nincs') },
