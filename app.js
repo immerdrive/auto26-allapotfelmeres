@@ -499,11 +499,34 @@ function checkPage(host, key) {
   const pageRefs = new Set(S.groups.flatMap(g => g.items.map(l => `${g.radio ? g.key : key}/${slug(l)}`)));
   const aiHere = () => aiPre().filter(r => pageRefs.has(r));
   const upd = () => { countEl.textContent = `${key === 'muszaki' ? sel.size + (cur.checks.klima?.length || 0) : sel.size} kijelölve`; };
-  const search = h('input', { class: 'search', type: 'text', placeholder: 'Keresés…', 'aria-label': 'Keresés', oninput: e => {
-    const q = e.target.value.trim().toLowerCase();
+  const filter = () => {
+    const q = search.value.trim().toLowerCase();
     host.querySelectorAll('.opt').forEach(o => o.classList.toggle('hide', q && !o.textContent.toLowerCase().includes(q)));
-  } });
-  host.append(h('div', { class: 'toolbar' }, searchBox(search), countEl,
+    clr.hidden = !search.value;
+  };
+  const search = h('input', { class: 'search', type: 'text', placeholder: 'Keresés…', 'aria-label': 'Keresés',
+    autocomplete: 'off', autocorrect: 'off', autocapitalize: 'off', spellcheck: 'false', enterkeyhint: 'done', oninput: filter,
+    onkeydown: e => { if (e.key === 'Enter') { e.preventDefault(); search.blur(); } } });
+  // a kereső koppintásra az egész szöveget kijelöli (gépelés felülírja), nem a szó elejére ugrik a kurzor
+  let fresh = false;
+  search.addEventListener('focus', () => { fresh = true; });
+  search.addEventListener('click', () => { if (fresh && search.value) search.select(); fresh = false; });
+  const searchOn = () => document.activeElement === search;
+  // koppintás úgy, hogy a kereső fókuszban (és a billentyűzet nyitva) maradjon
+  const keepKb = (el, act) => {
+    let t0 = null;
+    el.addEventListener('touchstart', e => { t0 = searchOn() ? [e.touches[0].clientX, e.touches[0].clientY] : null; }, { passive: true });
+    el.addEventListener('touchend', e => {
+      const t = e.changedTouches[0];
+      if (!t0 || Math.hypot(t.clientX - t0[0], t.clientY - t0[1]) > 10) return;
+      e.preventDefault(); act();   // nincs „click”, így a fókusz nem kerül át
+    });
+    el.addEventListener('mousedown', e => { if (searchOn()) e.preventDefault(); });
+  };
+  const clr = h('button', { type: 'button', class: 'search-x', 'aria-label': 'Keresés törlése', hidden: true,
+    onclick: () => { search.value = ''; filter(); search.focus(); } }, ico('x'));
+  keepKb(clr, () => clr.click());
+  host.append(h('div', { class: 'toolbar' }, h('div', { class: 'search-wrap' }, ico('search'), search, clr), countEl,
     h('button', { class: 'btn-sm', onclick: async () => { if (!sel.size || await ask('Mind törlése?', 'Az oldal összes kijelölése törlődik.', 'Törlés', true)) { sel.clear(); cur.checks[key] = []; if (key === 'muszaki') cur.checks.klima = []; aiUnmark(...aiHere()); touch(); renderEditor(); } } }, 'Mind törlése')));
   if (aiHere().length) host.append(h('div', { class: 'ai-bar' }, ico('spark'),
     h('span', {}, `${aiHere().length} extrát az MI jelölt be (a felszereltségi szint alapján). Nézd meg az autón: ami nincs meg, koppintással vedd ki.`),
@@ -534,6 +557,8 @@ function checkPage(host, key) {
         }
         upd(); touch();
       });
+      // keresés közben: a billentyűzet nyitva marad, a keresett szó kijelölve (a következő gépelés felülírja)
+      keepKb(el, () => { inp.click(); if (searchOn()) search.select(); });
       grid.append(el);
     });
     host.append(grid);

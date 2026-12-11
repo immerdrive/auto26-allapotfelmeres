@@ -454,3 +454,8 @@ dialog.ask::backdrop{background:#0a0a4588}
 .pp-ai{font-style:normal;font-weight:700}
 .pp-foot{font-size:9pt;color:#555;margin:6px 0 0}
 .trim-card .primary-btn,.trim-card .ghost-btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:0 16px}
+/* kereső törlőgomb (×) – a felszereltség-oldalakon */
+.search-wrap .search-x{position:absolute;right:4px;top:50%;transform:translateY(-50%);width:42px;height:42px;border:0;background:none;padding:0;display:grid;place-items:center;color:var(--mut);cursor:pointer}
+.search-wrap .search-x[hidden]{display:none}
+.search-wrap .search-x .ic{position:static;transform:none;width:20px;height:20px;pointer-events:none}
+.search-wrap:has(.search-x) .search{padding-right:46px}
