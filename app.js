@@ -170,12 +170,31 @@ async function compress(file, max = 1280, q = .78) {
   return c.toDataURL('image/jpeg', q);
 }
 
+// ---------- betöltés (skeleton) ----------
+// 200 ms-nál rövidebb betöltésnél nem jelenik meg; 10 mp után hibaüzenet és „Újra” gomb (DESIGN 5/c)
+const sk = (w, hgt, extra = '') => h('span', { class: 'skeleton', style: `width:${w};height:${hgt}px;${extra}` });
+function skeletonView(kind) {
+  const top = h('header', { class: 'top', 'aria-hidden': 'true' }, h('div', { class: 'top-row', style: 'padding-bottom:10px' }, h('img', { class: 'logo', src: 'logo.png', alt: '' }), sk('90px', 28)));
+  if (kind === 'list') return [top, h('main', { 'aria-busy': 'true' }, h('div', { class: 'list' }, [0, 1, 2, 3].map(() =>
+    h('div', { class: 'item', style: 'cursor:default;flex-direction:column;align-items:stretch;gap:8px' }, sk('38%', 18), sk('62%', 13), sk('30%', 12)))))];
+  return [top, h('main', { 'aria-busy': 'true' }, sk('40%', 28, 'margin:6px 0 16px'),
+    h('div', { class: 'card' }, sk('30%', 18, 'margin-bottom:14px'), h('div', { class: 'fields' }, [0, 1, 2, 3, 4, 5].map(() => h('div', {}, sk('40%', 12, 'margin-bottom:8px'), sk('100%', 44))))))];
+}
+// futtat egy betöltést; ha lassú, skeletont mutat, ha nagyon lassú, hibát
+async function withSkeleton(kind, job) {
+  const app = $('#app');
+  const t1 = setTimeout(() => app.replaceChildren(...skeletonView(kind)), 200);
+  const t2 = setTimeout(() => app.replaceChildren(h('main', {}, h('div', { class: 'card missing' }, h('h2', { style: 'margin-top:0' }, 'A betöltés nem sikerült'),
+    h('p', {}, 'Az adatok túl sokáig töltenek.'), h('button', { class: 'primary-btn', onclick: () => route() }, 'Újra')))), 10000);
+  try { return await job(); } finally { clearTimeout(t1); clearTimeout(t2); }
+}
+
 // ---------- útvonalak ----------
 function go(hash) { location.hash = hash; }
 async function route() {
   const m = location.hash.match(/^#\/e\/([^/]+)\/(\d+)/);
   if (!m) { cur = null; return renderList(); }
-  if (!cur || cur.id !== m[1]) { cur = await DB.get(m[1]); if (!cur) return go('#/'); }
+  if (!cur || cur.id !== m[1]) { cur = await withSkeleton('editor', () => DB.get(m[1])); if (!cur) return go('#/'); }
   page = Math.min(+m[2], PAGES.length - 1);
   renderEditor();
   window.scrollTo(0, 0);
@@ -191,7 +210,7 @@ const initials = n => n.trim().split(/\s+/).slice(0, 2).map(w => w[0]).join('').
 // hány kötelező adat hiányzik / hány mező hibás formátumú
 const probCount = f => REQUIRED.filter(k => !f[k] && f[k] !== 0).length + badFields(f).length;
 async function renderList() {
-  const recs = (await DB.all()).sort((a, b) => b.updated - a.updated);
+  const recs = (await withSkeleton('list', () => DB.all())).sort((a, b) => b.updated - a.updated);
   const app = $('#app'); app.innerHTML = '';
   const nm = userName();
   const open = r => { cur = null; go(`#/e/${r.id}/0`); };
@@ -289,6 +308,7 @@ function renderEditor() {
   const main = h('main', {}, h('h1', {}, `${page + 1}. ${P.title}`));
   PAGE_RENDER[P.id](main);
   const nav = h('div', { class: 'nav' },
+    h('div', { class: 'nav-title' }, h('b', {}, `${page + 1}. ${P.title}`), h('small', {}, plate || 'rendszám nélkül')),
     h('button', { disabled: page === 0, onclick: () => go(`#/e/${cur.id}/${page - 1}`) }, '‹ Előző'),
     h('div', { class: 'pg' }, `${page + 1} / ${PAGES.length}`),
     page < PAGES.length - 1 ? h('button', { class: 'primary', onclick: () => go(`#/e/${cur.id}/${page + 1}`) }, 'Következő ›')
