@@ -23,6 +23,12 @@ A pilot az Auto26 teljes ügyviteli rendszerévé (VehicleBuddy) bővül: iOS-ap
 - A közös magban ne legyen A26-név, domain vagy kulcs (A26-specifikus rész külön). A pilot mai `auto26` nevű tárolóit (IndexedDB, cache) nem szabad átnevezéssel elveszíteni: átköltöztetés kell.
 - A `VehicleBuddy_*.zip` és a `VehicleBuddy_Claude_Code_atado.md` az átadó csomag: nem kerül commitba.
 
+## Téma, betűk, tokenek (F1, design/alapok)
+- A `style.css` csak tokeneket használ (`docs/design/tokens.css`); az app-specifikus `--paint`/`--paint-ink` a stíluslap elején. Világos / sötét / automatikus téma: `data-theme` a `<html>`-en, a választás `localStorage['vb-theme']` (fiók menü → „Téma”, `setTheme`); az `index.html` korai szkriptje a villogás ellen állítja be.
+- Betűk saját tárhelyről (`fonts/`, Inter + Plus Jakarta Sans, woff2), nincs Google Fonts (GDPR).
+- Nyomtatás/PDF mindig világos: `#printdoc, .pdf-render` külön szkópban felülírja a tokeneket.
+- Az autó-ábra osztályokat kap (`car-body`, `car-glass`, `car-rubber`, `car-line`, `car-guide`, `car-label`), a színek CSS-változók (világos/sötét); a `tools/gen-car.py` ezeket írja ki. A logó sötétben `filter`-rel világosodik.
+
 ## Cél
 Az Auto26 (auto26.hu, budapesti használtautó-kereskedő) papír alapú „Gépjármű állapotfelmérő lap"-jának mobilra/tabletre optimalizált, többoldalas webapp (PWA) változata. **Pilot / ügyfélbemutató.** Az értékesítésre átvett autókat a felmérők ezen dokumentálják. A felszereltség-mezők a hasznaltauto.hu mezőit tükrözik, hogy át lehessen másolni (API-integráció egyelőre NEM cél).
 
@@ -47,7 +53,7 @@ Build nélküli, vanilla HTML/CSS/JS. Nincs npm, nincs framework.
 - `app.js` – minden logika: DOM helper `h(tag, attrs, ...kids)`, IndexedDB (`DB`, store `insp`, db `auto26`), hash-routing `#/e/<id>/<oldal>`, lista képernyő, szerkesztő keret, oldal-renderelők (`PAGE_RENDER`), sérülés oldal (`renderDamage`, `openPin`), összegzés (nyomtatás, JSON export, hasznaltauto-másolás), teljes képernyős fotónézegető (`openViewer(pin, index, after)`: lapozás gombbal/húzással, Csere, Törlés megerősítéssel; a jelölés-ablakból, a sérüléslista bélyegképéről és az összegzésből is nyílik).
 - `style.css` – téma (`--navy:#0a0a45`, `--red:#ff2e1f`), `.opt` kártyás checkbox, `.seg` gombok, sérülés-ábra stílusok.
 - `ocr.js` – `Forgalmi` modul: a forgalmi engedély kiolvasása a készüléken (lásd lent). `forgalmi-teszt.html` – házon belüli tesztoldal hozzá (a fiók menüből is nyílik).
-- `sw.js` (network-first cache `auto26-v28`; csak a saját fájlokat és a supabase-js-t cache-eli, a Supabase API-hívásokat soha), `manifest.webmanifest`, `icons/`.
+- `sw.js` (network-first cache `auto26-v29`; csak a saját fájlokat és a supabase-js-t cache-eli, a Supabase API-hívásokat soha), `manifest.webmanifest`, `icons/`.
 - `car.js` – **generált** autó-ábra (`window.CAR_ART`: `w`, `h`, `fill`, `zones`, `lines`, `hit`). Kézzel ne szerkeszd!
 - `tools/gen-icons.py` – az app-ikonok (`icons/`) generátora a `logo.png` betűiből („AUTO” / „26”, fehér alapon; Pillow kell): `python3 tools/gen-icons.py`. Telepíthető PWA: `manifest.webmanifest` (short_name „Auto26”, maskable ikon is), iOS-en `apple-touch-icon.png`.
 - `tools/gen-car.py` – a `car.js` generátora (Python, csak standard könyvtár): `python3 tools/gen-car.py`.

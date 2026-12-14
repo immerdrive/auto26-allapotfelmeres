@@ -555,28 +555,28 @@ fills, strokes = [], []
 for v in views:
     for cls, pts, closed in v.draw:
         if cls == 'tire':
-            fills.append(f'<path d="{d_of(pts)}" fill="#d6dae2"/>')
+            fills.append(f'<path class="car-rubber" d="{d_of(pts)}" fill="#d6dae2"/>')
             strokes.append(f'<path d="{d_of(pts)}" stroke-width="2"/>')
         elif cls == 'rim':
-            fills.append(f'<path d="{d_of(pts)}" fill="#fff"/>')
+            fills.append(f'<path class="car-body" d="{d_of(pts)}" fill="#fff"/>')
             strokes.append(f'<path d="{d_of(pts)}" stroke-width="1.4"/>')
         elif cls == 'body':
-            fills.insert(0, f'<path d="{d_of(pts)}" fill="#fff"/>')
+            fills.insert(0, f'<path class="car-body" d="{d_of(pts)}" fill="#fff"/>')
         elif cls == 'glass':
-            fills.append(f'<path d="{d_of(pts)}" fill="#e6ebf4"/>')
+            fills.append(f'<path class="car-glass" d="{d_of(pts)}" fill="#e6ebf4"/>')
             strokes.append(f'<path d="{d_of(pts)}" stroke-width="1.3"/>')
         elif cls == 'mirror':
-            fills.append(f'<path d="{d_of(pts)}" fill="#fff"/>')
+            fills.append(f'<path class="car-body" d="{d_of(pts)}" fill="#fff"/>')
             strokes.append(f'<path d="{d_of(pts)}" stroke-width="2"/>')
         else:
             strokes.append(f'<path d="{d_of(pts, closed)}" {STYLE[cls]}/>')
-strokes += [f'<path d="{d_of(g, False)}" stroke-width="1" stroke="#9aa0b0"/>' for g in guides]
+strokes += [f'<path class="car-guide" d="{d_of(g, False)}" stroke-width="1" stroke="#9aa0b0"/>' for g in guides]
 
 text = ''.join(f'<text x="{x}" y="{y}" text-anchor="{a}">{t}</text>' for x, y, a, t in labels)
 fill_svg = '<g pointer-events="none">' + ''.join(fills) + '</g>'
-line_svg = ('<g pointer-events="none" fill="none" stroke="#23263a" stroke-linejoin="round" stroke-linecap="round">'
+line_svg = ('<g class="car-line" pointer-events="none" fill="none" stroke="#23263a" stroke-linejoin="round" stroke-linecap="round">'
             + ''.join(strokes) + '</g>'
-            + '<g pointer-events="none" fill="#8a90a2" font-size="27" font-family="system-ui,sans-serif" font-weight="600">'
+            + '<g class="car-label" pointer-events="none" fill="#8a90a2" font-size="27" font-family="system-ui,sans-serif" font-weight="600">'
             + text + '</g>')
 zones = [[n, ''.join(d_of(p) for p in polys)] for v in views for n, polys in v.zones]
 
