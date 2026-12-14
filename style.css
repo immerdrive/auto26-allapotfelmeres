@@ -494,3 +494,30 @@ dialog.ask::backdrop{background:#0a0a4588}
   .pin-panel .sheet{padding:14px}
 }
 @media(min-width:1024px){.pin-panel .row-actions{position:sticky;bottom:0;background:var(--surface);padding-top:10px}}
+
+/* ---- F2: Lépések állapota (Összegzés) ---- */
+.steps-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:8px}
+.st-row{display:flex;align-items:center;gap:10px;min-height:44px;padding:6px 12px;border:1px solid var(--line);border-radius:10px;background:var(--surface);cursor:pointer;text-align:left;font:inherit;color:var(--ink);min-width:0}
+.st-n{flex:0 0 24px;height:24px;border-radius:50%;display:grid;place-items:center;font-size:12px;font-weight:700;background:var(--line);color:var(--ink-2)}
+.st-n svg{width:14px;height:14px}
+.st-name{font-weight:600;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.st-t{font-size:12px;color:var(--ink-2);white-space:nowrap}
+.st-row.ok{border-color:var(--st-ok-bg)}.st-row.ok .st-n{background:var(--st-ok-bg);color:var(--st-ok-fg)}
+.st-row.miss{border-color:var(--warn-bg);background:var(--warn-bg)}.st-row.miss .st-n{background:var(--warn-fg);color:var(--warn-bg)}.st-row.miss .st-t{color:var(--warn-fg);font-weight:600}
+
+/* ---- F2: iPad vízszintesen (≥ 1024 px) ---- */
+@media(min-width:1024px){
+  .cols2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;align-items:start}
+  .cols2 .fields{grid-template-columns:repeat(auto-fill,minmax(220px,1fr))}
+  .cols2>.card{margin-bottom:0}
+  /* extrák: folyó jelölőgombok (38 px, 6 px köz, 13 px betű, 10 px sugár); a 44 px-es érintési zónát az ::after adja */
+  .grid{display:flex;flex-wrap:wrap;gap:6px}
+  .grid .opt{position:relative;min-height:38px;padding:4px 12px 4px 8px;gap:8px;font-size:13px;border-radius:10px;flex:0 1 auto}
+  .grid .opt::after{content:'';position:absolute;inset:-3px 0}
+  .grid .opt .box{flex:0 0 22px;height:22px;border-radius:7px}
+  .grid .opt .box svg{width:14px;height:14px}
+}
+@media(min-width:1024px){
+  .cols2 .seg{gap:6px}
+  .cols2 .seg button{min-width:0;min-height:44px;padding:6px 10px;font-size:13px;border-radius:10px}
+}

@@ -53,7 +53,7 @@ Build nélküli, vanilla HTML/CSS/JS. Nincs npm, nincs framework.
 - `app.js` – minden logika: DOM helper `h(tag, attrs, ...kids)`, IndexedDB (`DB`, store `insp`, db `auto26`), hash-routing `#/e/<id>/<oldal>`, lista képernyő, szerkesztő keret, oldal-renderelők (`PAGE_RENDER`), sérülés oldal (`renderDamage`, `openPin`), összegzés (nyomtatás, JSON export, hasznaltauto-másolás), teljes képernyős fotónézegető (`openViewer(pin, index, after)`: lapozás gombbal/húzással, Csere, Törlés megerősítéssel; a jelölés-ablakból, a sérüléslista bélyegképéről és az összegzésből is nyílik).
 - `style.css` – téma (`--navy:#0a0a45`, `--red:#ff2e1f`), `.opt` kártyás checkbox, `.seg` gombok, sérülés-ábra stílusok.
 - `ocr.js` – `Forgalmi` modul: a forgalmi engedély kiolvasása a készüléken (lásd lent). `forgalmi-teszt.html` – házon belüli tesztoldal hozzá (a fiók menüből is nyílik).
-- `sw.js` (network-first cache `auto26-v29`; csak a saját fájlokat és a supabase-js-t cache-eli, a Supabase API-hívásokat soha), `manifest.webmanifest`, `icons/`.
+- `sw.js` (network-first cache `auto26-v30`; csak a saját fájlokat és a supabase-js-t cache-eli, a Supabase API-hívásokat soha), `manifest.webmanifest`, `icons/`.
 - `car.js` – **generált** autó-ábra (`window.CAR_ART`: `w`, `h`, `fill`, `zones`, `lines`, `hit`). Kézzel ne szerkeszd!
 - `tools/gen-icons.py` – az app-ikonok (`icons/`) generátora a `logo.png` betűiből („AUTO” / „26”, fehér alapon; Pillow kell): `python3 tools/gen-icons.py`. Telepíthető PWA: `manifest.webmanifest` (short_name „Auto26”, maskable ikon is), iOS-en `apple-touch-icon.png`.
 - `tools/gen-car.py` – a `car.js` generátora (Python, csak standard könyvtár): `python3 tools/gen-car.py`.

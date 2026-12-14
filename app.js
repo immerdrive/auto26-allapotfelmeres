@@ -597,16 +597,19 @@ const PAGE_RENDER = {
   biztonsagi: m => checkPage(m, 'biztonsagi'),
   multimedia: m => checkPage(m, 'multimedia'),
   egyeb: m => checkPage(m, 'egyeb'),
+  // iPad vízszintesen a két kártya egymás mellett (.cols2), különben egymás alatt
   allapot(m) {
-    m.append(card(h('h2', { style: 'margin-top:0' }, 'Tisztasági állapot')));
-    fieldsBlock(FORMS.tisztasag, m.lastChild);
-    m.append(card(h('h2', { style: 'margin-top:0' }, 'Műszaki állapot')));
-    fieldsBlock(FORMS.muszakiallapot, m.lastChild);
+    const w = h('div', { class: 'cols2' }); m.append(w);
+    w.append(card(h('h2', { style: 'margin-top:0' }, 'Tisztasági állapot')));
+    fieldsBlock(FORMS.tisztasag, w.lastChild);
+    w.append(card(h('h2', { style: 'margin-top:0' }, 'Műszaki állapot')));
+    fieldsBlock(FORMS.muszakiallapot, w.lastChild);
   },
   szerviz(m) {
-    m.append(card()); fieldsBlock(FORMS.szerviz, m.lastChild);
-    m.append(card(h('h2', { style: 'margin-top:0' }, 'Gumiabroncsok és felnik')));
-    fieldsBlock(FORMS.gumi, m.lastChild);
+    const w = h('div', { class: 'cols2' }); m.append(w);
+    w.append(card(h('h2', { style: 'margin-top:0' }, 'Szerviz'))); fieldsBlock(FORMS.szerviz, w.lastChild);
+    w.append(card(h('h2', { style: 'margin-top:0' }, 'Gumiabroncsok és felnik')));
+    fieldsBlock(FORMS.gumi, w.lastChild);
   },
   serules: renderDamage,
   osszegzes: renderSummary
@@ -804,6 +807,23 @@ function renderSummary(m) {
     ? h('div', { class: 'card missing no-print' }, h('h2', { class: 'ic-h', style: 'margin-top:0' }, ico('alert'), `${bad.length ? (missing.length ? 'Hiányzó vagy hibás adatok' : 'Hibás adatok') : 'Hiányzó alapadatok'} (${probs.length})`),
         h('div', { class: 'miss-list' }, probs.map(([k, t]) => { const w = where(k); return h('button', { class: 'miss-btn', onclick: () => { focusField = k; go(`#/e/${cur.id}/${w.page}`); } }, w.label + t + ' ›'); })))
     : h('div', { class: 'card complete no-print' }, ico('check'), ' Minden kötelező alapadat ki van töltve, a formátumok rendben.'));
+  // lépések állapota: kész / hiányos / még üres (koppintásra odaugrik)
+  const probPage = {}; probs.forEach(([k]) => { const pg = where(k).page; probPage[pg] = (probPage[pg] || 0) + 1; });
+  const formFilled = ids => ids.some(id => FORMS[id].some(d => { const x = f[d.k]; return x || x === 0; }));
+  const stepInfo = PAGES.slice(0, 9).map((P, i) => {
+    if (probPage[i]) return { st: 'miss', t: `${probPage[i]} hiányzó` };
+    if (SECTIONS[P.id]) {
+      const n = (cur.checks[P.id] || []).length + (P.id === 'muszaki' ? (cur.checks.klima || []).length : 0);
+      return n ? { st: 'ok', t: `${n} kijelölve` } : { st: 'none', t: 'nincs jelölve' };
+    }
+    if (P.id === 'serules') return cur.pins.length ? { st: 'ok', t: `${cur.pins.length} jelölés` } : { st: 'none', t: 'nincs jelölés' };
+    const ids = { alap: ['azonosito', 'dokumentumok'], allapot: ['tisztasag', 'muszakiallapot'], szerviz: ['szerviz', 'gumi'] }[P.id] || [];
+    return formFilled(ids) ? { st: 'ok', t: 'kitöltve' } : { st: 'none', t: 'üres' };
+  });
+  m.append(h('div', { class: 'card steps-card no-print' }, h('h2', { style: 'margin-top:0' }, 'Lépések állapota'),
+    h('div', { class: 'steps-list' }, stepInfo.map((s, i) => h('button', { class: 'st-row ' + s.st, onclick: () => go(`#/e/${cur.id}/${i}`) },
+      h('span', { class: 'st-n' }, s.st === 'ok' ? ico('check') : s.st === 'miss' ? ico('alert') : String(i + 1)),
+      h('span', { class: 'st-name' }, PAGES[i].short), h('span', { class: 'st-t' }, s.t))))));
   m.append(h('div', { class: 'card sum' }, h('h2', { style: 'margin-top:0' }, 'Gépjármű'),
     dl([['Rendszám', f.plate], ['Alvázszám', f.vin], ['Gyártmány / modell', [f.make, f.model].filter(Boolean).join(' ')], ['Évjárat', ymText(f)], ['Kivitel', f.body], ['Üzemanyag', f.fuel],
       ['Teljesítmény', f.kw && `${f.kw} kW (${Math.round(f.kw * 1.35962)} LE)`], ['Hengerűrtartalom', f.ccm && f.ccm + ' cm³'], ['Szín', f.color], ['Km állás', f.km && group3(dig(f.km)) + ' km'], ['Váltó', f.gearbox],
