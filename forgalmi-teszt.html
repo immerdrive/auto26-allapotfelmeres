@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
 <title>Forgalmi-olvasó teszt – Auto26</title>
-<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="docs/design/tokens.css"><link rel="stylesheet" href="style.css">
 <style>
   body{background:#f3f4f8}
   .wrap{max-width:1100px;margin:0 auto;padding:16px}
@@ -14,7 +14,7 @@
   .top h1{font-size:20px;margin:0}
   .box{background:#fff;border:1.5px solid var(--line);border-radius:16px;padding:16px;margin:12px 0}
   .box h2{margin:0 0 8px;font-size:17px}
-  .mut{color:var(--mut);font-size:14px}
+  .mut{color:var(--ink-2);font-size:14px}
   .btns{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
   .btns .ghost-btn,.btns .primary-btn{min-height:44px}
   .sample{display:grid;grid-template-columns:minmax(0,1fr);gap:12px}
@@ -25,10 +25,10 @@
   .cv.draw{cursor:crosshair;touch-action:none;outline:3px solid #ffb300}
   table{width:100%;border-collapse:collapse;font-size:14px}
   td,th{padding:6px 6px;border-bottom:1px solid var(--line);text-align:left;vertical-align:middle}
-  th{font-size:12px;color:var(--mut);font-weight:600}
+  th{font-size:12px;color:var(--ink-2);font-weight:600}
   td input{width:100%;min-height:36px;padding:4px 8px;border:1.5px solid var(--line);border-radius:8px;font:inherit}
   .ok{color:#1d7a3a;font-weight:700}.bad{color:#c01b0e;font-weight:700}
-  .src{font-size:11px;color:var(--mut)}
+  .src{font-size:11px;color:var(--ink-2)}
   .alt{font-size:11px;color:#a15c00}
   .mark-btn{min-height:32px;padding:0 8px;border:1.5px solid var(--line);background:#fff;border-radius:8px;font-size:12px;cursor:pointer;white-space:nowrap}
   .mark-btn.on{background:#ffb300;border-color:#ffb300}
@@ -36,12 +36,12 @@
   .ok-btn{min-height:36px;padding:0 10px;border:1.5px solid #1d7a3a;color:#1d7a3a;background:#fff;border-radius:8px;font-size:13px;font-weight:700;cursor:pointer;white-space:nowrap}
   .ok-btn.on{background:#1d7a3a;color:#fff}
   .cell{display:flex;gap:6px;align-items:center}
-  .todo{color:var(--mut)}
+  .todo{color:var(--ink-2)}
   .hint{background:#fff6d6;border:1.5px solid #ffd84d;border-radius:10px;padding:8px 10px;font-size:14px;margin:8px 0;display:none}
   .hint.show{display:block}
   details pre{white-space:pre-wrap;font-size:12px;background:#f6f7fc;padding:8px;border-radius:8px;max-height:260px;overflow:auto}
   .sum td:nth-child(n+2){text-align:center}
-  .prog{font-size:14px;color:var(--mut);margin-top:6px}
+  .prog{font-size:14px;color:var(--ink-2);margin-top:6px}
 </style>
 </head>
 <body>
