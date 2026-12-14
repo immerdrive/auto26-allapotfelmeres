@@ -38,6 +38,7 @@ function ask(title, text, okText = 'OK', danger = false) {
 }
 // egyszerű, egységes vonalas ikonok (emoji helyett: minden telefonon ugyanúgy néznek ki, a szöveg színét veszik fel)
 const ICONS = {
+  moon: '<path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/>',
   x: '<path d="M18 6 6 18M6 6l12 12"/>',
   edit: '<path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/>',
   sync: '<path d="M21 12a9 9 0 0 1-15.5 6.2L3 16"/><path d="M3 12a9 9 0 0 1 15.5-6.2L21 8"/><path d="M21 3v5h-5M3 21v-5h5"/>',
@@ -230,10 +231,22 @@ function itemMenu(r) {
       if (!(await ask(`Törlöd a felmérést? (${r.f.plate || 'rendszám nélkül'})`, Sync.user ? 'A felhőből is törlődik, minden eszközön. Nem vonható vissza.' : 'Nem vonható vissza.', 'Törlés', true))) return; await DB.del(r.id); Sync.remove(r.id); renderList(); toast('Felmérés törölve');
     }, 'danger']]);
 }
+// téma: automatikus (rendszer) / világos / sötét; a korai beállítás az index.html-ben van
+const THEMES = [['auto', 'Automatikus'], ['light', 'Világos'], ['dark', 'Sötét']];
+const themePref = () => { try { return localStorage.getItem('vb-theme') || 'auto'; } catch (e) { return 'auto'; } };
+function setTheme(v) {
+  try { localStorage.setItem('vb-theme', v); } catch (e) { }
+  const de = document.documentElement;
+  if (v === 'auto') de.removeAttribute('data-theme'); else de.dataset.theme = v;
+  const dark = v === 'dark' || (v === 'auto' && matchMedia('(prefers-color-scheme: dark)').matches);
+  document.querySelector('meta[name=theme-color]')?.setAttribute('content', dark ? '#0E0F11' : '#ffffff');
+}
 function userMenu() {
   const dlg = $('#dlg');
+  const th = themePref(), next = THEMES[(THEMES.findIndex(x => x[0] === th) + 1) % THEMES.length];
   sheetMenu(userName() || 'Fiók', Sync.user.email, [
     ['edit', 'Név módosítása', () => { dlg.close(); askName(false); }],
+    ['moon', `Téma: ${THEMES.find(x => x[0] === th)[1]} (váltás: ${next[1]})`, () => { setTheme(next[0]); dlg.close(); }],
     ['sync', 'Szinkronizálás most', () => { dlg.close(); syncNow(); }],
     ['search', 'Forgalmi-olvasó teszt', () => { location.href = 'forgalmi-teszt.html'; }],
     ['x', 'Kilépés', () => { dlg.close(); logout(); }, 'danger']]);
