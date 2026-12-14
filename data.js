@@ -169,7 +169,11 @@ window.FORMS = {
   ]
 };
 
-window.DAMAGE_SUBS = ['Karc', 'Horpadás', 'Lepattogzás', 'Rozsda', 'Törés / repedés', 'Hiányzik', 'Egyéb'];
+window.DAMAGE_SUBS = ['Karc', 'Horpadás', 'Festékhiba', 'Rozsda', 'Repedés / törés', 'Egyéb'];
+// a sérülés mérete (nem cm-pontos; q19)
+window.DAMAGE_SIZES = ['Kicsi', 'Közepes', 'Nagy'];
+// a pilot régi típusnevei → az új lista (q20); a „Hiányzik” az Egyéb lesz, a megjegyzésben megmarad
+window.DAMAGE_SUB_MAP = { 'Lepattogzás': 'Festékhiba', 'Törés / repedés': 'Repedés / törés' };
 
 window.PAGES = [
   { id: 'alap', title: 'Alapadatok', short: 'Alap' },

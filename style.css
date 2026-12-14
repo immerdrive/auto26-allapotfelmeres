@@ -480,3 +480,17 @@ dialog.ask::backdrop{background:#0a0a4588}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .logo{filter:invert(1) hue-rotate(180deg)}}
 #printdoc,.pdf-render{--car-body:#FFFFFF;--car-glass:#E6EBF4;--car-rubber:#D6DAE2;--car-line:#23263A;--car-guide:#9AA0B0;--car-label:#9AA0B0}
 #printdoc .logo,.pdf-render .logo{filter:none}
+
+/* ---- F2: Sérülések, iPad vízszintes (≥ 1024 px): bal oldalt az ábra, jobb oldalt a szerkesztő panel + lista ---- */
+@media(min-width:1024px){
+  main:has(.dmg-wrap.wide){max-width:none;padding-left:20px;padding-right:20px}
+  .dmg-wrap.wide{grid-template-columns:minmax(0,1fr) 340px;grid-template-rows:auto minmax(0,1fr) auto;column-gap:20px;align-items:start}
+  .dmg-wrap.wide .dmg-tools{grid-column:1;grid-row:1}
+  .dmg-wrap.wide .canvas-card{grid-column:1;grid-row:2}
+  .dmg-wrap.wide .hint{grid-column:1;grid-row:3}
+  .dmg-wrap.wide .dmg-side{grid-column:2;grid-row:1/4;max-height:calc(100vh - 210px);overflow-y:auto;overscroll-behavior:contain;padding-right:2px}
+  .dmg-wrap.wide .canvas.fit{max-width:calc((100vh - 330px) * var(--ar, 1))}
+  .pin-panel{background:var(--surface);border:1px solid var(--line);border-radius:var(--r-md);margin-bottom:16px}
+  .pin-panel .sheet{padding:14px}
+}
+@media(min-width:1024px){.pin-panel .row-actions{position:sticky;bottom:0;background:var(--surface);padding-top:10px}}
