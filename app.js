@@ -102,6 +102,8 @@ let cur = null;           // aktuális felmérés
 let page = 0;
 let dmgZoom = 1;
 let dmgType = 'damage';
+let dmgSel = null;   // iPad vízszintesen a jobb panelben szerkesztett jelölés azonosítója
+const wideDmg = () => matchMedia('(min-width:1024px)').matches;
 const dmgOpen = { damage: false, paint: false };   // jelöléslista-csoportok nyitott állapota
 let saveT;
 
@@ -650,11 +652,19 @@ function renderDamage(m) {
           h('img', { src: p.photos[0], alt: '' }), p.photos.length > 1 ? h('span', {}, p.photos.length) : null) : null))
         : h('div', { class: 'acc-empty' }, 'Nincs ilyen jelölés.')));
   };
-  m.append(h('div', { class: 'dmg-wrap' },
+  const sel = dmgSel && cur.pins.find(p => p.id === dmgSel);
+  if (!sel) dmgSel = null;
+  let panel = null;
+  if (sel && wideDmg()) {
+    panel = h('div', { class: 'pin-panel', id: 'pinpanel' });
+    const close = () => { dmgSel = null; renderEditor(); };
+    pinForm(sel, panel, close, close);
+  }
+  m.append(h('div', { class: 'dmg-wrap' + (wideDmg() ? ' wide' : '') },
     h('div', { class: 'dmg-tools' }, typeSeg, zoom),
     h('div', { class: 'canvas-card zoomwrap' }, canvas),
     h('div', { class: 'hint' }, 'Koppints az ábrára a jelöléshez · koppints egy jelölésre a szerkesztéséhez'),
-    h('div', {},
+    h('div', { class: 'dmg-side' }, panel,
       h('h2', { style: 'margin-top:0' }, `Jelölések (${cur.pins.length})`),
       cur.pins.length ? null : h('div', { class: 'acc-empty' }, 'Még nincs jelölés. Koppints az autó ábrájára oda, ahol sérülés van, vagy ahol rétegvastagságot mértél.'),
       group('damage', 'Sérülések'),
@@ -680,7 +690,16 @@ const pinMark = (tag, p, i, attrs = {}) => {
 const pinTitle = p => p.type === 'paint' ? `Rétegvastagság${p.thick ? ' · ' + p.thick + ' µm' : ''}` : `Sérülés${[p.sub, p.size].filter(Boolean).map(x => ' · ' + x).join('')}`;
 
 function openPin(p, isNew) {
+  // iPad vízszintesen (≥ 1024 px) a jobb oldali panelben szerkeszthető, ablak helyett
+  if (wideDmg() && PAGES[page].id === 'serules') { dmgSel = p.id; renderEditor(); return; }
   const dlg = $('#dlg');
+  pinForm(p, dlg, () => dlg.close(), () => { dlg.close(); renderEditor(); });
+  dlg.onclose = () => { dlg.onclose = null; if (cur) renderEditor(); };
+  dlg.showModal();
+}
+// a jelölés űrlapja: host = ablak vagy oldalpanel; done / del = „Kész” és törlés után
+function pinForm(p, host, done, del) {
+  const dlg = host;
   const draw = () => {
     dlg.innerHTML = '';
     const typeSeg = h('div', { class: 'seg' },
@@ -717,13 +736,11 @@ function openPin(p, isNew) {
       h('div', { class: 'row-actions' },
         h('button', { class: 'ghost-btn danger icon-btn', 'aria-label': 'Jelölés törlése', title: 'Jelölés törlése', onclick: async () => {
           if ((p.photos.length || p.note || p.sub || p.size || p.thick) && !(await ask('Törlöd a jelölést?', `A jelölés${p.photos.length ? ` és a ${p.photos.length} fotója` : ''} törlődik.`, 'Törlés', true))) return;
-          cur.pins = cur.pins.filter(x => x !== p); touch(); dlg.close(); renderEditor();
+          cur.pins = cur.pins.filter(x => x !== p); touch(); del();
         } }, ico('trash')),
-        h('button', { class: 'primary-btn', onclick: () => dlg.close() }, 'Kész'))));
+        h('button', { class: 'primary-btn', onclick: () => done() }, 'Kész'))));
   };
   draw();
-  dlg.onclose = () => { dlg.onclose = null; if (cur) renderEditor(); };
-  dlg.showModal();
 }
 $('#dlg').addEventListener('click', e => { if (e.target.id === 'dlg' && !e.target.dataset.lock) e.target.close(); });
 
