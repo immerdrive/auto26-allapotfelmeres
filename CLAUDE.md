@@ -1,5 +1,28 @@
 # Auto26 – Gépjármű állapotfelmérő lap (digitális változat)
 
+## VehicleBuddy: a pilot továbbfejlesztése (2026-12-14-től)
+A pilot az Auto26 teljes ügyviteli rendszerévé (VehicleBuddy) bővül: iOS-app (Capacitor) + irodai webes felület, közös háttérrel. Az élő terv, a kérdések és a funkcióazonosítók a „VehicleBuddy projektterv” artifactban vannak; ha a dokumentumok eltérnek tőle, az érvényes.
+
+**Olvasd el először:** `docs/DESIGN.md` (design, elrendezések, átállási sorrend), `docs/design/tokens.css` (az egyetlen forrás színre, sugárra, betűre), `docs/SPEC.md` (funkcióazonosítók), `docs/ARCHITEKTURA.md` (rétegek, hosting, adatvédelem, integrációk, nyitott döntések), `docs/SEMA.md` (adatmodell-terv, jóváhagyásra).
+
+**Munkamód**
+- Egy szakasz = egy ág (`design/<szakasz>`, `db/…`, `web/…`, `ios/…`), kis commitokkal; a commit üzenet a funkcióazonosítóval kezdődik: `a-lap: gumik képernyő`.
+- Sorrend: tokenek és betűk, majd komponensek, majd új elrendezések. A pilot működését ne told el: offline mentés, szinkron, Supabase-szabályok maradnak. Minden séma-változtatás migrációban legyen, előre jelezve.
+- Az állapotfelmérés iPaden fut (vízszintes, 10 lépéses léptető, 40 px-es vezérlők, ≥ 44 px érintési zóna); ezt teszteld először. A lépések sorrendje a pilot szerinti.
+- Világos és sötét módot is ellenőrizz minden képernyőn, sortörés és levágott szöveg nélkül.
+- A terv mintaadatai (autók, rendszámok, nevek, e-mail-címek) kitaláltak, nem kerülhetnek az éles adatba és a repóba.
+- A nyitott döntésekre (`docs/ARCHITEKTURA.md` 7. pont) ne építs.
+
+**Adatvédelem**
+- Személyes adat felhős szolgáltatóhoz nem megy; a felhős OCR funkciókapcsoló mögött **ki** van kapcsolva (az API-kulcsot a jogi egyeztetés után kötjük be).
+- Az okmánykép a kiolvasás és ellenőrzés után törlődik; a kiolvasott adat marad. Naplózd, ki nyitott meg okmányt.
+- A repó privát lesz; a demó előtte átköltözik Cloudflare Pagesre (a GitHub Pages privát repóból nem ingyenes).
+
+**Ne tedd**
+- Ne írj be színt vagy sugarat keményen, csak a tokeneket. Ne vezess be új függőséget indoklás nélkül. Titkot ne commitolj.
+- A közös magban ne legyen A26-név, domain vagy kulcs (A26-specifikus rész külön). A pilot mai `auto26` nevű tárolóit (IndexedDB, cache) nem szabad átnevezéssel elveszíteni: átköltöztetés kell.
+- A `VehicleBuddy_*.zip` és a `VehicleBuddy_Claude_Code_atado.md` az átadó csomag: nem kerül commitba.
+
 ## Cél
 Az Auto26 (auto26.hu, budapesti használtautó-kereskedő) papír alapú „Gépjármű állapotfelmérő lap"-jának mobilra/tabletre optimalizált, többoldalas webapp (PWA) változata. **Pilot / ügyfélbemutató.** Az értékesítésre átvett autókat a felmérők ezen dokumentálják. A felszereltség-mezők a hasznaltauto.hu mezőit tükrözik, hogy át lehessen másolni (API-integráció egyelőre NEM cél).
 

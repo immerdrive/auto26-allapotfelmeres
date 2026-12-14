@@ -1,0 +1,67 @@
+# VehicleBuddy – sématerv (TERVEZET, jóváhagyásra)
+
+Állapot: **nincs jóváhagyva, migráció még nem készült.** A „Ne tedd” szerint minden séma-változtatás migrációban megy, előre jelezve; ez a dokumentum az az előzetes jelzés. Jóváhagyás után készülnek a `supabase/migrations/*` fájlok (fázis: F3). Az adatbázis helye (q10) és a megőrzési idő (q11) még egyeztetés alatt van, ezért a terv Postgres-általános, és a törlés/export konfigurálhatóra épül.
+
+## Elvek
+1. **A pilot nem törik el.** Az `inspections` tábla és a szinkron változatlan marad. Az új táblák köré épülnek; a felmérés egy projekthez kötődik (nullable `project_id`), a régi felmérések projekt nélkül is működnek.
+2. **Személyes adat külön táblában**, szigorúbb szabályokkal, hogy az RLS egyszerű legyen, és a törlés/export egy helyen menjen.
+3. **Okmánykép nem tárolódik** a kiolvasás/ellenőrzés után. Ha ideiglenesen kell (irodai szkenner), külön, rövid életű tárban és időzített törléssel.
+4. **Puha törlés + `updated`/`created_by`** a pilot mintájára; valódi törlés csak a megőrzési szabály szerinti, szerepkörhöz kötött függvénnyel.
+5. **A közös magban nincs A26-név**; az A26-specifikus listák (költségtípusok, hirdetés-panelek, szerződéssablonok) adatként (`settings`, `templates`) élnek, nem kódban.
+
+## Szerepkörök
+`profiles(user_id pk → auth.users, name, role)`; `role` ∈ `admin`, `sales` (értékesítő), `inspector` (felmérő). Az első adminokat kézzel vesszük fel.
+
+| Modul | admin | sales | inspector |
+|---|---|---|---|
+| Felmérés, fotók | ír | olvas | ír |
+| Projektek, érdeklődők, ügyfelek | ír | ír | olvas (csak a sajátjai) |
+| Személyes adat (eladó/vevő) | ír | ír | – |
+| Költség, beszerzési ár, árrés | ír | – | – |
+| Szerződések, dokumentumok | ír | ír | – |
+| Riportok | olvas | olvas | – |
+| Felhasználók, beállítások | ír | – | – |
+
+Az árrés/beszerzési ár oszlopszintű védelmét nézetekkel (vagy külön táblával) oldjuk meg, mert az RLS sorszintű.
+
+## Táblák (vázlat)
+
+| Tábla | Fő mezők | Megjegyzés |
+|---|---|---|
+| `vehicles` | `id`, `vin`, `plate`, `make`, `model`, `year`, `fuel`, `kw`, `cc`, `km`, `data jsonb` | a jármű adatlap; a felmérésből is tölthető |
+| `projects` | `id`, `vehicle_id`, `stage` (8 szakasz), `status`, `owner_id`, `due`, `next_step`, `purchase_price`*, `list_price`, `closed_at` | * csak admin; a Projektek/Kanban alapja |
+| `project_events` | `project_id`, `at`, `by`, `type`, `text` | tevékenységnapló / történet |
+| `inspections` | (meglévő) + `project_id` nullable | változatlan szinkron |
+| `contacts` | `id`, `kind` (seller/buyer/lead), `name`, `phone`, `email`, `source`, `status`, `next_step`, `data jsonb` | érdeklődők és ügyfelek; személyes adat |
+| `contact_documents` | `contact_id`, `birth_name`, `mother_name`, `birth_place`, `birth_date`, `id_number`, `address`, `address_card_no` | az okmányokból kiolvasott adat; **szigorú RLS**, hozzáférés-napló |
+| `leads` kapcsolat | `contact_id`, `project_id`, `interest` | az érdeklődő melyik autó iránt érdeklődik |
+| `costs` | `project_id`, `type` (lista + „egyéb”), `amount`, `note`, `invoice_path` nullable | munkalap (q09); csak admin ír/olvas |
+| `contracts` | `project_id`, `template_id`, `seller_id`, `buyer_id`, `fields jsonb`, `pdf_path`, `status`, `signed_at` | szerződéskészítés |
+| `templates` | `kind`, `name`, `body`, `fields` | az A26 jóváhagyott szövegei (q17); adatként |
+| `listings` | `project_id`, `portal`, `text`, `extras jsonb`, `published_at` | hirdetés; a Chrome-bővítmény ebből dolgozik |
+| `invoices` | `project_id`, `provider`, `external_id`, `status`, `amount` | Billingo (q06) |
+| `calendar_events` | `project_id`, `kind`, `at`, `google_event_id` | Naptár-szinkron |
+| `vin_lookups` | `vin`, `at`, `raw jsonb`, `mapped jsonb` | VINdata eredmény gyorsítótára (csak járműadat) |
+| `access_log` | `at`, `user_id`, `table`, `row_id`, `action` | ki nyitott meg okmányt/személyes adatot |
+| `settings` | `key`, `value jsonb` | cég adatai, költségtípusok, hirdetés-panelek, funkciókapcsolók (felhős OCR: **ki**) |
+| `profiles` | lásd fent | szerepkörök |
+
+## Fájlok
+Képek és PDF-ek **Cloudflare R2-ben (EU)**, útvonal: `<project_id>/<típus>/<sha1>.jpg`. A kliens a feltöltés előtt méretez (hosszabb oldal ~2000 px, JPEG ~80%). Feltöltés aláírt URL-lel, amit egy szerveroldali függvény ad ki a szerepkör ellenőrzése után. A pilot `photos` bucketje (Supabase Storage) az átköltöztetésig megmarad; az átköltöztetés külön, visszafordítható migrációs lépés.
+
+## Sérülés-adat (a felmérés JSON-jában, nem tábla)
+`pin.size`: `small` (< 2 cm) | `medium` (2–10 cm) | `large` (> 10 cm), a régi jelöléseknél üres. `pin.sub`: karc, horpadás, festékhiba, rozsda, repedés / törés, egyéb (az „egyéb” megjegyzése kötelező). Átírás: Lepattogzás → festékhiba; Törés / repedés → repedés / törés; Hiányzik → egyéb („Hiányzik” megjegyzéssel). `thick` (µm) változatlan. Ez kliensoldali adatmigráció (a `migratePins` mintájára), séma-változtatás nem kell hozzá.
+
+## Migrációs sorrend (javasolt)
+1. `profiles` + szerepkör-segédfüggvény (`auth_role()`); a meglévő `inspections` szabályok szerepkörösítése, **előtte a pilot felhasználóinak profilt kell adni**, különben kizárjuk őket.
+2. `vehicles`, `projects`, `project_events`, `inspections.project_id`.
+3. `contacts`, `contact_documents`, `access_log`.
+4. `costs`, `contracts`, `templates`, `listings`.
+5. `invoices`, `calendar_events`, `vin_lookups`, `settings`.
+Minden lépés után: szerepkörönkénti jogosultsági teszt, és a pilot-app szinkronjának ellenőrzése.
+
+## Nyitott, a séma végleges alakját érinti
+- **q10** (marad-e a Supabase) – a kód ne kössön Supabase-specifikus megoldáshoz, ahol egyszerűen elkerülhető.
+- **q11** (megőrzési idő) – a törlés/export autó- és ügyfélszintű, konfigurálható.
+- **q27** (adatkezelő/adatfeldolgozó) – a `contact_documents` és az `access_log` ettől függően bővülhet.
+- A meglévő ~80 autó készlet táblázatának oszlopai (adatátvétel) – a `vehicles`/`projects` mezők pontosításához.
