@@ -493,3 +493,4 @@ dialog.ask::backdrop{background:#0a0a4588}
   .pin-panel{background:var(--surface);border:1px solid var(--line);border-radius:var(--r-md);margin-bottom:16px}
   .pin-panel .sheet{padding:14px}
 }
+@media(min-width:1024px){.pin-panel .row-actions{position:sticky;bottom:0;background:var(--surface);padding-top:10px}}
