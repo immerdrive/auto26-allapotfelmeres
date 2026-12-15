@@ -49,6 +49,13 @@ end $$;
 select set_config('request.jwt.claims','{"sub":"00000000-0000-0000-0000-0000000000b3","role":"authenticated"}',true);
 do $$ begin assert (select count(*) from public.contacts) = 0, 'idegen felmérő nem lát ügyfelet'; end $$;
 
+-- névtelen (anon) hívó: nem futtathat semmit
+reset role; set local role anon; select set_config('request.jwt.claims','{"role":"anon"}',true);
+do $$ begin
+  begin perform public.open_contact_documents('c1c1c1c1-0000-0000-0000-000000000001'); assert false, 'anon olvasott okmányadatot'; exception when insufficient_privilege then null; end;
+  begin perform public.save_contact_documents('c1c1c1c1-0000-0000-0000-000000000001', '{"address":"x"}'); assert false, 'anon írt okmányadatot'; exception when insufficient_privilege then null; end;
+end $$;
+
 -- megőrzés (tulajdonosként; a cron is így fut)
 reset role;
 do $$ begin

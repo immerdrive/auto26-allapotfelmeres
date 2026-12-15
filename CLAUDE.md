@@ -105,6 +105,7 @@ Automatikus, 350 ms debounce, IndexedDB-be (`touch()`), utána `Sync.queue()` (2
 - Szinkron (`sync.js`): offline-first; indításkor és listanyitáskor teljes szinkron (függő törlések → távoli lista → letöltés, ha a felhőben újabb → helyi módosítások feltöltése). Ütközésnél a nagyobb `updated` nyer; a szerkesztőben nyitott felmérést nem írja felül. Fotók: feltöltéskor data URL → Storage, a felhős JSON-ban útvonal; letöltéskor vissza data URL-lé.
 - Séma módosítása: új migráció a `supabase/migrations/` alá, majd `supabase db push -p "$SUPABASE_DB_PASSWORD"` (`source .env.local`).
 - **Csapda:** a `config.toml`-ban az `[auth.email] enable_signup` valójában az e-mailes BELÉPÉST kapcsolja; maradjon `true`, a regisztrációt az `[auth] enable_signup = false` tiltja.
+- **Csapda (függvények):** a Supabase alapból az `anon` szerepkörnek is ad futtatási jogot minden új `public` függvényre; a `revoke ... from public` ezt NEM veszi el, `from anon` is kell. A szerepkör-ellenőrzés `coalesce(auth_role(), '') not in (...)` legyen: a névtelennek nincs szerepköre (`null`), és `null not in (...)` nem igaz, így az ellenőrzés átengedné. Új migráció után anon-hívással (`curl .../rest/v1/rpc/<függvény>` a publishable kulccsal) ellenőrizd.
 - **Csapda:** a `supabase config push` a megerősítő kérdésre adott „n” válasz ellenére is élesít. Előtte mindig vesd össze a `config.toml`-t az éles beállításokkal.
 
 ## A sérülés-jelölő (a legérzékenyebb rész)
