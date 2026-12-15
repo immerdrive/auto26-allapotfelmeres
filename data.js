@@ -187,3 +187,22 @@ window.PAGES = [
   { id: 'serules', title: 'Sérülések és rétegvastagság', short: 'Sérülések' },
   { id: 'osszegzes', title: 'Összegzés', short: 'Összegzés' }
 ];
+
+// ---- alvázszám (VIN) ellenőrzése: ISO 3779 ----
+// 17 karakter: nagybetű és szám, de I, O, Q nem lehet. 1–3: gyártó (WMI), 4–9: jármű jellemzői (a 9. az
+// ellenőrzőszám), 10: modellév, 11: gyár, 12–17: sorszám (ISO szerint a 14–17. szám). Az ellenőrzőszám
+// (9. karakter) csak Észak-Amerikában (1–5-tel kezdődő VIN) kötelező; Európában nem, ott csak megerősítés.
+window.vinCheck = v => {
+  v = String(v || '');
+  const r = { len: v.length === 17, chars: /^[A-HJ-NPR-Z0-9]*$/.test(v) };
+  r.valid = r.len && r.chars;
+  if (!r.valid) return r;
+  const T = { A: 1, B: 2, C: 3, D: 4, E: 5, F: 6, G: 7, H: 8, J: 1, K: 2, L: 3, M: 4, N: 5, P: 7, R: 9, S: 2, T: 3, U: 4, V: 5, W: 6, X: 7, Y: 8, Z: 9 };
+  const W = [8, 7, 6, 5, 4, 3, 2, 10, 0, 9, 8, 7, 6, 5, 4, 3, 2];
+  const sum = [...v].reduce((s, c, i) => s + (/\d/.test(c) ? +c : T[c]) * W[i], 0) % 11;
+  r.expected = sum === 10 ? 'X' : String(sum);
+  r.checkOk = v[8] === r.expected;
+  r.checkRequired = /^[1-5]/.test(v);          // Észak-Amerika
+  r.last4Num = /^\d{4}$/.test(v.slice(13));    // ISO 3779: a sorszám utolsó 4 karaktere szám
+  return r;
+};

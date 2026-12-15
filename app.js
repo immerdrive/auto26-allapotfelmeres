@@ -412,7 +412,14 @@ const comboOpts = (d, f) => (typeof d.opts === 'function' ? d.opts(f) : d.opts) 
 function fieldNote(d, f) {
   const v = f[d.k];
   if (d.type === 'plate') return !v ? '' : f.plate_custom ? 'Egyedi / külföldi rendszám – szabad formátum' : PLATE_RE.test(v) ? (v.includes(' ') ? '✓ Új formátum (AA BC-123)' : '✓ Régi formátum (ABC-123)') : '⚠ Hiányos rendszám (ABC-123 vagy AA BC-123)';
-  if (d.type === 'vin') return !v ? '' : v.length === 17 && !/[^A-HJ-NPR-Z0-9]/.test(v) ? '✓ 17 karakter' : `⚠ ${v.length}/17 karakter`;
+  if (d.type === 'vin') {
+    if (!v) return '';
+    const c = vinCheck(v);
+    if (!c.valid) return `⚠ ${v.length}/17 karakter`;
+    // Észak-Amerikában a 9. karakter ellenőrzőszám kötelező: ha nem stimmel, biztosan elírás
+    if (c.checkRequired && !c.checkOk) return `⚠ Az ellenőrzőszám (9. karakter) nem stimmel, a(z) ${c.expected} lenne – ellenőrizd`;
+    return '✓ 17 karakter' + (c.checkOk ? ', az ellenőrzőszám stimmel' : '') + (c.last4Num ? '' : ' · a 14–17. karakter szabvány szerint szám, ellenőrizd');
+  }
   if (d.type === 'tire') return v && !TIRE_RE.test(v) ? '⚠ Hiányos méret (pl. 205/55 R16)' : '';
   if (d.type === 'combo' && d.strict && v) { const o = comboOpts(d, f); if (o.length && !o.includes(v)) return '⚠ Nem listaelem – válassz a listából'; }
   return d.note ? d.note(f) : '';
@@ -1156,6 +1163,9 @@ function ocrReview(res) {
       h('span', { class: 'ocr-v' }, ocrDiff(x)),
       x.r.unsure ? h('small', { class: 'ocr-alt' }, `Bizonytalan olvasat („${x.r.text || ''}”) – csak akkor pipáld be, ha egyezik a forgalmival`) : null,
       /^alvázszámból/.test(x.r.src || '') ? h('small', { class: 'ocr-now' }, 'A felirat nem volt olvasható, az alvázszám gyártókódjából') : null,
+      x.k === 'vin' && typeof x.r.v === 'string' ? (c => !c.valid ? null : c.checkOk ? h('small', { class: 'ocr-now ok' }, 'Az ellenőrzőszám (9. karakter) stimmel – nagy valószínűséggel pontos')
+        : c.checkRequired ? h('small', { class: 'ocr-alt' }, `Az ellenőrzőszám nem stimmel (${c.expected} lenne) – valószínű elolvasási hiba, ellenőrizd karakterenként`)
+        : h('small', { class: 'ocr-now' }, 'Az ellenőrzőszám nem ellenőrizhető Európában (nem kötelező) – vesd össze a forgalmival'))(vinCheck(x.r.v)) : null,
       x.r.alt ? h('small', { class: 'ocr-alt' }, 'Bizonytalan: a kiemelt karaktereket ellenőrizd (másik olvasat: ' + (OCR_SHOW[x.k] || String)(x.r.alt) + ')') : null,
       x.now && !x.same ? h('small', { class: 'ocr-now' }, 'Jelenleg: ' + x.now) : x.same ? h('small', { class: 'ocr-now ok' }, 'Már ez van beírva') : null))),
     h('div', { class: 'row-actions' },

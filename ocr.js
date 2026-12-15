@@ -83,9 +83,10 @@
               for (let k = 0; k < 3; k++) { const c = SWAP[v[k]]; if (c && WMI_MAKE[v.slice(0, k) + c + v.slice(k + 1, 3)]) fix.push(v.slice(0, k) + c + v.slice(k + 1)); }
               if (fix.length === 1) v = fix[0];
             }
-            // a 12–17. karakter (gyártási sorszám) a gyakorlatban szám: ha legfeljebb egy betű van benne, javítjuk
-            const tail = v.slice(11);
-            if ((tail.match(/[A-Z]/g) || []).length === 1) v = v.slice(0, 11) + tail.replace(/[A-Z]/g, c => DIG[c] || c);
+            // ISO 3779: a sorszám utolsó négy karaktere (14–17.) szám; ha egyetlen betű van köztük, OCR-tévesztés (a 12–13. helyen
+            // gyártótól függően betű is lehet, pl. BMW, ezért azt nem javítjuk)
+            const tail = v.slice(13);
+            if ((tail.match(/[A-Z]/g) || []).length === 1) v = v.slice(0, 13) + tail.replace(/[A-Z]/g, c => DIG[c] || c);
             return { v, raw: acc };
           }
         }
