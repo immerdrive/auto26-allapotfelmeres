@@ -78,3 +78,8 @@ Minden lépés után: szerepkörönkénti jogosultsági teszt, és a pilot-app s
 - **q27** (adatkezelő/adatfeldolgozó) – a `contact_documents` és az `access_log` ettől függően bővülhet.
 - **Bizományi részletek (A26-tól):** fix díj vagy százalék; a felkészítés költségét levonják-e a tulajtól; mi történik a 30–60 napos határidő lejártakor (hosszabbítás, árcsökkentés, visszaadás); mi a pontos elszámolási folyamat. Ezek a `project_finance`, `costs`, `contracts` mezőit érintik.
 - A meglévő ~80 autó készlet táblázatának oszlopai (adatátvétel) – a `vehicles`/`projects` mezők pontosításához.
+
+## Személyes adat: döntések (2026-12-15)
+- **Titkosítás:** a `contact_documents` mezői egyszerű szövegként tárolódnak; a védelem a kliensből zárt tábla (RLS, nincs közvetlen jog) és a naplózó `open_contact_documents` / `save_contact_documents` függvények. Oszlopszintű titkosítás csak akkor, ha a q27 jogi egyeztetése kéri (a kulcs az adatbázisban lenne, ezért önmagában keveset ad).
+- **Megőrzés:** a lezárt projekt ügyfelének okmányadata a lezárás (`projects.closed_at`) után 90 nappal automatikusan törlődik (`purge_contact_documents`, naponta pg_cron-nal). Az ügyfél rekord, a napló (`action = 'purge'`) és a szerződés PDF marad. A szerződés PDF számviteli megőrzési ideje a jogi egyeztetés (q11) tárgya. A projekt lezárásakor a `closed_at` kitöltése az alkalmazás dolga.
+- **Dashboard-hozzáférés:** az SQL szerkesztőn át az adatbázis közvetlenül olvasható, ez nem naplózódik. Szervezési védelem: Dashboard-hozzáférése csak két embernek van (fejlesztő, az A26 vezetője), mindkettőnek 2FA; a többi admin csak az appot használja. Ha a jogi egyeztetés szigorúbbat kér: pgaudit bekapcsolható utólag, átépítés nélkül.

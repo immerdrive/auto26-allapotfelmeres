@@ -48,4 +48,17 @@ end $$;
 -- idegen felmérő: semmit nem lát
 select set_config('request.jwt.claims','{"sub":"00000000-0000-0000-0000-0000000000b3","role":"authenticated"}',true);
 do $$ begin assert (select count(*) from public.contacts) = 0, 'idegen felmérő nem lát ügyfelet'; end $$;
+
+-- megőrzés (tulajdonosként; a cron is így fut)
+reset role;
+do $$ begin
+  update public.projects set status = 'closed', closed_at = now() - interval '10 days' where id = 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa';
+  assert public.purge_contact_documents(90) = 0, 'friss lezárás nem törlődik';
+  update public.projects set closed_at = now() - interval '100 days' where id = 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa';
+  assert public.purge_contact_documents(90) = 1, '90 napnál régebbi lezárás törlődik';
+  assert (select count(*) from public.contact_documents) = 0, 'okmányadat törölve';
+  assert (select count(*) from public.contacts where id = 'c1c1c1c1-0000-0000-0000-000000000001') = 1, 'az ügyfél megmarad';
+  assert (select count(*) from public.access_log where action = 'purge') = 1, 'törlés naplózva';
+  begin perform set_config('request.jwt.claims','{"sub":"00000000-0000-0000-0000-0000000000a1","role":"authenticated"}',true); set local role authenticated; perform public.purge_contact_documents(0); assert false, 'kliens hívhatja a törlést'; exception when insufficient_privilege then null; end;
+end $$;
 rollback;

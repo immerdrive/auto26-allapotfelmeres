@@ -2,6 +2,10 @@
 -- Személyes adat: a `contact_documents` táblához SENKINEK nincs közvetlen hozzáférése (sem olvasás, sem írás);
 -- csak a naplózó, security definer függvényeken át érhető el, mert a Postgres a SELECT-et nem tudja triggerrel naplózni.
 -- Az okmánykép NEM tárolódik; itt csak a kiolvasott, ellenőrzött adat van.
+-- Döntések (2026-12-15): (1) az adat egyszerű szövegként tárolódik, a védelem az RLS + a naplózó függvények
+-- (oszlopszintű titkosítás a q27 jogi egyeztetése után, ha kell); (2) a lezárt projekt ügyfelének okmányadata
+-- a lezárás után 90 nappal automatikusan törlődik (purge_contact_documents), a szerződés PDF marad;
+-- (3) a Dashboard közvetlen SQL-hozzáférése nem naplózódik: szervezési védelem (két ember, 2FA), lásd docs/SEMA.md.
 
 -- ---------- contacts: eladók (tulajdonosok), vevők, érdeklődők ----------
 create table public.contacts (
@@ -150,3 +154,37 @@ begin
 end $$;
 revoke all on function public.save_contact_documents(uuid, jsonb) from public;
 grant execute on function public.save_contact_documents(uuid, jsonb) to authenticated;
+
+-- ---------- megőrzés: a lezárt projektek ügyfeleinek okmányadata p_days nap után törlődik ----------
+-- Törlődik, ha az ügyfélnek van projektje, MINDEGYIK le van zárva (closed_at), és a legutóbbi lezárás
+-- p_days napnál régebbi. Az ügyfél és a napló marad (a törlés is naplózódik: action = 'purge').
+-- Ütemezetten fut (pg_cron); kliensből nem hívható.
+create function public.purge_contact_documents(p_days int default 90) returns int
+language plpgsql security definer set search_path = '' as $$
+declare n int;
+begin
+  with due as (
+    select d.contact_id
+    from public.contact_documents d
+    where exists (select 1 from public.projects p where p.seller_id = d.contact_id or p.buyer_id = d.contact_id)
+      and not exists (select 1 from public.projects p
+                      where (p.seller_id = d.contact_id or p.buyer_id = d.contact_id)
+                        and (p.closed_at is null or p.closed_at > now() - make_interval(days => p_days)))
+  ), gone as (
+    delete from public.contact_documents d using due where d.contact_id = due.contact_id returning d.contact_id
+  ), logged as (
+    insert into public.access_log (user_id, table_name, row_id, action)
+    select null, 'contact_documents', contact_id::text, 'purge' from gone returning 1
+  )
+  select count(*) into n from logged;
+  return n;
+end $$;
+revoke all on function public.purge_contact_documents(int) from public, anon, authenticated;
+
+-- naponta 03:15-kor (UTC); ha a pg_cron nem érhető el, a migráció nem bukik el, a törlést kézzel kell ütemezni
+do $$ begin
+  create extension if not exists pg_cron;
+  perform cron.schedule('purge-contact-documents', '15 3 * * *', 'select public.purge_contact_documents(90)');
+exception when others then
+  raise notice 'A pg_cron ütemezés nem sikerült (%): ütemezd kézzel a purge_contact_documents(90) függvényt', sqlerrm;
+end $$;
