@@ -1,4 +1,4 @@
-# VehicleBuddy – architektúra és üzemeltetés (v3.7)
+# VehicleBuddy – architektúra és üzemeltetés (v3.8)
 
 Az élő, kérdésekkel és státuszokkal ellátott terv a "VehicleBuddy projektterv" artifactban van; ha eltér, az az érvényes. Ez a kivonat csak azt rögzíti, ami a fejlesztéshez kell. Árak, díjak és szerződéses feltételek nincsenek benne, szándékosan.
 
@@ -50,6 +50,24 @@ Lead → Bevét → Felmérés → Felkészítés → Hirdetés → Értékesít
 - Munkalap (q09): a költség típusa listából (végén „Egyéb” + megjegyzés), az összeg kötelező, a számla feltöltése opcionális. Az árrés-riport típusonként összegez.
 - VIN: az I, O, Q nem fordulhat elő; a pilot az I-t 1-re, az O-t és a Q-t 0-ra cseréli. Ezt tartsd meg.
 - Minden séma-változtatás migrációban legyen, előre jelezve.
+
+## 8. Automatikus fotókorrekció (`f-auto`, v3.8; a v3.6/v3.7 kiegészítése, ahol eltér, ez az érvényes)
+
+**Hatókör:** a hirdetési és az értékesítési fotók. Az állapotfelmérési (sérülés-dokumentációs) fotókra **nem** fut: ott az eredeti kép számít. Nem cél: háttércsere, háttéreltávolítás, rendszámtakarás, 360° nézet.
+
+1. **Kiegyenesítés:** az irányított kamera a telefon döntési szögét olvassa (gyorsulásmérő, giroszkóp), fotózás közben vízszintező segédvonal látszik; a mentett képet a mért szögre forgatja vissza az app, a szög a képadatok mellett is tárolódik. A maradék kis ferdeséget vonaldetektálás javítja (OpenCV, ±5° korlát, csak magabiztos eredménynél). Tanult kiegyenesítő modell nincs (a szenzor pontosabb; az egyik kész modellhez szabadalom tartozik, a másik kutatási kód).
+2. **Szín és fény:** kevés globális paraméter: fényerő (expozíció), kontraszt, telítettség, fehéregyensúly (hőmérséklet, árnyalat), opcionálisan árnyék és fény. Tanítóadat: az A26 nyers–szerkesztett fotópárjai (minden párra optimalizálással megkeressük a nyersből a szerkesztettet adó paramétereket); egy kis modell (kis CNN 224 px-es képen, vagy hisztogram-jellemzős regresszió) ezeket jósolja a nyers képből. Alkalmazás helyben, GPU-n, felhő nélkül: iOS Core Image (színvezérlés, hőmérséklet/árnyalat, tónusgörbe).
+3. **Nem romboló:** a nyers kép mindig megmarad (R2), mellette az alkalmazott paraméterek. Erősség-csúszka 0–100%, visszaállítás az eredetire. Tükröződő vagy nagyon sötét autónál a modell kevesebbet nyúl a képhez (az erősség csökken); a javítás nem lehet drasztikus.
+4. **Folyamatos tanulás:** ha a munkatárs kézzel módosít, az eredmény új tanítópár (a paraméterek a kép mellett tárolódnak, `correction_source = manual`).
+5. **Tanult modell (3D LUT, opcionális):** csak a licenc és a szabadalmi helyzet ellenőrzése után (Zeng et al., TPAMI 2020; egy fork README-je PCT szabadalmat említ, a licencet nem ellenőriztük). Addig a paraméteres megoldás az alap. Döntés a validációs eredmény alapján.
+6. **Képfeldolgozási szabályok:** feltöltéskor méretezés és tömörítés (hosszabb oldal ~2000 px, JPEG ~80%), **de** az eredeti nyers kép külön R2 útvonalon tárolódik (a korrekció forrása és tanítóadat), és csak a törlési szabályok szerint törlődik (q11). Az EXIF-ből a helyadat törlendő; a szög és a korrekciós paraméterek a rendszerben tárolódnak.
+7. **Tesztelés:** a fotópárok 80%-a tanít, 20%-a validál; mérőszám az átlagos színkülönbség (ΔE) és szemrevételezés vegyes autókon (fehér, fekete, fényes, sötét, borús, napos). **Elfogadás:** a csapat a képek legalább 90%-át változtatás nélkül elfogadja; automatikus futtatás előtt a felmérőkkel és az A26 szerkesztőjével megnézetjük.
+8. **Adatvédelem:** a fotópárok képek, nem okmányok, de rendszámot és néha embert tartalmazhatnak: tárolás **csak EU-s R2-ben**. A tanítás és a modell futtatása helyben / saját környezetben; külső szolgáltatóhoz kép nem megy.
+9. **Új függőségek (indoklással, jóváhagyás kell):** natív mozgásérzékelő (Capacitor motion plugin vagy a meglévő), OpenCV (vonaldetektálás). A Core Image rendszerkomponens.
+
+**Az A26-tól bekérendő:** nyers és szerkesztett fotópárok (kb. 100–200 autó megvan, a pilot alatt +kb. 100); ki szerkeszt, egységes-e a stílus, milyen eszközzel, megvan-e az eredeti tömörítetlen változat; melyik kép melyik autó (VIN vagy rendszám a fájlnévben/mappában). Több szerkesztő eltérő stílusánál a modell az átlagot tanulja meg.
+
+**Kérdések a fejlesztés indításakor:** milyen szögben és hogyan fotóznak most (álló/fekvő, kézben/állványon: ez dönti el a szenzoros kiegyenesítés pontosságát); hány nyers kép tartozik egy autóhoz és mindet szerkesztik-e; elég-e a paraméteres megoldás, vagy kell a 3D LUT (a validációs eredmény dönt).
 
 ## 7. Nyitott, még nem eldöntött (ne építs rá)
 

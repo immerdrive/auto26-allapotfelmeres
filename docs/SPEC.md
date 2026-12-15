@@ -14,6 +14,8 @@ Folyamat, 8 szakasz: Lead, Bevét, Felmérés, Felkészítés, Hirdetés, Érté
 | `b-forg` | Forgalmi beolvasása telefonról | Telefon: Okmány fotózása |
 | `b-ocr` | Okmány-OCR ellenőrzéssel (irodai szkenner is; az MVP-be javasolt, 3–6. hét) | Asztali: Okmány-ellenőrzés |
 | `f-lap` | Munkalap: felkészítés költségei típus és összeg szerint, számla opcionálisan | Asztali: Felkészítés |
+| `f-szerk` | Alap képszerkesztő a hirdetési fotókhoz | iPhone: képszerkesztő |
+| `f-auto` | Automatikus fotókorrekció: kiegyenesítés (szenzor), fény/szín (kis, globális paraméterek); nem romboló, csúszkával állítható | iPhone: irányított fotózás, képszerkesztő (Felkészítés) |
 | `h-hahu` | Használtautó.hu kitöltése Chrome-bővítménnyel (extrák bepipálása) | Chrome-bővítmény |
 | `d-szaml` | Számlakiállítás Billingo API-val a folyamatból | Asztali: Lezárás |
 | `d-drive` | Generált szerződés-PDF egyirányú másolata az autó Drive-mappájába | Háttér |
@@ -22,6 +24,8 @@ Folyamat, 8 szakasz: Lead, Bevét, Felmérés, Felkészítés, Hirdetés, Érté
 | – | Szerződéskészítés élő előnézettel | Asztali: Szerződéskészítés |
 
 Döntve (2026-12-14): az okmányolvasás az MVP része (3–6. hét), készüléken futó OCR-rel; felhős OCR kikapcsolva.
+
+**f-auto (v3.8 kiegészítés):** a fotós nyers képei „kicsit jobban mutassanak”: kiegyenesítés, fényerő, kontraszt, telítettség, fehéregyensúly. **Nem kell:** generatív háttércsere, háttéreltávolítás, rendszámtakarás, 360° nézet. Hely: iOS-app, az `f-szerk` mellett; szakasz: Felkészítés; becsült hely az ütemtervben: 7–10. hét (az 850 órás keretbe belefér). Részletek: `docs/ARCHITEKTURA.md` 8. pont.
 
 Adatvédelem: EU-s tárolás (Supabase Frankfurt, Cloudflare R2 EU). Külső szolgáltatóhoz (pl. MI) csak járműadat mehet, személyes adat nem.
 
