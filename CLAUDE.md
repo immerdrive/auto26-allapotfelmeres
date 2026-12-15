@@ -29,6 +29,15 @@ A pilot az Auto26 teljes ügyviteli rendszerévé (VehicleBuddy) bővül: iOS-ap
 - Nyomtatás/PDF mindig világos: `#printdoc, .pdf-render` külön szkópban felülírja a tokeneket.
 - Az autó-ábra osztályokat kap (`car-body`, `car-glass`, `car-rubber`, `car-line`, `car-guide`, `car-label`), a színek CSS-változók (világos/sötét); a `tools/gen-car.py` ezeket írja ki. A logó sötétben `filter`-rel világosodik.
 
+## Irodai webes felület (F4, `web/`)
+Build nélküli, vanilla JS (q13). Belépési pont: `web/index.html` (a GitHub Pages-en `/web/`), a pilot app (`index.html`) érintetlen. Közös: `docs/design/tokens.css`, `fonts/`, `config.js` (Supabase), `data.js` (`vinCheck`). Külön: `web/web.css` (csak tokenek), `web/web.js` (belépés, keret, Projektek lista + Kanban, új projekt, részletpanel), `web/brand.js` (az A26-specifikus név és logó; a mag csak innen olvassa).
+- Az adatot közvetlenül a Supabase RLS mögül olvassa; a felület csak a szerepkörhöz igazodik (`canWrite()`: admin, sales). A munkamenet a pilot appéval közös (ugyanaz az origin és kulcs).
+- **Állapotváltásnál (`setStage`) a lezárásnál a `closed_at` kitöltése kötelező**: a személyes okmányadat 90 napos törlése (`purge_contact_documents`) ettől számít. Az újranyitás törli.
+- Új projekt (`createProject`): jármű → eladó (contacts) → projekt, hiba esetén a létrejött sorok puha törlése. (Tranzakciós függvény későbbi migrációban.)
+- A Kanban húzással vált szakaszt (csak admin / sales); a változás a `project_events` naplóba kerül.
+- Teszt: a `window.__VB_FAKE` lecseréli a Supabase klienst; headless Chrome + kitalált adat. Éles adatot a tesztbe ne tegyél.
+- Még nincs: Érdeklődők, Készlet, Okmányok, Szerződések, Felkészítés, Riportok, Beállítások (az oldalsávban helyőrző).
+
 ## Cél
 Az Auto26 (auto26.hu, budapesti használtautó-kereskedő) papír alapú „Gépjármű állapotfelmérő lap"-jának mobilra/tabletre optimalizált, többoldalas webapp (PWA) változata. **Pilot / ügyfélbemutató.** Az értékesítésre átvett autókat a felmérők ezen dokumentálják. A felszereltség-mezők a hasznaltauto.hu mezőit tükrözik, hogy át lehessen másolni (API-integráció egyelőre NEM cél).
 
