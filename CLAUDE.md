@@ -36,7 +36,8 @@ Build nélküli, vanilla JS (q13). Belépési pont: `web/index.html` (a GitHub P
 - Új projekt (`createProject`): jármű → eladó (contacts) → projekt, hiba esetén a létrejött sorok puha törlése. (Tranzakciós függvény későbbi migrációban.)
 - A Kanban húzással vált szakaszt (csak admin / sales); a változás a `project_events` naplóba kerül.
 - Teszt: a `window.__VB_FAKE` lecseréli a Supabase klienst; headless Chrome + kitalált adat. Éles adatot a tesztbe ne tegyél.
-- Még nincs: Érdeklődők, Készlet, Okmányok, Szerződések, Felkészítés, Riportok, Beállítások (az oldalsávban helyőrző).
+- **Érdeklődők** (`#/leads`, `web/web.js` „Érdeklődők és ügyféllap”): lista + szűrők (érdeklődő / vevő / eladó) + jobb oldali ügyféllap (mezők szerkesztése, kapcsolt autók a `project_contacts` és a projektek eladó/vevő mezői alapján, előzmények a `contact_events` táblából). Az állapotlista az A26-specifikus `brand.js`-ben (`leadStatuses`). **Okmányadat** csak a „Megnyitás” gombbal, az `open_contact_documents` / `save_contact_documents` függvényeken át (naplózódik); a megnyitott adat másik ügyfélre váltáskor eldobódik. A `contact_events` migráció (`20261216100000`) élesítés előtt jóváhagyást kér.
+- Még nincs: Készlet, Okmányok, Szerződések, Felkészítés, Riportok, Beállítások (az oldalsávban helyőrző).
 
 ## Cél
 Az Auto26 (auto26.hu, budapesti használtautó-kereskedő) papír alapú „Gépjármű állapotfelmérő lap"-jának mobilra/tabletre optimalizált, többoldalas webapp (PWA) változata. **Pilot / ügyfélbemutató.** Az értékesítésre átvett autókat a felmérők ezen dokumentálják. A felszereltség-mezők a hasznaltauto.hu mezőit tükrözik, hogy át lehessen másolni (API-integráció egyelőre NEM cél).
