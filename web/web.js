@@ -52,10 +52,10 @@
   const STAGES = [['lead', 'Lead'], ['intake', 'Bevét'], ['inspection', 'Felmérés'], ['prep', 'Felkészítés'], ['listing', 'Hirdetés'], ['sales', 'Értékesítés'], ['deal', 'Üzletkötés'], ['closed', 'Lezárás']];
   const STAGE_NAME = Object.fromEntries(STAGES);
   const STAGE_PILL = { lead: 'plan', intake: 'plan', inspection: 'prog', prep: 'prog', listing: 'part', sales: 'part', deal: 'ok', closed: 'ok' };
-  const NAV = [['projects', 'Projektek', 'list', true], ['leads', 'Érdeklődők', 'users'], ['stock', 'Készlet', 'car'], ['docs', 'Okmányok', 'scan'], ['contracts', 'Szerződések', 'file'], ['prep', 'Felkészítés', 'wrench'], ['reports', 'Riportok', 'chart']];
+  const NAV = [['projects', 'Projektek', 'list', true], ['leads', 'Érdeklődők', 'users', true], ['stock', 'Készlet', 'car'], ['docs', 'Okmányok', 'scan'], ['contracts', 'Szerződések', 'file'], ['prep', 'Felkészítés', 'wrench'], ['reports', 'Riportok', 'chart']];
 
   // ---------- állapot ----------
-  const S = { user: null, profile: null, profiles: {}, projects: null, error: '', view: localStorage.getItem('vb-view') || 'list', stage: '', q: '', sel: null, events: [] };
+  const S = { user: null, profile: null, profiles: {}, projects: null, contacts: null, csel: null, cfilter: '', cq: '', cevents: [], clinks: [], cdoc: null, error: '', view: localStorage.getItem('vb-view') || 'list', stage: '', q: '', sel: null, events: [] };
   const role = () => S.profile && S.profile.role;
   const canWrite = () => ['admin', 'sales'].includes(role());
 
@@ -68,6 +68,11 @@
       sb.from('profiles').select('user_id,name,role')]);
     if (p.error) { S.error = p.error.message; S.projects = []; } else S.projects = p.data || [];
     S.profiles = Object.fromEntries((pr.data || []).map(x => [x.user_id, x]));
+    if (canWrite()) await loadContacts();
+  }
+  async function loadContacts() {
+    const c = await sb.from('contacts').select('*').eq('deleted', false).order('updated_at', { ascending: false });
+    if (c.error) { S.error = c.error.message; S.contacts = []; } else S.contacts = c.data || [];
   }
   async function loadEvents(id) {
     const r = await sb.from('project_events').select('*').eq('project_id', id).order('at', { ascending: false });
@@ -161,7 +166,7 @@
     if (!S.sel) { $('.drawer') && $('.drawer').remove(); $('.drawer-bg') && $('.drawer-bg').remove(); }
     const nav = h('nav', { class: 'rail', 'aria-label': 'Fő menü' },
       h('div', { class: 'logo-mark' }, 'VB'),
-      NAV.filter(n => role() !== 'inspector' || n[3]).map(([k, label, ic, live]) => h('a', { href: live ? '#/projects' : '#/' + k, 'aria-current': (location.hash.slice(2) || 'projects') === k ? 'page' : null, title: label, 'aria-label': label }, ico(ic))),
+      NAV.filter(n => role() !== 'inspector' || n[3]).map(([k, label, ic, live]) => h('a', { href: '#/' + k, 'aria-current': (location.hash.slice(2) || 'projects') === k ? 'page' : null, title: label, 'aria-label': label }, ico(ic))),
       h('div', { class: 'sp' }),
       h('button', { class: 'rl', title: 'Téma váltása', 'aria-label': 'Téma váltása', onclick: themeNext }, ico('moon')),
       h('button', { class: 'rl', title: 'Kilépés', 'aria-label': 'Kilépés', onclick: signOut }, ico('out')),
@@ -169,19 +174,21 @@
     const route = location.hash.slice(2) || 'projects';
     const live = NAV.find(n => n[0] === route && n[3]);
     const title = (NAV.find(n => n[0] === route) || NAV[0])[1];
-    const body = live || route === 'projects' ? projectsView() : placeholder(title);
-    app.replaceChildren(h('div', { class: 'shell' }, nav, h('div', { class: 'work' },
-      h('header', { class: 'topbar' }, h('h1', {}, title), h('div', { class: 'grow' }),
-        route === 'projects' ? [h('div', { class: 'search' }, ico('search'), h('input', { type: 'search', placeholder: 'Keresés: rendszám, autó, eladó…', 'aria-label': 'Keresés', value: S.q, oninput: e => { S.q = e.target.value; const pos = e.target.selectionStart; renderBody(); const i = $('.search input'); i.focus(); i.setSelectionRange(pos, pos); } })),
+    const body = route === 'leads' ? leadsView() : live || route === 'projects' ? projectsView() : placeholder(title);
+    const searchBox = (get, set, ph) => h('div', { class: 'search' }, ico('search'), h('input', { type: 'search', placeholder: ph, 'aria-label': 'Keresés', value: get(), oninput: e => { set(e.target.value); const pos = e.target.selectionStart; renderBody(); const i = $('.search input'); i.focus(); i.setSelectionRange(pos, pos); } }));
+    const controls = route === 'projects' ? [searchBox(() => S.q, v => { S.q = v; }, 'Keresés: rendszám, autó, eladó…'),
           h('div', { class: 'seg', role: 'group', 'aria-label': 'Nézet' },
             h('button', { 'aria-pressed': S.view === 'list', onclick: () => { S.view = 'list'; localStorage.setItem('vb-view', 'list'); render(); } }, ico('list'), 'Lista'),
             h('button', { 'aria-pressed': S.view === 'kanban', onclick: () => { S.view = 'kanban'; localStorage.setItem('vb-view', 'kanban'); render(); } }, ico('kanban'), 'Kanban')),
-          canWrite() ? h('button', { class: 'btn primary', onclick: newProject }, ico('plus'), 'Új projekt') : null] : null),
+          canWrite() ? h('button', { class: 'btn primary', onclick: newProject }, ico('plus'), 'Új projekt') : null]
+      : route === 'leads' ? [searchBox(() => S.cq, v => { S.cq = v; }, 'Keresés: név, telefon, e-mail…'), canWrite() ? h('button', { class: 'btn primary', onclick: newContact }, ico('plus'), 'Új érdeklődő') : null] : null;
+    app.replaceChildren(h('div', { class: 'shell' }, nav, h('div', { class: 'work' },
+      h('header', { class: 'topbar' }, h('h1', {}, title), h('div', { class: 'grow' }), controls),
       h('main', { id: 'body' }, body))));
     if (S.sel) drawer();
   }
   // csak a tartalmat frissíti (a kereső fókuszban marad)
-  function renderBody() { const m = $('#body'); if (m) m.replaceChildren(projectsView()); }
+  function renderBody() { const m = $('#body'); if (m) m.replaceChildren((location.hash.slice(2) || 'projects') === 'leads' ? leadsView() : projectsView()); }
   const placeholder = t => h('div', { class: 'card empty' }, h('div', { class: 'circle' }, ico('inbox')), h('h3', {}, t), h('p', {}, 'Ez a képernyő a következő fázisban készül.'));
 
   function projectsView() {
@@ -250,6 +257,128 @@
             : h('div', { style: 'color:var(--ink-2)' }, 'Még nincs bejegyzés.'))));
     $('.drawer-bg') && $('.drawer-bg').remove(); $('.drawer') && $('.drawer').remove();
     document.body.append(h('div', { class: 'drawer-bg', onclick: closeDrawer }), el);
+  }
+
+
+  // ---------- Érdeklődők és ügyféllap ----------
+  const KINDS = { lead: 'Érdeklődő', buyer: 'Vevő', seller: 'Eladó' };
+  const KIND_PILL = { lead: 'prog', buyer: 'ok', seller: 'plan' };
+  const EV_TYPES = { inquiry: 'Érdeklődés', call: 'Telefon', visit: 'Megtekintés / próbaút', offer: 'Ajánlat', callback: 'Visszahívás', note: 'Jegyzet', email: 'E-mail' };
+  const STATUSES = brand.leadStatuses || ['Új', 'Felvettük a kapcsolatot', 'Megtekintés', 'Ajánlat', 'Szerződés', 'Elveszett'];
+  const DOC_FIELDS = [['birth_name', 'Születési név'], ['mother_name', 'Anyja neve'], ['birth_place', 'Születési hely'], ['birth_date', 'Születési idő', 'date'], ['id_number', 'Okmányszám'], ['address', 'Lakcím'], ['address_card_no', 'Lakcímkártya száma']];
+  const cName = c => c.name || 'Névtelen';
+  async function openContact(id) {
+    S.csel = id; S.cdoc = null; S.cevents = []; S.clinks = []; renderBody();
+    const [ev, ln] = await Promise.all([
+      sb.from('contact_events').select('*').eq('contact_id', id).order('at', { ascending: false }),
+      sb.from('project_contacts').select('*, project:projects(id,stage,vehicle:vehicles(make,model,plate))').eq('contact_id', id)]);
+    if (S.csel !== id) return;
+    S.cevents = ev.data || []; S.clinks = ln.data || [];
+    renderBody();
+  }
+  async function patchContact(c, patch) {
+    const r = await sb.from('contacts').update(patch).eq('id', c.id);
+    if (r.error) return toast('Nem sikerült: ' + r.error.message);
+    toast('Mentve'); await loadContacts(); renderBody();
+  }
+  async function addContactEvent(id, type, text) {
+    const r = await sb.from('contact_events').insert({ contact_id: id, type, text });
+    if (r.error) { toast('Nem sikerült: ' + r.error.message); return false; }
+    return true;
+  }
+  function leadsView() {
+    if (!canWrite()) return h('div', { class: 'card empty' }, h('h3', {}, 'Nincs jogosultságod'), h('p', {}, 'Az érdeklődők az értékesítők és az adminisztrátorok számára érhetők el.'));
+    if (S.contacts == null) return placeholder('Betöltés…');
+    if (S.error) return h('div', { class: 'card empty' }, h('h3', {}, 'Nem sikerült betölteni'), h('p', {}, 'A hiba: ' + S.error), h('button', { class: 'btn', onclick: () => refresh() }, 'Újra'));
+    const q = S.cq.trim().toLowerCase();
+    const count = k => S.contacts.filter(c => !k || c.kind === k).length;
+    const list = S.contacts.filter(c => (!S.cfilter || c.kind === S.cfilter) && (!q || [c.name, c.phone, c.email].filter(Boolean).join(' ').toLowerCase().includes(q)));
+    const chips = h('div', { class: 'chips' }, h('button', { class: 'chip', 'aria-pressed': !S.cfilter, onclick: () => { S.cfilter = ''; renderBody(); } }, 'Mind ', h('span', { class: 'n' }, count())),
+      Object.entries(KINDS).map(([k, l]) => h('button', { class: 'chip', 'aria-pressed': S.cfilter === k, onclick: () => { S.cfilter = S.cfilter === k ? '' : k; renderBody(); } }, l, ' ', h('span', { class: 'n' }, count(k)))));
+    if (!S.contacts.length) return h('div', { class: 'card empty' }, h('div', { class: 'circle' }, ico('users')), h('h3', {}, 'Még nincs érdeklődő'), h('p', {}, 'Rögzítsd az első érdeklődőt, és kövesd a beszélgetéseket egy helyen.'),
+      h('button', { class: 'btn primary', onclick: newContact }, ico('plus'), 'Új érdeklődő'));
+    const sel = S.contacts.find(c => c.id === S.csel);
+    const listEl = h('div', { class: 'card', style: 'overflow:hidden' }, list.length ? list.map(c => h('div', { class: 'crow', tabindex: 0, 'aria-selected': c.id === S.csel, onclick: () => openContact(c.id), onkeydown: e => { if (e.key === 'Enter') openContact(c.id); } },
+      h('div', { class: 'mono' }, initials(cName(c))), h('div', { style: 'min-width:0;flex:1' }, h('b', {}, cName(c)), h('small', {}, [c.phone, c.email].filter(Boolean).join(' · ') || 'nincs elérhetőség')),
+      h('div', { style: 'display:grid;gap:4px;justify-items:end' }, h('span', { class: 'pill ' + KIND_PILL[c.kind] }, KINDS[c.kind]), c.status ? h('small', { style: 'color:var(--ink-2)' }, c.status) : null)))
+      : h('div', { class: 'empty' }, h('h3', {}, 'Nincs találat'), h('p', {}, 'Módosítsd a keresést vagy a szűrőt.')));
+    return h('div', {}, chips, h('div', { class: 'split' }, listEl, sel ? contactPanel(sel) : h('div', { class: 'card empty', style: 'align-self:start' }, h('p', { style: 'margin:0' }, 'Válassz ki egy ügyfelet a részletekhez.'))));
+  }
+  function contactPanel(c) {
+    const fld = (label, el) => h('div', { class: 'field' }, h('label', {}, label), el);
+    const bind = (key, type = 'text') => h('input', { type, value: c[key] || '', onchange: e => patchContact(c, { [key]: e.target.value.trim() || null }) });
+    const statusSel = h('select', { onchange: e => patchContact(c, { status: e.target.value || null }) }, h('option', { value: '' }, '–'), [...new Set([...STATUSES, c.status].filter(Boolean))].map(x => h('option', { value: x, selected: x === c.status }, x)));
+    const kindSel = h('select', { onchange: e => patchContact(c, { kind: e.target.value }) }, Object.entries(KINDS).map(([k, l]) => h('option', { value: k, selected: k === c.kind }, l)));
+    const evType = h('select', {}, Object.entries(EV_TYPES).map(([k, l]) => h('option', { value: k, selected: k === 'note' }, l)));
+    const evText = h('textarea', { rows: 2, placeholder: 'Mi történt? (pl. visszahívást kért pénteken)' });
+    // az ügyfélhez kötött autók: érdeklődés (project_contacts) és a saját projektjei (eladóként / vevőként)
+    const own = (S.projects || []).filter(p => p.seller_id === c.id || p.buyer_id === c.id).map(p => ({ p, role: p.seller_id === c.id ? 'Eladóként' : 'Vevőként' }));
+    const interested = S.clinks.filter(l => l.project).map(l => ({ p: { id: l.project.id, stage: l.project.stage, vehicle: l.project.vehicle }, role: l.interest ? 'Érdeklődik: ' + l.interest : 'Érdeklődik' }));
+    const cars = [...own, ...interested];
+    const docs = docsCard(c);
+    return h('aside', { class: 'card cpanel', 'aria-label': cName(c) },
+      h('div', { class: 'chead' }, h('div', { class: 'mono big' }, initials(cName(c))), h('div', { style: 'min-width:0;flex:1' }, h('h2', { style: 'font-size:18px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap' }, cName(c)),
+        h('span', { class: 'pill ' + KIND_PILL[c.kind] }, KINDS[c.kind])),
+        c.phone ? h('a', { class: 'btn sm', href: 'tel:' + c.phone.replace(/[^+\d]/g, '') }, 'Hívás') : null, c.email ? h('a', { class: 'btn sm', href: 'mailto:' + c.email }, 'E-mail') : null),
+      h('div', { class: 'cbody' },
+        h('div', { class: 'grid2' }, fld('Név', bind('name')), fld('Típus', kindSel)),
+        h('div', { class: 'grid2' }, fld('Telefon', bind('phone', 'tel')), fld('E-mail', bind('email', 'email'))),
+        h('div', { class: 'grid2' }, fld('Állapot', statusSel), fld('Forrás', bind('source'))),
+        fld('Következő lépés', bind('next_step')),
+        h('div', {}, h('h3', { style: 'font-size:14px;margin-bottom:8px' }, 'Autók'),
+          cars.length ? cars.map(x => h('a', { class: 'carlink', href: '#/projects', onclick: () => { S.sel = x.p.id; } }, h('b', {}, [x.p.vehicle && x.p.vehicle.make, x.p.vehicle && x.p.vehicle.model].filter(Boolean).join(' ') || 'Ismeretlen autó'), h('small', {}, [x.role, x.p.vehicle && x.p.vehicle.plate, STAGE_NAME[x.p.stage]].filter(Boolean).join(' · '))))
+            : h('div', { style: 'color:var(--ink-2)' }, 'Még nincs kapcsolt autó.')),
+        docs,
+        h('div', {}, h('h3', { style: 'font-size:14px;margin-bottom:8px' }, 'Előzmények'),
+          h('div', { class: 'field', style: 'margin-bottom:12px;gap:6px' }, h('div', { class: 'grid2' }, evType, h('span')), evText,
+            h('div', { style: 'display:flex;justify-content:flex-end' }, h('button', { class: 'btn sm', onclick: async () => { const t = evText.value.trim(); if (!t && evType.value === 'note') return; if (await addContactEvent(c.id, evType.value, t || EV_TYPES[evType.value])) openContact(c.id); } }, 'Hozzáadás'))),
+          S.cevents.length ? h('ul', { class: 'timeline' }, S.cevents.map(ev => h('li', {}, h('div', {}, h('b', {}, EV_TYPES[ev.type] || ev.type), ev.text && ev.text !== EV_TYPES[ev.type] ? ' · ' + ev.text : '', h('small', {}, [fmtDT(ev.at), (S.profiles[ev.by] || {}).name].filter(Boolean).join(' · '))))))
+            : h('div', { style: 'color:var(--ink-2)' }, 'Még nincs bejegyzés.'))));
+  }
+  // személyes okmányadat: csak a naplózó függvényeken át (open_/save_contact_documents); alapból zárva
+  function docsCard(c) {
+    const open = async () => {
+      const r = await sb.rpc('open_contact_documents', { p_contact: c.id });
+      if (r.error) return toast('Nincs jogosultság, vagy nem sikerült: ' + r.error.message);
+      S.cdoc = { id: c.id, v: r.data || {} }; renderBody();
+    };
+    if (!S.cdoc || S.cdoc.id !== c.id) return h('div', { class: 'docs' }, h('h3', { style: 'font-size:14px;margin-bottom:6px' }, 'Okmányadatok'),
+      h('p', { style: 'margin:0 0 10px;color:var(--ink-2)' }, 'Személyes adat. A megnyitás naplózódik (ki, mikor).'), h('button', { class: 'btn sm', onclick: open }, 'Megnyitás'));
+    const inputs = {};
+    return h('div', { class: 'docs' }, h('h3', { style: 'font-size:14px;margin-bottom:6px' }, 'Okmányadatok'),
+      h('div', { style: 'display:grid;gap:10px' }, DOC_FIELDS.map(([k, l, t]) => h('div', { class: 'field' }, h('label', {}, l), inputs[k] = h('input', { type: t || 'text', value: S.cdoc.v[k] || '', autocomplete: 'off' })))),
+      h('div', { style: 'display:flex;gap:8px;justify-content:flex-end;margin-top:10px' }, h('button', { class: 'btn sm', onclick: () => { S.cdoc = null; renderBody(); } }, 'Bezárás'),
+        h('button', { class: 'btn sm primary', onclick: async () => {
+          const f = Object.fromEntries(Object.entries(inputs).map(([k, el]) => [k, el.value.trim()]));
+          const r = await sb.rpc('save_contact_documents', { p_contact: c.id, p_fields: f });
+          if (r.error) return toast('Nem sikerült: ' + r.error.message);
+          S.cdoc.v = f; toast('Mentve (naplózva)');
+        } }, 'Mentés')));
+  }
+  function newContact() {
+    const f = { name: h('input', { autocomplete: 'off' }), phone: h('input', { type: 'tel', autocomplete: 'off' }), email: h('input', { type: 'email', autocomplete: 'off' }), source: h('input', { autocomplete: 'off', placeholder: 'pl. hirdetés, ajánlás' }),
+      kind: h('select', {}, h('option', { value: 'lead' }, 'Érdeklődő'), h('option', { value: 'buyer' }, 'Vevő')),
+      car: h('select', {}, h('option', { value: '' }, '–'), (S.projects || []).filter(p => p.status === 'active').map(p => h('option', { value: p.id }, [carName(p), p.vehicle && p.vehicle.plate].filter(Boolean).join(' · ')))) };
+    const err = h('div', { class: 'err', role: 'alert' });
+    const dlg = h('dialog', {}, h('form', { class: 'dlg', method: 'dialog', onsubmit: e => e.preventDefault() }, h('h2', {}, 'Új érdeklődő'),
+      h('div', { style: 'display:grid;gap:12px' },
+        h('div', { class: 'grid2' }, h('div', { class: 'field' }, h('label', {}, 'Név *'), f.name), h('div', { class: 'field' }, h('label', {}, 'Típus'), f.kind)),
+        h('div', { class: 'grid2' }, h('div', { class: 'field' }, h('label', {}, 'Telefon'), f.phone), h('div', { class: 'field' }, h('label', {}, 'E-mail'), f.email)),
+        h('div', { class: 'grid2' }, h('div', { class: 'field' }, h('label', {}, 'Forrás'), f.source), h('div', { class: 'field' }, h('label', {}, 'Érdekelt autó'), f.car))),
+      err, h('div', { class: 'actions' }, h('button', { class: 'btn', type: 'button', onclick: () => dlg.close() }, 'Mégse'),
+        h('button', { class: 'btn primary', type: 'button', onclick: async e => {
+          err.textContent = ''; const name = f.name.value.trim();
+          if (!name) return (err.textContent = 'A név kötelező.');
+          if (!f.phone.value.trim() && !f.email.value.trim()) return (err.textContent = 'Adj meg legalább egy elérhetőséget (telefon vagy e-mail).');
+          e.target.disabled = true;
+          const c = await sb.from('contacts').insert({ kind: f.kind.value, name, phone: f.phone.value.trim() || null, email: f.email.value.trim() || null, source: f.source.value.trim() || null, status: STATUSES[0] }).select('id').single();
+          if (c.error) { err.textContent = 'Nem sikerült: ' + c.error.message; e.target.disabled = false; return; }
+          if (f.car.value) await sb.from('project_contacts').insert({ project_id: f.car.value, contact_id: c.data.id });
+          await addContactEvent(c.data.id, 'inquiry', 'Érdeklődés rögzítve');
+          dlg.close(); toast('Érdeklődő rögzítve'); await loadContacts(); S.csel = c.data.id; await openContact(c.data.id);
+        } }, 'Mentés'))));
+    dlg.addEventListener('close', () => dlg.remove());
+    document.body.append(dlg); dlg.showModal(); f.name.focus();
   }
 
   // ---------- új projekt ----------

@@ -111,3 +111,20 @@ dialog::backdrop{background:rgba(0,0,0,.35)}
 @keyframes vb-shimmer{0%{background-position:200% 0}100%{background-position:-200% 0}}
 @media(prefers-reduced-motion:reduce){.skeleton{animation:none}*{transition:none!important}}
 @media(max-width:900px){.shell{grid-template-columns:56px minmax(0,1fr)}.topbar{padding:0 14px}main{padding:16px 14px 40px}.search{width:100%}.grid2{grid-template-columns:1fr}}
+
+/* Érdeklődők */
+.split{display:grid;grid-template-columns:minmax(0,1fr) 420px;gap:16px;align-items:start}
+.crow{display:flex;align-items:center;gap:12px;padding:10px 14px;border-bottom:1px solid var(--line);cursor:pointer;min-height:56px}
+.crow:last-child{border-bottom:0}.crow:hover{background:var(--surface-2)}.crow[aria-selected=true]{background:var(--tint)}
+.crow small,.carlink small{display:block;color:var(--ink-2);font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.crow b{font-weight:600}
+.mono{width:36px;height:36px;border-radius:50%;background:var(--surface-2);display:grid;place-items:center;font:700 12px var(--font-display);flex:none}
+.mono.big{width:44px;height:44px;font-size:14px;background:var(--tint);color:var(--tint-ink)}
+.cpanel{position:sticky;top:80px;max-height:calc(100vh - 100px);overflow-y:auto}
+.chead{display:flex;align-items:center;gap:12px;padding:16px;border-bottom:1px solid var(--line)}
+.cbody{padding:16px;display:grid;gap:14px}
+.carlink{display:block;padding:8px 12px;border:1px solid var(--line);border-radius:var(--r-sm);margin-bottom:6px;text-decoration:none;color:inherit}
+.carlink:hover{background:var(--surface-2)}
+.docs{border:1px solid var(--line);border-radius:var(--r-sm);padding:12px;background:var(--surface-2)}
+a.btn{text-decoration:none;color:inherit}
+@media(max-width:1100px){.split{grid-template-columns:minmax(0,1fr)}.cpanel{position:static;max-height:none}}
