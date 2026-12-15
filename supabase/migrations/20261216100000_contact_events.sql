@@ -6,7 +6,7 @@ create table public.contact_events (
   id         bigint generated always as identity primary key,
   contact_id uuid not null references public.contacts on delete cascade,
   at         timestamptz not null default now(),
-  by         uuid not null default auth.uid() references auth.users on delete set null,
+  by         uuid default auth.uid() references auth.users on delete set null,
   type       text not null check (type in ('inquiry', 'call', 'visit', 'offer', 'callback', 'note', 'email')),
   text       text not null default ''
 );
