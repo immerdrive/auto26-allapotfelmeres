@@ -12,15 +12,16 @@ update public.profiles set role='sales' where user_id='00000000-0000-0000-0000-0
 set local role authenticated;
 select set_config('request.jwt.claims','{"sub":"00000000-0000-0000-0000-0000000000a1","role":"authenticated"}',true);
 insert into public.vehicles (id, vin, plate, make, model) values
- ('11111111-1111-1111-1111-111111111111','TESTVIN0000000001','TST-001','Teszt','Egy'),
- ('22222222-2222-2222-2222-222222222222','TESTVIN0000000002','TST-002','Teszt','Kettő');
+ ('11111111-1111-1111-1111-111111111111','TESTVAN0000000001','TST-001','Teszt','Egy'),
+ ('22222222-2222-2222-2222-222222222222','TESTVAN0000000002','TST-002','Teszt','Kettő');
 insert into public.projects (id, vehicle_id, owner_id, consignment_start, consignment_until) values
  ('aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa','11111111-1111-1111-1111-111111111111','00000000-0000-0000-0000-0000000000b2','2026-01-01','2026-02-15'),
  ('bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb','22222222-2222-2222-2222-222222222222',null,'2026-01-01','2026-02-01');
 insert into public.project_finance (project_id, expert_price, fee_kind, fee_value) values ('aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', 3000000, 'percent', 8);
 
 do $$ begin
-  begin insert into public.vehicles (vin) values ('TESTVIN0000000001'); assert false, 'duplikált VIN át ment'; exception when unique_violation then null; end;
+  begin insert into public.vehicles (vin) values ('TESTVAN0000000001'); assert false, 'duplikált VIN át ment'; exception when unique_violation then null; end;
+  begin insert into public.vehicles (vin) values ('TESTVAN000000000I'); assert false, 'I betűs VIN át ment'; exception when check_violation then null; end;
   begin insert into public.project_finance (project_id, fee_kind, fee_value) values ('bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb','percent',150); assert false, 'százalék > 100 át ment'; exception when check_violation then null; end;
   begin update public.projects set consignment_until = '2025-01-01' where id = 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa'; assert false, 'lejárat a kezdet előtt át ment'; exception when check_violation then null; end;
 end $$;

@@ -31,7 +31,8 @@ create table public.vehicles (
   updated_at timestamptz not null default now(),
   created_by uuid default auth.uid() references auth.users on delete set null,
   updated_by uuid references auth.users on delete set null,
-  constraint vehicles_vin_len check (vin is null or char_length(vin) = 17)
+  -- ISO 3779: 17 karakter, nagybetű és szám, I / O / Q nélkül
+  constraint vehicles_vin_format check (vin is null or vin ~ '^[A-HJ-NPR-Z0-9]{17}$')
 );
 -- egy alvázszám egy (nem törölt) járművet jelent
 create unique index vehicles_vin_uidx on public.vehicles (vin) where vin is not null and not deleted;
