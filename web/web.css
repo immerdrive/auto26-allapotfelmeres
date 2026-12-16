@@ -170,3 +170,6 @@ a.btn{text-decoration:none;color:inherit}
 .bar b{font-variant-numeric:tabular-nums;font-size:13px;min-width:2ch;text-align:right}
 .chips .grow{flex:1}
 @media(max-width:1100px){.rgrid{grid-template-columns:minmax(0,1fr)}}
+/* Beállítások */
+td select{height:36px;padding:0 10px;border:1px solid var(--line);border-radius:var(--r-sm);background:var(--surface);color:var(--ink);min-width:150px}
+td select:disabled{opacity:.6}

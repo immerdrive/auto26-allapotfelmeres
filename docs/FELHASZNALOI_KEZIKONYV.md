@@ -2,7 +2,7 @@
 
 Az Auto26 ügyviteli rendszerének használati útmutatója. Két részből áll: **az állapotfelmérő alkalmazásból** (a telepen, iPaden vagy telefonon) és **az irodai webes felületből** (számítógépen). Ugyanazokkal az adatokkal dolgoznak, ezért amit az egyikben rögzítesz, a másikban is látszik.
 
-> **Állapot (2026. december):** a leírt funkciók élesben kipróbálhatók. A *Szerződések*, a *Beállítások* képernyő és a telepíthető iOS-alkalmazás még készül; ezeket a „Mi jön még” fejezet sorolja fel.
+> **Állapot (2026. december):** a leírt funkciók élesben kipróbálhatók. A *Szerződések* képernyő és a telepíthető iOS-alkalmazás még készül; ezeket a „Mi jön még” fejezet sorolja fel.
 
 ## Tartalom
 1. [Mire jó a rendszer, és ki mit lát](#1-mire-jó-a-rendszer-és-ki-mit-lát)
@@ -30,6 +30,7 @@ Háromféle szerepkör van. Ki melyiket kapja, azt az adminisztrátor állítja 
 | Projektek, Érdeklődők, Készlet, Okmányok, Riportok | – (csak a saját projektjeit látja) | ✓ | ✓ |
 | Felkészítés: autólista, szakaszváltás | – | ✓ | ✓ |
 | **Felkészítés költségei** | – | – | ✓ |
+| **Beállítások** (szerepkörök, listák, cégadatok) | – | – | ✓ |
 | Okmányadat megnyitása | – | ✓ (naplózva) | ✓ (naplózva) |
 
 ## 2. Belépés és telepítés
@@ -154,6 +155,13 @@ Az eladásra előkészítés követése, a **munkalappal**.
 - **Felkészítési költség típus szerint:** csak az adminisztrátornak.
 - **CSV-export:** a *Projektek exportja (CSV)* gomb táblázatba menti az autók és projektek adatait (Excelben megnyitható). **Személyes adat (név, telefon) nincs benne.**
 
+### 4.7 Beállítások (csak adminisztrátor)
+Az oldalsáv alján, a fogaskerék ikonnal.
+- **Felhasználók és szerepkörök:** a felhasználók listája, a szerepkör (felmérő, értékesítő, adminisztrátor) legördülő listából állítható. **A saját szerepkörödet nem módosíthatod** (hogy ne zárd ki magad). Új felhasználót egyelőre a fejlesztők vesznek fel; az új felhasználó alapból *felmérő*, utána itt adhatsz neki más szerepkört.
+- **Cégadatok:** cégnév, adószám, székhely, telefon, e-mail. A szerződések és számlák fejlécéhez használjuk majd.
+- **Listák:** a *Felkészítés* költségtípusai és az *Érdeklődők* állapotai soronként szerkeszthetők. A már rögzített tételek a lista módosítása után is megmaradnak. A költségtípusok végén az *Egyéb* mindig ott marad.
+- **Funkciókapcsolók:** a felhős okmány-OCR állapotát mutatja (**ki van kapcsolva**). Bekapcsolni adatvédelmi okból csak a jogi egyeztetés után, a fejlesztőkkel lehet.
+
 ## 5. Adatvédelem: amit érdemes tudni
 
 - **Az adatok az Európai Unióban tárolódnak** (Frankfurt).
@@ -186,7 +194,6 @@ Az eladásra előkészítés követése, a **munkalappal**.
 ## 7. Mi jön még
 
 - **Szerződések:** a bizományi és az adásvételi szerződés elkészítése az adatokból, élő előnézettel (a jóváhagyott szövegeket várjuk).
-- **Beállítások:** cégadatok, felhasználók és szerepkörök, listák.
 - **Telepíthető iOS-alkalmazás** (TestFlight), irányított fotózással és automatikus fotókorrekcióval.
 - **Integrációk:** számlázás (Billingo), Naptár és Gmail, VIN alapú gyári felszereltség, a Használtautó.hu kitöltése.
 - **Riportok:** elutasítási okok és árrés, ha az ehhez szükséges adatot is rögzítjük.

@@ -55,7 +55,7 @@
   const NAV = [['projects', 'Projektek', 'list', true], ['leads', 'Érdeklődők', 'users', true], ['stock', 'Készlet', 'car', true], ['docs', 'Okmányok', 'scan', true], ['contracts', 'Szerződések', 'file'], ['prep', 'Felkészítés', 'wrench', true], ['reports', 'Riportok', 'chart', true]];
 
   // ---------- állapot ----------
-  const S = { user: null, profile: null, profiles: {}, projects: null, contacts: null, csel: null, cfilter: '', cq: '', cevents: [], clinks: [], cdoc: null, error: '', view: localStorage.getItem('vb-view') || 'list', stage: '', q: '', kstage: '', kq: '', rperiod: 90, rcosts: null, pstage: 'prep', psel: null, costs: [], costTot: {}, cdel: null, sel: null, events: [] };
+  const S = { user: null, profile: null, profiles: {}, projects: null, contacts: null, csel: null, cfilter: '', cq: '', cevents: [], clinks: [], cdoc: null, error: '', view: localStorage.getItem('vb-view') || 'list', stage: '', q: '', kstage: '', kq: '', rperiod: 90, rcosts: null, pstage: 'prep', psel: null, costs: [], costTot: {}, cdel: null, sel: null, events: [], settings: {} };
   const role = () => S.profile && S.profile.role;
   const isAdmin = () => role() === 'admin';
   const canWrite = () => ['admin', 'sales'].includes(role());
@@ -71,6 +71,7 @@
     S.profiles = Object.fromEntries((pr.data || []).map(x => [x.user_id, x]));
     if (canWrite()) await loadContacts();
     if (isAdmin()) await loadCostTotals();
+    await loadSettings();
   }
   async function loadContacts() {
     const c = await sb.from('contacts').select('*').eq('deleted', false).order('updated_at', { ascending: false });
@@ -170,14 +171,15 @@
       h('div', { class: 'logo-mark' }, 'VB'),
       NAV.filter(n => role() !== 'inspector' || n[3]).map(([k, label, ic, live]) => h('a', { href: '#/' + k, 'aria-current': (location.hash.slice(2) || 'projects') === k ? 'page' : null, title: label, 'aria-label': label }, ico(ic))),
       h('div', { class: 'sp' }),
+      isAdmin() ? h('a', { class: 'rl', href: '#/settings', 'aria-current': (location.hash.slice(2) || 'projects') === 'settings' ? 'page' : null, title: 'Beállítások', 'aria-label': 'Beállítások' }, ico('settings')) : null,
       h('button', { class: 'rl', title: 'Téma váltása', 'aria-label': 'Téma váltása', onclick: themeNext }, ico('moon')),
       h('button', { class: 'rl', title: 'Kilépés', 'aria-label': 'Kilépés', onclick: signOut }, ico('out')),
       h('div', { class: 'avatar', title: S.profile.name || '' }, initials(S.profile.name)));
     const route = location.hash.slice(2) || 'projects';
     if (route !== 'docs' && D.url) docsReset(); // az okmánykép nem marad meg a képernyő elhagyása után
     const live = NAV.find(n => n[0] === route && n[3]);
-    const title = (NAV.find(n => n[0] === route) || NAV[0])[1];
-    const body = route === 'leads' ? leadsView() : route === 'stock' ? stockView() : route === 'docs' ? docsView() : route === 'prep' ? prepView() : route === 'reports' ? reportsView() : live || route === 'projects' ? projectsView() : placeholder(title);
+    const title = route === 'settings' ? 'Beállítások' : (NAV.find(n => n[0] === route) || NAV[0])[1];
+    const body = route === 'leads' ? leadsView() : route === 'stock' ? stockView() : route === 'docs' ? docsView() : route === 'prep' ? prepView() : route === 'reports' ? reportsView() : route === 'settings' ? settingsView() : live || route === 'projects' ? projectsView() : placeholder(title);
     const searchBox = (get, set, ph) => h('div', { class: 'search' }, ico('search'), h('input', { type: 'search', placeholder: ph, 'aria-label': 'Keresés', value: get(), oninput: e => { set(e.target.value); const pos = e.target.selectionStart; renderBody(); const i = $('.search input'); i.focus(); i.setSelectionRange(pos, pos); } }));
     const controls = route === 'projects' ? [searchBox(() => S.q, v => { S.q = v; }, 'Keresés: rendszám, autó, eladó…'),
           h('div', { class: 'seg', role: 'group', 'aria-label': 'Nézet' },
@@ -264,7 +266,7 @@
   }
 
 
-  const bodyView = () => { const r = location.hash.slice(2) || 'projects'; return r === 'leads' ? leadsView() : r === 'stock' ? stockView() : r === 'docs' ? docsView() : r === 'prep' ? prepView() : r === 'reports' ? reportsView() : projectsView(); };
+  const bodyView = () => { const r = location.hash.slice(2) || 'projects'; return r === 'leads' ? leadsView() : r === 'stock' ? stockView() : r === 'docs' ? docsView() : r === 'prep' ? prepView() : r === 'reports' ? reportsView() : r === 'settings' ? settingsView() : projectsView(); };
 
   // ---------- Készlet ----------
   // Készleten az az autó van, amelyik már a felkészítésnél tart, és a projektje aktív (az eladásig, az üzletkötésig).
@@ -311,7 +313,7 @@
   const KINDS = { lead: 'Érdeklődő', buyer: 'Vevő', seller: 'Eladó' };
   const KIND_PILL = { lead: 'prog', buyer: 'ok', seller: 'plan' };
   const EV_TYPES = { inquiry: 'Érdeklődés', call: 'Telefon', visit: 'Megtekintés / próbaút', offer: 'Ajánlat', callback: 'Visszahívás', note: 'Jegyzet', email: 'E-mail' };
-  const STATUSES = brand.leadStatuses || ['Új', 'Felvettük a kapcsolatot', 'Megtekintés', 'Ajánlat', 'Szerződés', 'Elveszett'];
+  let STATUSES = brand.leadStatuses || ['Új', 'Felvettük a kapcsolatot', 'Megtekintés', 'Ajánlat', 'Szerződés', 'Elveszett'];
   const DOC_FIELDS = [['birth_name', 'Születési név'], ['mother_name', 'Anyja neve'], ['birth_place', 'Születési hely'], ['birth_date', 'Születési idő', 'date'], ['id_number', 'Okmányszám'], ['address', 'Lakcím'], ['address_card_no', 'Lakcímkártya száma']];
   const cName = c => c.name || 'Névtelen';
   async function openContact(id) {
@@ -432,7 +434,7 @@
 
   // ---------- Felkészítés: munkalap (f-lap) ----------
   // A költségek csak adminnak láthatók és írhatók (RLS). A típuslista az A26-specifikus brand.js-ben van.
-  const COST_TYPES = brand.costTypes || ['Mosás, takarítás', 'Polírozás, fényezés', 'Karosszéria', 'Szerviz, alkatrész', 'Gumi', 'Diagnosztika', 'Okmány, vizsga', 'Egyéb'];
+  let COST_TYPES = brand.costTypes || ['Mosás, takarítás', 'Polírozás, fényezés', 'Karosszéria', 'Szerviz, alkatrész', 'Gumi', 'Diagnosztika', 'Okmány, vizsga', 'Egyéb'];
   async function loadCostTotals() {
     const r = await sb.from('costs').select('project_id, amount').eq('deleted', false);
     S.costTot = {};
@@ -500,6 +502,62 @@
           f.err, h('div', { style: 'display:flex;justify-content:flex-end' }, h('button', { class: 'btn primary', onclick: () => addCost(p, f) }, 'Rögzítés'))))));
   }
 
+
+
+  // ---------- Beállítások (csak admin) ----------
+  // A `settings` tábla kulcsai: company (cégadatok), list.cost_types, list.lead_statuses. Hiányuknál a brand.js alapértéke él.
+  async function loadSettings() {
+    const r = await sb.from('settings').select('key, value');
+    S.settings = Object.fromEntries((r.data || []).map(x => [x.key, x.value]));
+    const ct = S.settings['list.cost_types'], ls = S.settings['list.lead_statuses'];
+    if (Array.isArray(ct) && ct.length) COST_TYPES = ct;
+    if (Array.isArray(ls) && ls.length) STATUSES = ls;
+  }
+  async function saveSetting(key, value) {
+    const r = await sb.from('settings').upsert({ key, value });
+    if (r.error) { toast('Nem sikerült: ' + r.error.message); return false; }
+    S.settings[key] = value; await loadSettings(); toast('Mentve'); return true;
+  }
+  const lines = t => [...new Set(t.split('\n').map(x => x.trim()).filter(Boolean))];
+  const ROLE_NAME = { admin: 'Adminisztrátor', sales: 'Értékesítő', inspector: 'Felmérő' };
+  async function setRole(u, role) {
+    if (u.user_id === S.user.id) return toast('A saját szerepkörödet nem módosíthatod (nehogy kizárd magad).');
+    const r = await sb.from('profiles').update({ role }).eq('user_id', u.user_id);
+    if (r.error) return toast('Nem sikerült: ' + r.error.message);
+    u.role = role; toast('Szerepkör mentve: ' + (u.name || 'névtelen') + ' → ' + ROLE_NAME[role]); renderBody();
+  }
+  function settingsView() {
+    if (!isAdmin()) return h('div', { class: 'card empty' }, h('h3', {}, 'Nincs jogosultság'), h('p', {}, 'A beállításokat csak az adminisztrátor éri el.'));
+    const card = (title, hint, ...kids) => h('div', { class: 'card', style: 'padding:16px;display:grid;gap:12px;align-content:start' }, h('div', {}, h('h3', { style: 'font-size:14px' }, title), hint ? h('small', { style: 'color:var(--ink-2)' }, hint) : null), ...kids);
+    const fld = (l, el) => h('div', { class: 'field' }, h('label', {}, l), el);
+    // felhasználók
+    const users = Object.values(S.profiles).sort((a, b) => (a.name || '').localeCompare(b.name || '', 'hu'));
+    const usersCard = card('Felhasználók és szerepkörök', 'Új felhasználót a Supabase Dashboardon kell felvenni (Authentication → Users); itt a szerepkörét állítod. Az új felhasználó alapból felmérő.',
+      h('table', {}, h('thead', {}, h('tr', {}, h('th', {}, 'Név'), h('th', {}, 'Szerepkör'))), h('tbody', {}, users.map(u => h('tr', {},
+        h('td', {}, h('b', {}, u.name || 'Névtelen'), u.user_id === S.user.id ? h('small', {}, 'te vagy') : null),
+        h('td', {}, h('select', { 'aria-label': 'Szerepkör: ' + (u.name || 'névtelen'), disabled: u.user_id === S.user.id, onchange: e => { const v = e.target.value; if (v !== u.role) setRole(u, v); } },
+          Object.entries(ROLE_NAME).map(([k, l]) => h('option', { value: k, selected: k === u.role }, l)))))))));
+    // cégadatok
+    const co = S.settings.company || {};
+    const cf = Object.fromEntries([['name', 'Cégnév'], ['address', 'Székhely'], ['tax_no', 'Adószám'], ['phone', 'Telefon'], ['email', 'E-mail']].map(([k, l]) => [k, h('input', { value: co[k] || '', autocomplete: 'off', 'aria-label': l })]));
+    const coCard = card('Cégadatok', 'A szerződések és a számlák fejlécéhez használjuk majd.',
+      h('div', { class: 'grid2' }, fld('Cégnév', cf.name), fld('Adószám', cf.tax_no)), fld('Székhely', cf.address), h('div', { class: 'grid2' }, fld('Telefon', cf.phone), fld('E-mail', cf.email)),
+      h('div', { style: 'display:flex;justify-content:flex-end' }, h('button', { class: 'btn primary', onclick: () => saveSetting('company', Object.fromEntries(Object.entries(cf).map(([k, el]) => [k, el.value.trim()]))) }, 'Mentés')));
+    // listák
+    const ct = h('textarea', { rows: 9, 'aria-label': 'Költségtípusok' }, COST_TYPES.filter(x => x !== 'Egyéb').join('\n'));
+    const ls = h('textarea', { rows: 7, 'aria-label': 'Érdeklődő állapotok' }, STATUSES.join('\n'));
+    const listCard = card('Listák', 'Soronként egy tétel. A már rögzített költségek és állapotok a lista módosítása után is megmaradnak.',
+      fld('Költségtípusok (az „Egyéb” mindig a lista végén marad)', ct),
+      h('div', { style: 'display:flex;justify-content:flex-end' }, h('button', { class: 'btn', onclick: () => { const v = lines(ct.value); if (!v.length) return toast('Legalább egy költségtípus kell.'); saveSetting('list.cost_types', [...v.filter(x => x !== 'Egyéb'), 'Egyéb']); } }, 'Költségtípusok mentése')),
+      fld('Érdeklődők állapotai', ls),
+      h('div', { style: 'display:flex;justify-content:flex-end' }, h('button', { class: 'btn', onclick: () => { const v = lines(ls.value); if (!v.length) return toast('Legalább egy állapot kell.'); saveSetting('list.lead_statuses', v); } }, 'Állapotok mentése')));
+    // funkciókapcsolók
+    const ocrOn = S.settings['feature.cloud_ocr'] === true;
+    const featCard = card('Funkciókapcsolók', 'Adatvédelmi okból ezt nem itt, hanem a jogi egyeztetés után, a fejlesztőkkel kapcsoljuk.',
+      h('div', { style: 'display:flex;align-items:center;gap:12px;justify-content:space-between' }, h('div', {}, h('b', {}, 'Felhős okmány-OCR'), h('small', { style: 'display:block;color:var(--ink-2)' }, 'Személyes adat külső szolgáltatóhoz nem megy, amíg ez ki van kapcsolva.')),
+        h('span', { class: 'pill ' + (ocrOn ? 'ask' : 'ok') }, ocrOn ? 'Be' : 'Ki')));
+    return h('div', { class: 'rgrid' }, usersCard, coCard, listCard, featCard);
+  }
 
   // ---------- Riportok ----------
   // Csak a már meglévő adatból számol (projects, contacts, costs); az elutasítási ok és az árrés riportja a megfelelő adatbevitel után jön.
