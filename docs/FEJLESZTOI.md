@@ -135,6 +135,10 @@ Nincs tesztkeretrendszer; az ellenőrzés headless Chrome-mal megy, **kitalált 
 - A szűrők (`stage`, `kstage`, `cfilter`) a `renderBody()`-ban mentődnek (`vb-filters`), indításkor visszaállnak; a keresőszöveg szándékosan nem. A „Szűrők törlése” (`#clr`) a `filtersOn(route)` alapján jelenik meg.
 - Gyorsbillentyűk: egyetlen `document` `keydown`; nem fut beírás közben (input/textarea/select) és nyitott `dialog` alatt; `g` + betű (1,5 s) navigál (`GO`), `/`, `n` (a topbar első elsődleges gombja), `j`/`k` (a sorok `tabindex`-e), `?` súgó. Új útvonal esetén a `GO` és a súgó listáját is bővítsd.
 
+### Munkamenet (`web/web.js`)
+- `startIdleWatch` (a belépés után indul): az utolsó mozdulat ideje a `localStorage['vb-last-active']`-ben van (több lapnál is közös), `IDLE_MS` = 30 perc (tesztben a `window.__VB_IDLE_MS` felülírja); lejáratkor `signOut(üzenet)`. A `clearSession` minden megnyitott személyes adatot (okmány, előzmények, panel, ablakok) eldob.
+- `signOutEverywhere`: `auth.signOut({ scope: 'global' })`: minden munkamenet frissítő tokenjét érvényteleníti; a már kiadott hozzáférési token legfeljebb a lejáratáig él. A letiltott felhasználóra lásd a `docs/TODO.md`-t.
+
 ### Jelszószabály (jelszó-beállító oldal)
 `web/web.js`: `pwCheck(jelszó, kontextus)` (≥ 12 karakter, kisbetű, nagybetű, szám, speciális karakter; tiltja a gyakori szavakat, sorozatokat, ismétlődő mintát, kevés különböző karaktert, az e-mail nevét) és `pwMeter` (élő checklist + 4 szegmenses sáv, `aria-live`). Az erősség-címke tájékoztató; a küldést a szabályok teljesülése engedi. A kliens megkerülhető, ezért a szerveroldali szabály a `supabase/config.toml`-ban van (`minimum_password_length = 12`, `password_requirements = "lower_upper_letters_digits_symbols"`), amely **csak `config push` után él** (előtte az élő beállításokkal vesd össze).
 

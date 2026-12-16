@@ -13,8 +13,7 @@ Nyitott tételek; amit elvégeztünk, törölni kell innen. A „nyitott dönté
 - [ ] **MFA (TOTP)** legalább az admin szerepkörnek (Supabase Auth MFA, authenticator-app); a Beállításokban kényszeríthető, hogy az admin csak MFA-val léphessen be (`aal2` ellenőrzés a kliensben és az RLS-ben / függvényekben a személyes okmányadatnál).
 - [ ] **Belépési korlátozás:** az Auth rate limit-jeinek (bejelentkezés, e-mail küldés, OTP) ellenőrzése és szigorítása; sikertelen belépések naplózása.
 - [ ] **Szivárgott jelszavak elleni védelem (HIBP)**: Supabase Pro csomagban érhető el; a csomagváltáskor bekapcsolni.
-- [ ] **Munkamenet:** lejárat és inaktivitási kilépés az irodai felületen (különösen az okmányadatot megnyitó admin / sales); kilépés minden eszközről a Beállításokban.
-- [ ] **Letiltott felhasználó** munkamenetének azonnali megszüntetése (a `ban_duration` a meglévő tokent a lejáratáig nem érvényteleníti): `signOut` a függvényben a letiltáskor, vagy rövid JWT-lejárat.
+- [ ] **Letiltott felhasználó** munkamenetének azonnali megszüntetése (a `ban_duration` a meglévő tokent a lejáratáig nem érvényteleníti): `signOut` a függvényben a letiltáskor, vagy rövid JWT-lejárat. Megjegyzés (2026-12-16): a letiltott felhasználó frissítő tokenje nem újítható (a `ban_duration` ezt megakadályozza), a már kiadott hozzáférési token a lejáratáig (jelenleg 1 óra) érvényes; ennek rövidítése `config push`-t igényel (külön jóváhagyás).
 - [ ] **Naplózás:** a felhasználó-kezelő műveletek (meghívás, szerepkörváltás, letiltás) bekerüljenek egy auditnaplóba (ki, mikor, kit); az `access_log` rendszeres átnézése.
 - [ ] **Tartalombiztonsági fejléc (CSP)** és a külső szkriptek (supabase-js, Tesseract) integritás-ellenőrzése (SRI) – Cloudflare Pages-re költözéskor egyszerű.
 - [ ] **Titkok:** a service role kulcs és az `ANTHROPIC_API_KEY` forgatása (rotálása) rendszeresen, és ha valaki kilép a csapatból; a kulcsok sehol ne kerüljenek logba.
