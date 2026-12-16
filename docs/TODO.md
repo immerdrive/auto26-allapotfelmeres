@@ -3,7 +3,7 @@
 Nyitott tételek; amit elvégeztünk, törölni kell innen. A „nyitott döntések” az `ARCHITEKTURA.md` 7. pontjában vannak.
 
 ## Élesítés (a felhasználók meghívásához; mind külön jóváhagyás)
-- [ ] `felhasznalok` Edge Function telepítése: `supabase functions deploy felhasznalok --no-verify-jwt --use-api`.
+- [ ] `felhasznalok` Edge Function telepítése: `supabase functions deploy felhasznalok --no-verify-jwt --use-api`. **Ellenőrizve 2026-12-16: az éles projektben csak a `felszereltseg` fut, a `felhasznalok` 404-et ad; ezért a Beállítások felhasználólistája nem tölt be** (a felület most érthető üzenetet és „Újra” gombot ad).
 - [ ] **Resend SMTP** bekötése (Auth → SMTP). Kell hozzá az Auto26 küldő domainje, SPF/DKIM/DMARC DNS-bejegyzésekkel; a beépített levélküldő csak a csapattagoknak küld.
 - [ ] `config.toml` auth-részének élesítése `config push`-sal: sablonok, `additional_redirect_urls`, jelszószabály (`minimum_password_length = 12`, `lower_upper_letters_digits_symbols`). **Előtte vesd össze az élő beállításokkal** (a `config push` az „n” válasz ellenére is élesít).
 - [ ] `otp_expiry = 3600` (1 óra, döntés: 2026-12-16) élesítése ugyanitt.
