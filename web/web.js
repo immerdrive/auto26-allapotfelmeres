@@ -12,12 +12,12 @@
   const h = (tag, attrs = {}, ...kids) => {
     const e = document.createElement(tag);
     for (const [n, v] of Object.entries(attrs || {})) {
-      if (v == null || v === false) continue;
+      if (v == null || (v === false && !n.startsWith('aria-'))) continue;
       if (n === 'class') e.className = v;
       else if (n === 'html') e.innerHTML = v;
       else if (n === 'value') e.value = v;
       else if (n.startsWith('on')) e.addEventListener(n.slice(2), v);
-      else e.setAttribute(n, v === true ? '' : v);
+      else e.setAttribute(n, v === true && !n.startsWith('aria-') ? '' : String(v));
     }
     for (const c of kids.flat(2)) { if (c == null || c === false) continue; e.append(c.nodeType ? c : document.createTextNode(c)); }
     return e;
@@ -52,7 +52,7 @@
   const STAGES = [['lead', 'Lead'], ['intake', 'Bevét'], ['inspection', 'Felmérés'], ['prep', 'Felkészítés'], ['listing', 'Hirdetés'], ['sales', 'Értékesítés'], ['deal', 'Üzletkötés'], ['closed', 'Lezárás']];
   const STAGE_NAME = Object.fromEntries(STAGES);
   const STAGE_PILL = { lead: 'plan', intake: 'plan', inspection: 'prog', prep: 'prog', listing: 'part', sales: 'part', deal: 'ok', closed: 'ok' };
-  const NAV = [['projects', 'Projektek', 'list', true], ['leads', 'Érdeklődők', 'users', true], ['stock', 'Készlet', 'car', true], ['docs', 'Okmányok', 'scan'], ['contracts', 'Szerződések', 'file'], ['prep', 'Felkészítés', 'wrench'], ['reports', 'Riportok', 'chart']];
+  const NAV = [['projects', 'Projektek', 'list', true], ['leads', 'Érdeklődők', 'users', true], ['stock', 'Készlet', 'car', true], ['docs', 'Okmányok', 'scan', true], ['contracts', 'Szerződések', 'file'], ['prep', 'Felkészítés', 'wrench'], ['reports', 'Riportok', 'chart']];
 
   // ---------- állapot ----------
   const S = { user: null, profile: null, profiles: {}, projects: null, contacts: null, csel: null, cfilter: '', cq: '', cevents: [], clinks: [], cdoc: null, error: '', view: localStorage.getItem('vb-view') || 'list', stage: '', q: '', kstage: '', kq: '', sel: null, events: [] };
@@ -172,9 +172,10 @@
       h('button', { class: 'rl', title: 'Kilépés', 'aria-label': 'Kilépés', onclick: signOut }, ico('out')),
       h('div', { class: 'avatar', title: S.profile.name || '' }, initials(S.profile.name)));
     const route = location.hash.slice(2) || 'projects';
+    if (route !== 'docs' && D.url) docsReset(); // az okmánykép nem marad meg a képernyő elhagyása után
     const live = NAV.find(n => n[0] === route && n[3]);
     const title = (NAV.find(n => n[0] === route) || NAV[0])[1];
-    const body = route === 'leads' ? leadsView() : route === 'stock' ? stockView() : live || route === 'projects' ? projectsView() : placeholder(title);
+    const body = route === 'leads' ? leadsView() : route === 'stock' ? stockView() : route === 'docs' ? docsView() : live || route === 'projects' ? projectsView() : placeholder(title);
     const searchBox = (get, set, ph) => h('div', { class: 'search' }, ico('search'), h('input', { type: 'search', placeholder: ph, 'aria-label': 'Keresés', value: get(), oninput: e => { set(e.target.value); const pos = e.target.selectionStart; renderBody(); const i = $('.search input'); i.focus(); i.setSelectionRange(pos, pos); } }));
     const controls = route === 'projects' ? [searchBox(() => S.q, v => { S.q = v; }, 'Keresés: rendszám, autó, eladó…'),
           h('div', { class: 'seg', role: 'group', 'aria-label': 'Nézet' },
@@ -261,7 +262,7 @@
   }
 
 
-  const bodyView = () => { const r = location.hash.slice(2) || 'projects'; return r === 'leads' ? leadsView() : r === 'stock' ? stockView() : projectsView(); };
+  const bodyView = () => { const r = location.hash.slice(2) || 'projects'; return r === 'leads' ? leadsView() : r === 'stock' ? stockView() : r === 'docs' ? docsView() : projectsView(); };
 
   // ---------- Készlet ----------
   // Készleten az az autó van, amelyik már a felkészítésnél tart, és a projektje aktív (az eladásig, az üzletkötésig).
@@ -423,6 +424,121 @@
         } }, 'Mentés'))));
     dlg.addEventListener('close', () => dlg.remove());
     document.body.append(dlg); dlg.showModal(); f.name.focus();
+  }
+
+
+  // ---------- Okmányok (b-ocr): kép → kiolvasás a készüléken → ellenőrzés → mentés → a kép törlődik ----------
+  // A kép csak a böngésző memóriájában él (objectURL), sehová nem töltődik fel; mentés, mégse vagy váltás után eldobódik.
+  const D = { mode: 'car', file: null, url: '', project: '', contact: '', busy: '', msg: '', rows: null, fields: {}, scale: 1 };
+  const loadScript = src => new Promise((ok, no) => { const el = document.createElement('script'); el.src = src; el.onload = ok; el.onerror = () => no(new Error('Nem sikerült betölteni: ' + src)); document.head.append(el); });
+  async function ensureOcr() {
+    if (!window.MAKES) await loadScript('../makes.js');
+    if (!window.Forgalmi) await loadScript('../ocr.js');
+  }
+  function docsReset(keepMode) {
+    if (D.url) URL.revokeObjectURL(D.url);
+    Object.assign(D, { file: null, url: '', busy: '', msg: '', rows: null, fields: {}, scale: 1, project: keepMode ? D.project : '', contact: keepMode ? D.contact : '' });
+  }
+  function docsPick(file) {
+    if (!file) return;
+    if (!/^image\//.test(file.type)) return toast('Csak képfájl (JPG, PNG) tölthető be.');
+    if (D.url) URL.revokeObjectURL(D.url);
+    Object.assign(D, { file, url: URL.createObjectURL(file), rows: null, msg: '', scale: 1 });
+    renderBody();
+  }
+  const CAR_ROWS = [['vin', 'Alvázszám', 'vin'], ['plate', 'Rendszám', 'plate'], ['year', 'Évjárat (B mező)', 'year'], ['make', 'Gyártmány', 'make'], ['model', 'Típus', 'model'], ['ccm', 'Hengerűrtartalom', 'cc'], ['kw', 'Teljesítmény', 'kw'], ['fuel', 'Üzemanyag', 'fuel']];
+  const carShow = (k, v) => k === 'year' ? String(v.y) : k === 'kw' ? v + ' kW' : k === 'ccm' ? v + ' cm³' : String(v);
+  const carNow = (k, veh) => { const v = veh && veh[k === 'ccm' ? 'cc' : k]; return v == null || v === '' ? '' : k === 'kw' ? v + ' kW' : k === 'ccm' ? v + ' cm³' : String(v); };
+  async function docsRead() {
+    const p = S.projects.find(x => x.id === D.project);
+    if (!p) return toast('Előbb válaszd ki az autót.');
+    D.busy = 'Olvasóprogram betöltése…'; renderBody();
+    try {
+      await ensureOcr();
+      const res = await Forgalmi.read(D.file, { onProgress: (m, f) => { D.busy = m + (f ? ` (${Math.round(f * 100)}%)` : '') + '…'; const el = $('.docs-busy'); if (el) el.textContent = D.busy; } });
+      D.rows = CAR_ROWS.filter(([k]) => res.fields[k]).map(([k, label, col]) => {
+        const r = res.fields[k], val = carShow(k, r.v), now = carNow(k, p.vehicle);
+        return { k, label, col, r, val, now, same: now === val, on: (!now || now === val) && !r.unsure };
+      });
+      D.msg = D.rows.length ? '' : 'A képen nem sikerült felismerni a forgalmi mezőit. Próbálj élesebb, egyenesen fotózott képet vagy fénymásolatot.';
+    } catch (e) { D.msg = 'Hiba az olvasáskor: ' + e.message; D.rows = null; }
+    D.busy = ''; renderBody();
+  }
+  async function docsApplyCar() {
+    const p = S.projects.find(x => x.id === D.project); if (!p || !p.vehicle) return;
+    const patch = {};
+    D.rows.filter(x => x.on && !x.same).forEach(x => { patch[x.col] = x.k === 'year' ? x.r.v.y : x.k === 'ccm' || x.k === 'kw' ? +x.r.v : x.r.v; });
+    if (!Object.keys(patch).length) { toast('Nem változott semmi'); return docsReset(); }
+    const r = await sb.from('vehicles').update(patch).eq('id', p.vehicle.id);
+    if (r.error) return toast(/vehicles_vin|unique|duplicate/i.test(r.error.message) ? 'Ez az alvázszám már másik járműnél szerepel.' : 'Nem sikerült: ' + r.error.message);
+    await logEvent(p.id, 'note', 'Forgalmiból frissítve: ' + Object.keys(patch).join(', '));
+    toast(`${Object.keys(patch).length} mező mentve; a kép törölve`);
+    docsReset(); await refresh(); 
+  }
+  async function docsSavePerson() {
+    const c = (S.contacts || []).find(x => x.id === D.contact);
+    if (!c) return toast('Előbb válaszd ki az ügyfelet.');
+    const f = Object.fromEntries(DOC_FIELDS.map(([k]) => [k, (D.fields[k] || '').trim()]).filter(([, v]) => v));
+    if (!Object.keys(f).length) return toast('Nincs kitöltött mező.');
+    const r = await sb.rpc('save_contact_documents', { p_contact: c.id, p_fields: f });
+    if (r.error) return toast('Nem sikerült: ' + r.error.message);
+    toast('Okmányadat mentve (naplózva); a kép törölve');
+    docsReset(); renderBody();
+  }
+  function docsView() {
+    if (!canWrite()) return h('div', { class: 'card empty' }, h('h3', {}, 'Nincs jogosultság'), h('p', {}, 'Az okmányok az értékesítők és az adminisztrátorok számára érhetők el.'));
+    if (S.projects == null) return placeholder('Betöltés…');
+    const seg = h('div', { class: 'seg', role: 'group', 'aria-label': 'Okmány típusa', style: 'margin-bottom:16px;display:inline-flex' },
+      h('button', { 'aria-pressed': D.mode === 'car', onclick: () => { if (D.mode !== 'car') { docsReset(); D.mode = 'car'; renderBody(); } } }, 'Forgalmi (autó)'),
+      h('button', { 'aria-pressed': D.mode === 'person', onclick: () => { if (D.mode !== 'person') { docsReset(); D.mode = 'person'; renderBody(); } } }, 'Személyi / lakcímkártya (ügyfél)'));
+    const fileIn = h('input', { type: 'file', accept: 'image/*', hidden: true, onchange: e => docsPick(e.target.files[0]) });
+    const zone = D.url
+      ? h('div', { class: 'docimg' }, h('div', { class: 'docimg-bar' }, h('button', { class: 'btn sm', onclick: () => { D.scale = Math.max(.5, D.scale - .25); renderBody(); } }, '−'), h('span', {}, Math.round(D.scale * 100) + '%'), h('button', { class: 'btn sm', onclick: () => { D.scale = Math.min(3, D.scale + .25); renderBody(); } }, '+'),
+          h('div', { class: 'grow' }), h('button', { class: 'btn sm', onclick: () => { docsReset(true); renderBody(); } }, 'Kép eldobása')),
+        h('div', { class: 'docimg-view' }, h('img', { src: D.url, alt: 'Az okmány képe', style: `width:${D.scale * 100}%` })))
+      : h('div', { class: 'dropzone', tabindex: 0, role: 'button', 'aria-label': 'Kép kiválasztása',
+          onclick: () => fileIn.click(), onkeydown: e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); fileIn.click(); } },
+          ondragover: e => { e.preventDefault(); e.currentTarget.classList.add('over'); }, ondragleave: e => e.currentTarget.classList.remove('over'),
+          ondrop: e => { e.preventDefault(); docsPick(e.dataTransfer.files[0]); } },
+        ico('scan'), h('b', {}, 'Húzd ide az okmány képét, vagy kattints'), h('small', {}, 'JPG vagy PNG, szkennelve vagy fotózva. A kép nem töltődik fel sehová.'));
+    const left = h('div', { class: 'card', style: 'padding:16px;display:grid;gap:12px;align-content:start' }, h('h3', { style: 'font-size:14px' }, '1. Kép'), fileIn, zone);
+    return h('div', {}, seg, h('div', { class: 'split2' }, left, D.mode === 'car' ? docsCar() : docsPerson()));
+  }
+  function docsCar() {
+    const act = (S.projects || []).filter(p => p.status === 'active' && p.vehicle);
+    const sel = h('select', { onchange: e => { D.project = e.target.value; D.rows = null; D.msg = ''; renderBody(); } }, h('option', { value: '' }, 'Válassz autót…'),
+      act.map(p => h('option', { value: p.id, selected: p.id === D.project }, [carName(p), p.vehicle.plate].filter(Boolean).join(' · '))));
+    const body = [h('div', { class: 'field' }, h('label', {}, 'Melyik autóhoz tartozik?'), sel)];
+    if (D.busy) body.push(h('div', { class: 'docs-busy', role: 'status' }, D.busy), h('small', { style: 'color:var(--ink-2)' }, 'Első alkalommal letölti az olvasóprogramot (kb. 10 MB). A kép a gépedről nem megy ki.'));
+    else if (D.rows) {
+      body.push(h('p', { style: 'margin:0;color:var(--ink-2)' }, 'Vesd össze a forgalmival, főleg az alvázszámot karakterenként. Csak a bepipált mezők kerülnek az autóhoz.'));
+      body.push(h('div', { class: 'ocr-rows2' }, D.rows.map(x => {
+        const vc = x.k === 'vin' && typeof x.r.v === 'string' ? vinCheck(x.r.v) : null;
+        const note = x.r.unsure ? ['ask', `Bizonytalan olvasat („${x.r.text || ''}”): csak akkor pipáld be, ha egyezik.`]
+          : x.r.alt && x.r.alt !== x.r.v ? ['ask', 'Bizonytalan, másik olvasat: ' + carShow(x.k, x.r.alt)]
+          : vc && vc.valid ? (vc.checkOk ? ['ok', 'Az ellenőrzőszám (9. karakter) stimmel.'] : vc.checkRequired ? ['ask', `Az ellenőrzőszám nem stimmel (${vc.expected} lenne): valószínű elolvasási hiba.`] : ['', 'Az ellenőrzőszám Európában nem kötelező: vesd össze a forgalmival.'])
+          : vc && !vc.valid ? ['ask', 'Az alvázszám formátuma hibás.'] : null;
+        return h('label', { class: 'ocrrow' }, h('input', { type: 'checkbox', checked: x.on, onchange: e => { x.on = e.target.checked; } }),
+          h('span', { class: 'l' }, x.label), h('span', { class: 'v' }, x.val),
+          x.same ? h('small', { class: 'ok' }, 'Már ez van beírva') : x.now ? h('small', {}, 'Jelenleg: ' + x.now) : null,
+          note ? h('small', { class: note[0] }, note[1]) : null);
+      })));
+      body.push(h('div', { class: 'actions' }, h('button', { class: 'btn', onclick: () => { docsReset(); renderBody(); } }, 'Mégse'), h('button', { class: 'btn primary', onclick: docsApplyCar }, 'Mentés az autóhoz')));
+    } else {
+      if (D.msg) body.push(h('div', { class: 'err', role: 'alert' }, D.msg));
+      body.push(h('div', { class: 'actions' }, h('button', { class: 'btn primary', disabled: !D.url || !D.project, onclick: docsRead }, 'Kiolvasás')));
+    }
+    return h('div', { class: 'card', style: 'padding:16px;display:grid;gap:12px;align-content:start' }, h('h3', { style: 'font-size:14px' }, '2. Kiolvasás és ellenőrzés'), body);
+  }
+  function docsPerson() {
+    if (S.contacts == null) return h('div', { class: 'card', style: 'padding:16px' }, 'Betöltés…');
+    const sel = h('select', { onchange: e => { D.contact = e.target.value; D.fields = {}; renderBody(); } }, h('option', { value: '' }, 'Válassz ügyfelet…'),
+      S.contacts.map(c => h('option', { value: c.id, selected: c.id === D.contact }, cName(c) + ' (' + KINDS[c.kind] + ')')));
+    const inputs = DOC_FIELDS.map(([k, l, t]) => h('div', { class: 'field' }, h('label', {}, l), h('input', { type: t || 'text', value: D.fields[k] || '', autocomplete: 'off', oninput: e => { D.fields[k] = e.target.value; } })));
+    return h('div', { class: 'card', style: 'padding:16px;display:grid;gap:12px;align-content:start' }, h('h3', { style: 'font-size:14px' }, '2. Adatok beírása a képről'),
+      h('p', { style: 'margin:0;color:var(--ink-2)' }, 'A személyes okmányadat kiolvasása egyelőre kézzel történik: a kép mellett írd be az adatokat. A mentés naplózódik, a kép mentés után törlődik. Csak a kitöltött mezők íródnak; a meglévő adat nem nyílik meg.'),
+      h('div', { class: 'field' }, h('label', {}, 'Melyik ügyfélhez tartozik?'), sel), D.contact ? [h('div', { class: 'grid2' }, inputs.slice(0, 2)), h('div', { class: 'grid2' }, inputs.slice(2, 4)), h('div', { class: 'grid2' }, inputs.slice(4, 6)), inputs[6]] : null,
+      h('div', { class: 'actions' }, h('button', { class: 'btn', onclick: () => { docsReset(); renderBody(); } }, 'Mégse'), h('button', { class: 'btn primary', disabled: !D.contact, onclick: docsSavePerson }, 'Mentés')));
   }
 
   // ---------- új projekt ----------
