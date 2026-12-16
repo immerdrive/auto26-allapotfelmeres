@@ -1,4 +1,4 @@
-const C = 'auto26-v33';
+const C = 'auto26-v34';
 const LIB = 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.min.js';
 // a PDF-készítő könyvtárak (app.js: PDF_LIBS) – csak az első PDF-nél töltődnek le, onnantól offline is megvannak
 const PDF_LIBS = ['https://cdn.jsdelivr.net/npm/html2canvas-pro@2.6.6/dist/html2canvas-pro.min.js', 'https://cdn.jsdelivr.net/npm/jspdf@4.2.1/dist/jspdf.umd.min.js'];
@@ -13,5 +13,5 @@ self.addEventListener('fetch', e => {
   // a forgalmi-olvasó (Tesseract.js, rögzített verzió) első használatkor töltődik le, utána innen is megvan
   const ocr = /^https:\/\/cdn\.jsdelivr\.net\/npm\/(tesseract\.js(-core)?@|@tesseract\.js-data\/)/.test(e.request.url);
   if (u.origin !== location.origin && e.request.url !== LIB && !PDF_LIBS.includes(e.request.url) && !ocr) return;
-  e.respondWith(fetch(e.request).then(r => { if (r.ok) { const cp = r.clone(); caches.open(C).then(c => c.put(e.request, cp)); } return r; }).catch(() => caches.match(e.request)));
+  e.respondWith(fetch(e.request, { cache: 'no-cache' }).then(r => { if (r.ok) { const cp = r.clone(); caches.open(C).then(c => c.put(e.request, cp)); } return r; }).catch(() => caches.match(e.request)));
 });
