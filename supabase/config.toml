@@ -160,7 +160,7 @@ site_url = "https://immerdrive.github.io/auto26-allapotfelmeres/"
 # The public URL that Auth serves on. Defaults to the API external URL with `/auth/v1` appended.
 # external_url = ""
 # A list of *exact* URLs that auth providers are permitted to redirect to post authentication.
-additional_redirect_urls = ["http://localhost:8000"]
+additional_redirect_urls = ["http://localhost:8000", "https://immerdrive.github.io/auto26-allapotfelmeres/web/"]
 # How long tokens are valid for, in seconds. Defaults to 3600 (1 hour), maximum 604,800 (1 week).
 jwt_expiry = 3600
 # JWT issuer URL. If not set, defaults to auth.external_url.
@@ -180,10 +180,10 @@ enable_anonymous_sign_ins = false
 # Allow/disallow testing manual linking of accounts
 enable_manual_linking = false
 # Passwords shorter than this value will be rejected as weak. Minimum 6, recommended 8 or more.
-minimum_password_length = 6
+minimum_password_length = 12
 # Passwords that do not meet the following requirements will be rejected as weak. Supported values
 # are: `letters_digits`, `lower_upper_letters_digits`, `lower_upper_letters_digits_symbols`
-password_requirements = ""
+password_requirements = "lower_upper_letters_digits_symbols"
 
 # Configure passkey sign-ins.
 # [auth.passkey]
@@ -246,10 +246,15 @@ otp_expiry = 3600
 # admin_email = "admin@email.com"
 # sender_name = "Admin"
 
-# Uncomment to customize email template
-# [auth.email.template.invite]
-# subject = "You have been invited"
-# content_path = "./supabase/templates/invite.html"
+# Meghívó és jelszó-visszaállítás: a link a mi oldalunkra mutat (token_hash + verifyOtp), így a levelezők
+# előnézet-robotja nem használja el az egyszer használatos tokent. NE élesítsd `config push`-sal ellenőrzés nélkül.
+[auth.email.template.invite]
+subject = "Meghívó a VehicleBuddy rendszerbe"
+content_path = "./supabase/templates/invite.html"
+
+[auth.email.template.recovery]
+subject = "Jelszó beállítása – VehicleBuddy"
+content_path = "./supabase/templates/recovery.html"
 
 # Uncomment to customize notification email template
 # [auth.email.notification.password_changed]
@@ -419,4 +424,8 @@ enabled = true
 # Felszereltségi szint javaslat (MI). A JWT-t maga a függvény ellenőrzi (az Auth szervernél),
 # mert az új (publishable) kulcsokkal az átjáró-oldali ellenőrzés nem megbízható.
 [functions.felszereltseg]
+verify_jwt = false
+
+# Felhasználókezelés (csak admin). A JWT-t és a szerepkört maga a függvény ellenőrzi.
+[functions.felhasznalok]
 verify_jwt = false

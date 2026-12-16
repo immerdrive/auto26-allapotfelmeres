@@ -55,7 +55,7 @@
   const NAV = [['projects', 'Projektek', 'list', true], ['leads', 'Érdeklődők', 'users', true], ['stock', 'Készlet', 'car', true], ['docs', 'Okmányok', 'scan', true], ['contracts', 'Szerződések', 'file'], ['prep', 'Felkészítés', 'wrench', true], ['reports', 'Riportok', 'chart', true]];
 
   // ---------- állapot ----------
-  const S = { user: null, profile: null, profiles: {}, projects: null, contacts: null, csel: null, cfilter: '', cq: '', cevents: [], clinks: [], cdoc: null, error: '', view: localStorage.getItem('vb-view') || 'list', stage: '', q: '', kstage: '', kq: '', rperiod: 90, rcosts: null, pstage: 'prep', psel: null, costs: [], costTot: {}, cdel: null, sel: null, events: [], settings: {} };
+  const S = { user: null, profile: null, profiles: {}, projects: null, contacts: null, csel: null, cfilter: '', cq: '', cevents: [], clinks: [], cdoc: null, error: '', view: localStorage.getItem('vb-view') || 'list', stage: '', q: '', kstage: '', kq: '', rperiod: 90, rcosts: null, pstage: 'prep', psel: null, costs: [], costTot: {}, cdel: null, sel: null, events: [], settings: {}, users: null, usersErr: '' };
   const role = () => S.profile && S.profile.role;
   const isAdmin = () => role() === 'admin';
   const canWrite = () => ['admin', 'sales'].includes(role());
@@ -111,6 +111,8 @@
 
   // ---------- bejelentkezés ----------
   async function boot() {
+    const q = new URLSearchParams(location.search);
+    if (q.get('token_hash') && ['invite', 'recovery'].includes(q.get('type'))) return renderSetPassword(q.get('token_hash'), q.get('type'));
     const { data } = await sb.auth.getSession();
     S.user = data && data.session ? data.session.user : null;
     if (!S.user) return renderLogin();
@@ -136,8 +138,65 @@
     $('#app').replaceChildren(h('div', { class: 'login' }, h('form', { class: 'card', onsubmit: go },
       brand.logo ? h('img', { src: brand.logo, alt: brand.name }) : null, h('h1', { style: 'font-size:20px' }, 'Bejelentkezés'),
       h('div', { class: 'field' }, h('label', {}, 'E-mail'), em), h('div', { class: 'field' }, h('label', {}, 'Jelszó'), pw), msg,
-      h('button', { class: 'btn primary', style: 'justify-content:center' }, 'Belépés'))));
+      h('button', { class: 'btn primary', style: 'justify-content:center' }, 'Belépés'),
+      h('button', { class: 'btn', type: 'button', style: 'justify-content:center', onclick: async () => {
+        msg.textContent = ''; if (!em.value.trim()) return (msg.textContent = 'Írd be az e-mail-címedet, majd kattints újra.');
+        await sb.auth.resetPasswordForEmail(em.value.trim(), { redirectTo: location.origin + location.pathname.replace(/index\.html$/, '') });
+        msg.textContent = 'Ha ez az e-mail-cím szerepel a rendszerben, elküldtük a jelszó-beállító linket.'; } }, 'Elfelejtettem a jelszavam'))));
     em.focus();
+  }
+  // Meghívó / jelszó-emlékeztető link: a token csak a gomb megnyomásakor használódik el (a levelezők előnézet-robotja nem tudja elhasználni).
+  const PW_MIN = 12, PW_COMMON = ['password', 'jelszo', 'qwerty', 'asdfgh', 'abc123', '123456', '111111', 'letmein', 'welcome', 'admin', 'auto26', 'vehiclebuddy', 'budapest', 'magyar'];
+  const PW_RULES = [['len', PW_MIN + ' karakter vagy hosszabb', p => p.length >= PW_MIN], ['low', 'kisbetű', p => /\p{Ll}/u.test(p)], ['up', 'nagybetű', p => /\p{Lu}/u.test(p)],
+    ['dig', 'szám', p => /\d/.test(p)], ['sym', 'speciális karakter (pl. ! ? # % -)', p => /[^\p{L}\d]/u.test(p)]];
+  // Jelszó-ellenőrzés: szabályok + gyakori jelszavak/ismétlés tiltása; a pontszám csak tájékoztató, a küldést a `ok` engedi.
+  function pwCheck(p, ctx) {
+    const rules = PW_RULES.map(([k, t, f]) => ({ k, t, ok: f(p) })), norm = p.toLowerCase().replace(/[^a-z0-9]/g, ''), n = rules.filter(r => r.ok).length;
+    let bad = '';
+    if (p.length >= 8 && (PW_COMMON.some(w => norm.includes(w)) || /^(.{1,4})\1+$/.test(p) || new Set(p).size < 6 || /(0123|1234|2345|3456|4567|5678|6789|abcd|qwer)/i.test(p))) bad = 'Túl könnyen kitalálható minta (gyakori szó vagy sorozat).';
+    if (!bad && p && ctx && ctx.some(c => c && c.length > 3 && norm.includes(c))) bad = 'Ne szerepeljen benne a neved vagy az e-mail-címed.';
+    const score = !p ? 0 : bad ? Math.min(n, 2) : n <= 2 ? 1 : n < 5 ? 2 : p.length >= 16 ? 4 : 3;
+    return { rules, bad, ok: n === rules.length && !bad, score, label: ['', 'Gyenge', 'Közepes', 'Erős', 'Nagyon erős'][score], tone: score <= 1 ? 'ask' : score === 2 ? 'part' : 'ok' };
+  }
+  function pwMeter(input, ctx) {
+    const bar = h('div', { class: 'pw-bar', 'aria-hidden': 'true' }, [0, 1, 2, 3].map(() => h('i'))), lab = h('div', { class: 'pw-label', role: 'status', 'aria-live': 'polite' });
+    const list = h('ul', { class: 'pw-rules' }), box = h('div', { class: 'pw-meter' }, bar, lab, list);
+    const upd = () => {
+      const c = pwCheck(input.value, ctx());
+      [...bar.children].forEach((el, i) => { el.className = i < c.score ? 'on ' + c.tone : ''; });
+      lab.textContent = input.value ? c.label + (c.bad ? ' – ' + c.bad : '') : '';
+      list.replaceChildren(...c.rules.map(r => h('li', { class: r.ok ? 'ok' : '' }, (r.ok ? '✓ ' : '○ ') + r.t)));
+      return c;
+    };
+    input.addEventListener('input', upd); upd();
+    return { box, upd };
+  }
+  // Meghívó / jelszó-emlékeztető link: a token csak a gomb megnyomásakor használódik el (a levelezők előnézet-robotja nem tudja elhasználni).
+  function renderSetPassword(tokenHash, type) {
+    const p1 = h('input', { type: 'password', autocomplete: 'new-password', required: true, minlength: PW_MIN, 'aria-describedby': 'pwrules' }), p2 = h('input', { type: 'password', autocomplete: 'new-password', required: true });
+    const msg = h('div', { class: 'err', role: 'alert' }), btn = h('button', { class: 'btn primary', style: 'justify-content:center' }, 'Jelszó mentése és belépés');
+    const meter = pwMeter(p1, () => [(S.user && S.user.email) || '', (S.user && S.user.email || '').split('@')[0]].map(x => x.toLowerCase().replace(/[^a-z0-9]/g, '')));
+    meter.box.id = 'pwrules';
+    const show = h('button', { type: 'button', class: 'btn', style: 'justify-content:center', 'aria-pressed': 'false', onclick: e => {
+      const on = p1.type === 'password'; p1.type = p2.type = on ? 'text' : 'password'; e.currentTarget.setAttribute('aria-pressed', String(on)); e.currentTarget.textContent = on ? 'Jelszó elrejtése' : 'Jelszó mutatása'; } }, 'Jelszó mutatása');
+    const go = async e => {
+      e.preventDefault(); msg.textContent = '';
+      const c = meter.upd();
+      if (!c.ok) return (msg.textContent = c.bad || 'A jelszó még nem felel meg minden szabálynak.');
+      if (p1.value !== p2.value) return (msg.textContent = 'A két jelszó nem egyezik.');
+      btn.disabled = true;
+      const v = await sb.auth.verifyOtp({ token_hash: tokenHash, type });
+      if (v.error) { btn.disabled = false; return (msg.textContent = 'A link lejárt vagy már felhasználták. ' + (type === 'invite' ? 'Kérj új meghívót az adminisztrátortól.' : 'Kérj újat a belépő oldalon az „Elfelejtettem a jelszavam” gombbal.')); }
+      const u = await sb.auth.updateUser({ password: p1.value });
+      if (u.error) { btn.disabled = false; return (msg.textContent = 'A jelszót nem sikerült beállítani: ' + u.error.message); }
+      history.replaceState(null, '', location.pathname + '#/projects'); // a token ne maradjon a címsorban
+      S.user = (v.data && (v.data.user || (v.data.session && v.data.session.user))) || u.data.user; toast('Jelszó beállítva'); await enter();
+    };
+    $('#app').replaceChildren(h('div', { class: 'login' }, h('form', { class: 'card', onsubmit: go },
+      brand.logo ? h('img', { src: brand.logo, alt: brand.name }) : null, h('h1', { style: 'font-size:20px' }, type === 'invite' ? 'Üdvözlünk! Állíts be jelszót' : 'Új jelszó'),
+      h('p', { style: 'margin:0;color:var(--ink-2)' }, 'Válassz hosszú, egyedi jelszót (akár egy mondatot). A beállítás után azonnal belépsz.'),
+      h('div', { class: 'field' }, h('label', {}, 'Új jelszó'), p1), meter.box, h('div', { class: 'field' }, h('label', {}, 'Jelszó újra'), p2), show, msg, btn)));
+    p1.focus();
   }
   function renderMessage(title, text) {
     $('#app').replaceChildren(h('div', { class: 'login' }, h('div', { class: 'card' }, h('h1', { style: 'font-size:20px' }, title), h('p', {}, text),
@@ -518,25 +577,68 @@
     if (r.error) { toast('Nem sikerült: ' + r.error.message); return false; }
     S.settings[key] = value; await loadSettings(); toast('Mentve'); return true;
   }
+  // az adminisztrációs függvény hívása (a hibaüzenet a válasz magyar szövege)
+  async function callFn(name, body) {
+    const r = await sb.functions.invoke(name, { body });
+    if (!r.error) return r.data;
+    let msg = r.error.message, hint = null;
+    try { const j = await r.error.context.json(); if (j && j.error) msg = j.error; hint = j && j.hint; } catch (e) { /* nincs törzs */ }
+    throw Object.assign(new Error(msg), { hint });
+  }
+  async function loadUsers() { S.usersErr = ''; try { S.users = (await callFn('felhasznalok', { action: 'list' })).users; } catch (e) { S.users = []; S.usersErr = e.message; } renderBody(); }
+  const USER_STATUS = { active: ['ok', 'Aktív'], invited: ['part', 'Meghívva'], disabled: ['ask', 'Letiltva'] };
+  const copyText = async t => { try { await navigator.clipboard.writeText(t); toast('A link a vágólapon van'); } catch (e) { window.prompt('Másold ki a linket:', t); } };
+  async function userAct(u, action, okMsg) {
+    try { const r = await callFn('felhasznalok', { action, user_id: u.id }); if (action === 'link') return copyText(r.url); toast(okMsg); await loadUsers(); }
+    catch (e) { toast(e.message); }
+  }
+  function inviteDialog() {
+    const f = { name: h('input', { autocomplete: 'off' }), email: h('input', { type: 'email', autocomplete: 'off' }),
+      role: h('select', {}, h('option', { value: 'inspector' }, 'Felmérő'), h('option', { value: 'sales' }, 'Értékesítő'), h('option', { value: 'admin' }, 'Adminisztrátor')) };
+    const err = h('div', { class: 'err', role: 'alert' }), desc = h('small', { style: 'color:var(--ink-2)' });
+    const DESC = { inspector: 'Csak az állapotfelmérő appot használja; a saját projektjeit látja.', sales: 'Projektek, érdeklődők, készlet, okmányok, riportok; költséget és beállítást nem lát.', admin: 'Mindent lát és kezel, a felhasználókat és a beállításokat is.' };
+    desc.textContent = DESC.inspector; f.role.onchange = () => { desc.textContent = DESC[f.role.value]; };
+    const send = h('button', { class: 'btn primary', type: 'button' }, 'Meghívó küldése');
+    const dlg = h('dialog', {}, h('form', { class: 'dlg', method: 'dialog', onsubmit: e => e.preventDefault() }, h('h2', {}, 'Új felhasználó'),
+      h('p', { style: 'margin:0 0 12px;color:var(--ink-2)' }, 'E-mailben kap egy linket, amivel maga állítja be a jelszavát. A link egyszer használható.'),
+      h('div', { style: 'display:grid;gap:12px' }, h('div', { class: 'field' }, h('label', {}, 'Teljes név *'), f.name), h('div', { class: 'field' }, h('label', {}, 'E-mail-cím *'), f.email), h('div', { class: 'field' }, h('label', {}, 'Szerepkör'), f.role, desc)),
+      err, h('div', { class: 'actions' }, h('button', { class: 'btn', type: 'button', onclick: () => dlg.close() }, 'Mégse'), send)));
+    send.onclick = async () => {
+      err.textContent = ''; if (!f.name.value.trim()) return (err.textContent = 'A név kötelező.'); if (!f.email.value.trim()) return (err.textContent = 'Az e-mail-cím kötelező.');
+      send.disabled = true;
+      try { await callFn('felhasznalok', { action: 'invite', name: f.name.value, email: f.email.value, role: f.role.value }); dlg.close(); toast('Meghívó elküldve: ' + f.email.value.trim()); await loadUsers(); }
+      catch (e) { send.disabled = false; err.textContent = e.message + (e.hint === 'link' ? ' A felhasználó létrejött: a listában a „Link másolása” gombbal kézzel is elküldheted neki a belépést.' : ''); if (e.hint === 'link') loadUsers(); }
+    };
+    dlg.addEventListener('close', () => dlg.remove()); document.body.append(dlg); dlg.showModal(); f.name.focus();
+  }
   const lines = t => [...new Set(t.split('\n').map(x => x.trim()).filter(Boolean))];
   const ROLE_NAME = { admin: 'Adminisztrátor', sales: 'Értékesítő', inspector: 'Felmérő' };
   async function setRole(u, role) {
-    if (u.user_id === S.user.id) return toast('A saját szerepkörödet nem módosíthatod (nehogy kizárd magad).');
-    const r = await sb.from('profiles').update({ role }).eq('user_id', u.user_id);
+    if (u.id === S.user.id) return toast('A saját szerepkörödet nem módosíthatod (nehogy kizárd magad).');
+    const r = await sb.from('profiles').update({ role }).eq('user_id', u.id);
     if (r.error) return toast('Nem sikerült: ' + r.error.message);
-    u.role = role; toast('Szerepkör mentve: ' + (u.name || 'névtelen') + ' → ' + ROLE_NAME[role]); renderBody();
+    u.role = role; toast('Szerepkör mentve: ' + (u.name || u.email) + ' → ' + ROLE_NAME[role]); renderBody();
   }
   function settingsView() {
     if (!isAdmin()) return h('div', { class: 'card empty' }, h('h3', {}, 'Nincs jogosultság'), h('p', {}, 'A beállításokat csak az adminisztrátor éri el.'));
     const card = (title, hint, ...kids) => h('div', { class: 'card', style: 'padding:16px;display:grid;gap:12px;align-content:start' }, h('div', {}, h('h3', { style: 'font-size:14px' }, title), hint ? h('small', { style: 'color:var(--ink-2)' }, hint) : null), ...kids);
     const fld = (l, el) => h('div', { class: 'field' }, h('label', {}, l), el);
     // felhasználók
-    const users = Object.values(S.profiles).sort((a, b) => (a.name || '').localeCompare(b.name || '', 'hu'));
-    const usersCard = card('Felhasználók és szerepkörök', 'Új felhasználót a Supabase Dashboardon kell felvenni (Authentication → Users); itt a szerepkörét állítod. Az új felhasználó alapból felmérő.',
-      h('table', {}, h('thead', {}, h('tr', {}, h('th', {}, 'Név'), h('th', {}, 'Szerepkör'))), h('tbody', {}, users.map(u => h('tr', {},
-        h('td', {}, h('b', {}, u.name || 'Névtelen'), u.user_id === S.user.id ? h('small', {}, 'te vagy') : null),
-        h('td', {}, h('select', { 'aria-label': 'Szerepkör: ' + (u.name || 'névtelen'), disabled: u.user_id === S.user.id, onchange: e => { const v = e.target.value; if (v !== u.role) setRole(u, v); } },
-          Object.entries(ROLE_NAME).map(([k, l]) => h('option', { value: k, selected: k === u.role }, l)))))))));
+    if (S.users == null && !S.usersErr) loadUsers();
+    const users = (S.users || []).slice().sort((a, b) => (a.name || a.email || '').localeCompare(b.name || b.email || '', 'hu'));
+    const usersCard = card('Felhasználók és szerepkörök', 'Az új felhasználó e-mailben kap linket, amivel maga állítja be a jelszavát. A szerepkört itt bármikor módosíthatod.',
+      h('div', { style: 'display:flex;justify-content:flex-end' }, h('button', { class: 'btn primary', onclick: inviteDialog }, ico('plus'), 'Új felhasználó')),
+      S.usersErr ? h('div', { class: 'err', role: 'alert' }, 'A felhasználók listája nem tölthető be: ' + S.usersErr) : S.users == null ? h('p', { style: 'margin:0' }, 'Betöltés…') :
+      h('table', {}, h('thead', {}, h('tr', {}, h('th', {}, 'Felhasználó'), h('th', {}, 'Szerepkör'), h('th', {}, 'Állapot'), h('th', {}, ''))), h('tbody', {}, users.map(u => { const me = u.id === S.user.id, st = USER_STATUS[u.status] || ['plan', u.status];
+        return h('tr', {},
+          h('td', {}, h('b', {}, u.name || 'Névtelen'), h('small', {}, u.email + (me ? ' · te vagy' : ''))),
+          h('td', {}, h('select', { 'aria-label': 'Szerepkör: ' + (u.name || u.email), disabled: me, onchange: e => { const v = e.target.value; if (v !== u.role) setRole(u, v); } }, Object.entries(ROLE_NAME).map(([k, l]) => h('option', { value: k, selected: k === u.role }, l)))),
+          h('td', {}, h('span', { class: 'pill ' + st[0] }, st[1]), u.last_sign_in_at ? h('small', {}, 'utoljára: ' + fmtDT(u.last_sign_in_at)) : null),
+          h('td', { style: 'text-align:right' }, me ? null : h('div', { class: 'row-btns' },
+            u.status === 'invited' ? h('button', { class: 'btn sm', onclick: () => userAct(u, 'resend', 'Meghívó újraküldve') }, 'Újraküldés') : null,
+            u.status !== 'disabled' ? h('button', { class: 'btn sm', title: 'Egyszer használható belépési link kézi továbbításra', onclick: () => userAct(u, 'link') }, 'Link másolása') : null,
+            u.status === 'disabled' ? h('button', { class: 'btn sm', onclick: () => userAct(u, 'enable', 'Felhasználó engedélyezve') }, 'Engedélyezés') : h('button', { class: 'btn sm', onclick: () => userAct(u, 'disable', 'Felhasználó letiltva') }, 'Letiltás'))));
+      }))));
     // cégadatok
     const co = S.settings.company || {};
     const cf = Object.fromEntries([['name', 'Cégnév'], ['address', 'Székhely'], ['tax_no', 'Adószám'], ['phone', 'Telefon'], ['email', 'E-mail']].map(([k, l]) => [k, h('input', { value: co[k] || '', autocomplete: 'off', 'aria-label': l })]));
@@ -556,7 +658,8 @@
     const featCard = card('Funkciókapcsolók', 'Adatvédelmi okból ezt nem itt, hanem a jogi egyeztetés után, a fejlesztőkkel kapcsoljuk.',
       h('div', { style: 'display:flex;align-items:center;gap:12px;justify-content:space-between' }, h('div', {}, h('b', {}, 'Felhős okmány-OCR'), h('small', { style: 'display:block;color:var(--ink-2)' }, 'Személyes adat külső szolgáltatóhoz nem megy, amíg ez ki van kapcsolva.')),
         h('span', { class: 'pill ' + (ocrOn ? 'ask' : 'ok') }, ocrOn ? 'Be' : 'Ki')));
-    return h('div', { class: 'rgrid' }, usersCard, coCard, listCard, featCard);
+    usersCard.style.gridColumn = '1 / -1'; // a felhasználói tábla széles: teljes sor
+    return h('div', { class: 'rgrid' }, usersCard, coCard, featCard, listCard);
   }
 
   // ---------- Riportok ----------

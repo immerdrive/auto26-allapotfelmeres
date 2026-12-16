@@ -67,7 +67,7 @@ Egy IIFE (`web.js`), állapot az `S` objektumban, `render()` / `renderBody()` ú
 | `#/docs` | `docsView` | forgalmi helyi OCR + személyi adat kézi beírás; a kép csak memóriában |
 | `#/prep` | `prepView` | felkészítés, munkalap költségekkel (csak admin) |
 | `#/reports` | `reportsView` | riportok, CSV-export |
-| `#/settings` | `settingsView` | csak admin: szerepkörök, cégadatok, listák (`settings` tábla), funkciókapcsolók kijelzése |
+| `#/settings` | `settingsView` | csak admin: felhasználók (meghívás, szerepkör, letiltás), cégadatok, listák (`settings` tábla), funkciókapcsolók kijelzése |
 
 - Új képernyő: a `NAV` tömbben a 4. elem `true`, a `render()`-ben a `body` és a topbar-vezérlők, a `bodyView()`-ban a route.
 - A `h()` az `aria-*` attribútumokat stringgé alakítja; a CSS `[aria-pressed=true]`-ra támaszkodik.
@@ -88,6 +88,9 @@ A séma a `supabase/migrations/*.sql`-ben van, időrendben; a modellt a `docs/SE
 7. A `supabase/tests/*.sql` szerepkör-tesztek `auth.users`-be szúrnak, ezért **éles adatbázison nem futtathatók**; dev projektben igen (még nincs).
 
 **Személyes adat:** a `contact_documents`-nek nincs közvetlen joga; az `open_contact_documents(id)` és `save_contact_documents(id, jsonb)` függvényeken át érhető el, mindkettő az `access_log`-ba naplóz. A `purge_contact_documents` naponta (pg_cron, 03:15 UTC) törli az okmányadatot, ha az ügyfél minden projektje 90 napja le van zárva.
+
+### Felhasználók meghívása
+`supabase/functions/felhasznalok/` (Edge Function, csak admin): `list`, `invite`, `resend`, `link`, `disable`, `enable`. Az `invite` az Auth `inviteUserByEmail`-jét hívja, a `handle_new_user` trigger létrehozza a profilt, a függvény beállítja a szerepkört. A levélsablonok (`supabase/templates/`) a mi oldalunkra mutatnak (`token_hash` + `verifyOtp`), nem a Supabase-es hosszú linkre, hogy az e-mail-szkennerek ne égessék el az egyszer használatos tokent. A jelszó-beállító oldal a `web.js` `renderSetPassword`-je; ugyanez szolgálja az „Elfelejtettem a jelszavam” folyamatot. Élesítéshez kell: a függvény telepítése, SMTP (a beépített küldő csak a csapattagoknak ad), a sablonok és a redirect-engedélylista élesítése (`config push` csapda, lásd fent). A logika (`logic.ts`) Deno nélkül, node-ban tesztelhető.
 
 ## 6. Tesztelés
 
@@ -125,3 +128,6 @@ Nincs tesztkeretrendszer; az ellenőrzés headless Chrome-mal megy, **kitalált 
 | Rétegek, hosting, adatvédelem, integrációk, nyitott döntések, fotókorrekció | `docs/ARCHITEKTURA.md` |
 | Adatmodell | `docs/SEMA.md` |
 | Felhasználói leírás (az ügyfélnek) | `docs/FELHASZNALOI_KEZIKONYV.md` |
+
+### Jelszószabály (jelszó-beállító oldal)
+`web/web.js`: `pwCheck(jelszó, kontextus)` (≥ 12 karakter, kisbetű, nagybetű, szám, speciális karakter; tiltja a gyakori szavakat, sorozatokat, ismétlődő mintát, kevés különböző karaktert, az e-mail nevét) és `pwMeter` (élő checklist + 4 szegmenses sáv, `aria-live`). Az erősség-címke tájékoztató; a küldést a szabályok teljesülése engedi. A kliens megkerülhető, ezért a szerveroldali szabály a `supabase/config.toml`-ban van (`minimum_password_length = 12`, `password_requirements = "lower_upper_letters_digits_symbols"`), amely **csak `config push` után él** (előtte az élő beállításokkal vesd össze).
