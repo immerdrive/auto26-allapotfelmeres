@@ -166,7 +166,7 @@ A fotókat a hirdetéshez itt hozhatod egységes kinézetre. Megnyitás: az olda
 3. A képeket **csoportokba** oszthatod: *Külső*, *Belső*, *Részlet*. Kattints a képre, majd a jobb oldalon válaszd a csoportot; több képet Shift- vagy Ctrl/Cmd-kattintással jelölhetsz ki.
 4. A **Hangulat** fülön állítsd be az első kép kinézetét (fényesség, kontraszt, színhőmérséklet, telítettség): **a csoport összes többi képe ugyanígy változik**, élőben. Ez nem ugyanazt az értéket másolja mindenre, hanem a képenkénti automatikus javítás fölé tesz egy eltolást, ezért a sötét belső és a napsütötte külső kép is jó marad.
 5. Ha egy kép eltér, az **Ez a kép** fülön külön módosíthatod, és itt tudod **kiegyenesíteni** is (a ferde horizontot). A módosított képen piros pont látszik.
-6. Az *Eredeti / Szerkesztett* váltóval összehasonlíthatod. A *Mentés alapértelmezettnek* gombbal a hangulat a következő megnyitáskor is megmarad ezen a gépen.
+6. Az *Eredeti / Szerkesztett / Osztott* váltóval összehasonlíthatod; az *Osztott* nézetben egy húzható elválasztó mutatja a bal oldalon az eredetit, a jobb oldalon a szerkesztettet. A *Mentés alapértelmezettnek* gombbal a hangulat a következő megnyitáskor is megmarad ezen a gépen; az *Exportálás* / *Importálás* fájlba menti, illetve onnan tölti vissza a három csoport hangulatát (másik gépre, vagy biztonsági mentésnek).
 7. Letöltés: *Ez a kép* vagy *Mind letöltése* (1600 px a hirdetéshez; az eredeti fájl nem változik). Ha a böngésző rákérdez a több letöltésre, engedélyezd.
 
 ### 4.8 Beállítások (csak adminisztrátor)
