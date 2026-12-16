@@ -580,7 +580,7 @@
 
   // ---------- Beállítások (csak admin) ----------
   // ---------- Szerződések (a szöveg adat: szerzodes-sablonok.js; a motor: szerzodes.js) ----------
-  // Egyelőre MINTA szövegekkel; nincs mentés (a `contracts` tábla migrációja jóváhagyásra vár), a kimenet a nyomtatás / PDF.
+  // Egyelőre MINTA szövegekkel; nincs mentés (a `contracts`/`templates` tábla már él, a kliens még nem ír beléjük), a kimenet a nyomtatás / PDF.
   // Személyes okmányadatot a szerződés nem tölt ki (az csak a naplózott „Megnyitás”-sal érhető el): ott pontozott vonal marad.
   const CT_KINDS = [['consignment', 'Bizományi'], ['sale', 'Adásvételi'], ['settlement', 'Elszámolás']];
   function contractsView() {
