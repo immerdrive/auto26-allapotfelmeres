@@ -19,3 +19,6 @@ Nyitott tételek; amit elvégeztünk, törölni kell innen. A „nyitott dönté
 - [ ] **Mentések:** Supabase adatbázis-mentés és visszaállítási próba (a Free csomagban nincs automatikus; Pro-ban van, PITR külön).
 - [ ] **Repó:** privátra állítás és Cloudflare Pages költözés (halasztva); addig nincs titok a történetben ellenőrzése (`git log -p` titokkeresés).
 - [ ] **Jelszó-visszaállítás:** a „Elfelejtettem” válasza ne áruljon el semmit arról, hogy létezik-e a fiók (jelenleg nem árul el; megtartandó).
+
+## Fotók (R2)
+- [ ] Cloudflare R2 bucket (privát, EU jurisdiction), Worker (Supabase JWT ellenőrzés, aláírt URL), `project_photos` migráció (előtte SQL-jóváhagyás), majd a `transport` megírása és a `foto-feltoltes.js` bekötése. A kliens oldala kész: lásd `docs/FEJLESZTOI.md`.
