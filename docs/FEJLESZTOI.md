@@ -135,6 +135,9 @@ Nincs tesztkeretrendszer; az ellenőrzés headless Chrome-mal megy, **kitalált 
 - A szűrők (`stage`, `kstage`, `cfilter`) a `renderBody()`-ban mentődnek (`vb-filters`), indításkor visszaállnak; a keresőszöveg szándékosan nem. A „Szűrők törlése” (`#clr`) a `filtersOn(route)` alapján jelenik meg.
 - Gyorsbillentyűk: egyetlen `document` `keydown`; nem fut beírás közben (input/textarea/select) és nyitott `dialog` alatt; `g` + betű (1,5 s) navigál (`GO`), `/`, `n` (a topbar első elsődleges gombja), `j`/`k` (a sorok `tabindex`-e), `?` súgó. Új útvonal esetén a `GO` és a súgó listáját is bővítsd.
 
+### hasznaltauto.hu oldal (`#/hahu`, `hahuView`; h-hahu előkészítése)
+Csak a **letöltő / telepítő oldal** van kész; a Chrome-bővítmény maga (`h-hahu`) még nincs megírva. A beállítás a `settings['hahu.extension'] = { url, version, note }` (Beállítások → „hasznaltauto.hu bővítmény”, admin; az `url` csak `https:`, `httpsUrl` ellenőrzi; a gomb `rel="noopener noreferrer"`). Üres `url` esetén a gomb letiltva, az oldal „Előkészítve” állapotú. Nincs migráció (a `settings` tábla kulcs-érték). Billentyű: `g`, majd `h`.
+
 ### Munkamenet (`web/web.js`)
 - `startIdleWatch` (a belépés után indul): az utolsó mozdulat ideje a `localStorage['vb-last-active']`-ben van (több lapnál is közös), `IDLE_MS` = 30 perc (tesztben a `window.__VB_IDLE_MS` felülírja); lejáratkor `signOut(üzenet)`. A `clearSession` minden megnyitott személyes adatot (okmány, előzmények, panel, ablakok) eldob.
 - `signOutEverywhere`: `auth.signOut({ scope: 'global' })`: minden munkamenet frissítő tokenjét érvényteleníti; a már kiadott hozzáférési token legfeljebb a lejáratáig él. A letiltott felhasználóra lásd a `docs/TODO.md`-t.
