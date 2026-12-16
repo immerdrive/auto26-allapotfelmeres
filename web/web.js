@@ -128,6 +128,7 @@
     S.profile = pr.data || null;
     if (!S.profile) return renderMessage('Nincs profilod', 'A fiókodhoz még nem tartozik szerepkör. Kérd meg az adminisztrátort.');
     await loadAll();
+    startIdleWatch(); try { localStorage.setItem(LS_ACT, String(Date.now())); } catch (e) { /* tárhely tiltva */ }
     render();
   }
   function renderLogin(err) {
@@ -206,7 +207,23 @@
     $('#app').replaceChildren(h('div', { class: 'login' }, h('div', { class: 'card' }, h('h1', { style: 'font-size:20px' }, title), h('p', {}, text),
       h('button', { class: 'btn', onclick: signOut }, 'Kilépés'))));
   }
-  async function signOut() { await sb.auth.signOut(); S.user = S.profile = S.projects = null; S.sel = null; renderLogin(); }
+  // a kilépés minden megnyitott személyes adatot eldob a memóriából
+  function clearSession() { S.user = S.profile = S.projects = S.contacts = null; S.sel = S.csel = null; S.cdoc = null; S.cevents = []; S.clinks = []; S.events = []; $('.drawer') && $('.drawer').remove(); $('.drawer-bg') && $('.drawer-bg').remove(); document.querySelectorAll('dialog[open]').forEach(d => d.close()); }
+  async function signOut(msg) { await sb.auth.signOut(); clearSession(); renderLogin(typeof msg === 'string' ? msg : ''); }
+  // kilépés MINDEN eszközről (a többi munkamenet frissítő tokenjét is érvényteleníti; a már kiadott hozzáférési token legfeljebb a lejáratáig él)
+  async function signOutEverywhere() { await sb.auth.signOut({ scope: 'global' }); clearSession(); renderLogin('Kiléptettünk minden eszközről.'); }
+  // inaktivitási kilépés: 30 perc tétlenség után (az utolsó mozdulat ideje közös a lapok közt, ezért több lapnál is az számít, amelyiket használod)
+  const IDLE_MS = window.__VB_IDLE_MS || 30 * 60 * 1000, LS_ACT = 'vb-last-active';
+  let idleOn = false, actT = 0;
+  function startIdleWatch() {
+    if (idleOn) return; idleOn = true;
+    const stamp = () => { const t = Date.now(); if (t - actT > Math.min(5000, IDLE_MS / 4)) { actT = t; try { localStorage.setItem(LS_ACT, String(t)); } catch (e) { /* tárhely tiltva */ } } };
+    ['pointerdown', 'keydown', 'wheel', 'touchstart'].forEach(ev => document.addEventListener(ev, stamp, { passive: true, capture: true }));
+    const check = () => { if (!S.profile) return; const last = +localStorage.getItem(LS_ACT) || actT || Date.now(); if (Date.now() - last > IDLE_MS) signOut('Biztonsági okokból kiléptettünk: ' + Math.round(IDLE_MS / 60000) + ' perce nem használtad az oldalt.'); };
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) check(); });
+    setInterval(check, Math.min(15000, Math.max(200, IDLE_MS / 4)));
+    actT = 0; stamp();
+  }
   // Betöltési vázak: a tényleges elrendezés formáját követik, hogy ne ugráljon a tartalom (aria-busy a segédeszközöknek)
   const skelRows = (n, hgt = 16) => h('div', { class: 'skel-rows', 'aria-busy': 'true' }, Array.from({ length: n }, (_, i) => h('span', { class: 'skeleton', style: `height:${hgt}px;width:${[100, 82, 92][i % 3]}%` })));
   const skelView = () => h('div', { class: 'card', style: 'padding:16px', 'aria-busy': 'true' }, skelRows(6, 36));
@@ -278,7 +295,10 @@
   const profileDialog = () => showDialog([h('h2', {}, 'Profil és súgó'),
     h('div', { class: 'prof' }, h('div', { class: 'avatar big', 'aria-hidden': 'true' }, initials(S.profile.name)),
       h('div', { style: 'min-width:0' }, h('b', {}, S.profile.name || 'Névtelen'), h('small', { style: 'display:block;color:var(--ink-2)' }, [ROLE_NAME[S.profile.role] || S.profile.role, S.user && S.user.email].filter(Boolean).join(' · ')))),
-    h('h3', { class: 'keys-h' }, 'Gyorsbillentyűk'), ...keysHelp()]);
+    h('h3', { class: 'keys-h' }, 'Biztonság'),
+    h('p', { class: 'keys-intro' }, 'Ha 30 percig nem használod az oldalt, magától kilépteti a fiókodat. Ha elvesztetted valamelyik eszközödet, vagy másik gépen bejelentkezve hagytad, innen minden eszközről kiléphetsz.'),
+    (() => { const b = h('button', { class: 'btn', type: 'button', onclick: () => { if (b.dataset.arm) return signOutEverywhere(); b.dataset.arm = '1'; b.textContent = 'Biztosan? Kilépés minden eszközről'; setTimeout(() => { if (b.isConnected) { delete b.dataset.arm; b.textContent = 'Kilépés minden eszközről'; } }, 4000); } }, 'Kilépés minden eszközről'); return b; })(),
+    h('h3', { class: 'keys-h', style: 'margin-top:18px' }, 'Gyorsbillentyűk'), ...keysHelp()]);
   document.addEventListener('keydown', e => {
     if (!S.profile || e.metaKey || e.ctrlKey || e.altKey) return;
     const t = e.target, typing = t && (/^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName) || t.isContentEditable);
@@ -815,7 +835,7 @@
     try { const j = await r.error.context.json(); if (j && j.error) msg = j.error; hint = j && j.hint; } catch (e) { /* nincs törzs */ }
     throw Object.assign(new Error(msg), { hint });
   }
-  async function loadUsers() { S.usersErr = ''; try { S.users = (await callFn('felhasznalok', { action: 'list' })).users; } catch (e) { S.users = []; S.usersErr = e.message; } renderBody(); }
+  async function loadUsers() { S.usersErr = ''; try { S.users = (await callFn('felhasznalok', { action: 'list' })).users; } catch (e) { S.users = []; S.usersErr = /Failed to send|NetworkError|Failed to fetch|not found|404/i.test(e.message || '') ? 'NOFN' : e.message; } renderBody(); }
   const USER_STATUS = { active: ['ok', 'Aktív'], invited: ['part', 'Meghívva'], disabled: ['ask', 'Letiltva'] };
   const copyText = async t => { try { await navigator.clipboard.writeText(t); toast('A link a vágólapon van'); } catch (e) { window.prompt('Másold ki a linket:', t); } };
   async function userAct(u, action, okMsg) {
@@ -953,7 +973,9 @@
     const users = (S.users || []).slice().sort((a, b) => (a.name || a.email || '').localeCompare(b.name || b.email || '', 'hu'));
     const usersCard = card('Felhasználók és szerepkörök', 'Az új felhasználó e-mailben kap linket, amivel maga állítja be a jelszavát. A szerepkört itt bármikor módosíthatod.',
       h('div', { style: 'display:flex;justify-content:flex-end' }, h('button', { class: 'btn primary', onclick: inviteDialog }, ico('plus'), 'Új felhasználó')),
-      S.usersErr ? h('div', { class: 'err', role: 'alert' }, 'A felhasználók listája nem tölthető be: ' + S.usersErr) : S.users == null ? skelRows(4, 40) :
+      S.usersErr ? h('div', { class: 'err', role: 'alert', style: 'display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap' },
+        h('span', {}, S.usersErr === 'NOFN' ? 'A felhasználókezelő szolgáltatás nem érhető el (még nincs telepítve, vagy nincs hálózat). Addig az új felhasználót a Supabase Dashboardon lehet felvenni.' : 'A felhasználók listája nem tölthető be: ' + S.usersErr),
+        h('button', { class: 'btn sm', onclick: () => { S.users = null; S.usersErr = ''; renderBody(); } }, 'Újra')) : S.users == null ? skelRows(4, 40) :
       h('div', { style: 'overflow-x:auto;min-width:0' }, h('table', {}, h('thead', {}, h('tr', {}, h('th', {}, 'Felhasználó'), h('th', {}, 'Szerepkör'), h('th', {}, 'Állapot'), h('th', {}, ''))), h('tbody', {}, users.map(u => { const me = u.id === S.user.id, st = USER_STATUS[u.status] || ['plan', u.status];
         return h('tr', {},
           h('td', {}, h('b', {}, u.name || 'Névtelen'), h('small', {}, u.email + (me ? ' · te vagy' : ''))),

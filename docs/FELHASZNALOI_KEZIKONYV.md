@@ -111,6 +111,8 @@ Számítógép böngészőjében (min. 1280 px szélesség ajánlott). Bal oldal
 
 **Gyorsbillentyűk** (a `?` gomb vagy a `?` billentyű megnyitja a listát): `/` keresés · `j` / `k` következő / előző sor, `Enter` megnyitás · `n` új projekt / érdeklődő · `g`, majd egy betű a váltáshoz: `p` Projektek, `l` Érdeklődők, `k` Készlet, `o` Okmányok, `s` Szerződések, `f` Felkészítés, `r` Riportok, `b` Beállítások. Beírás közben és megnyitott ablak alatt nem működnek. A súgó (rövid leírással) a `?` gombbal nyílik, és az oldalsáv alján a **monogramodra** kattintva is: ott a neved, a szerepköröd és az e-mail-címed mellett látod a billentyűk listáját.
 
+**Biztonság.** Ha 30 percig nem használod az irodai felületet, a program magától kilépteti a fiókodat, és a megnyitott személyes adatot is eldobja; újra be kell jelentkezned. Ha elvesztettél egy eszközt, vagy máshol bejelentkezve hagytad magad, kattints az oldalsáv alján a monogramodra, és válaszd a **Kilépés minden eszközről** gombot (megerősítést kér).
+
 ### 4.1 Projektek
 Az autók listája és követése.
 - **Lista vagy Kanban:** a *Lista / Kanban* kapcsolóval. A Kanban nyolc oszlopa a nyolc szakasz; **egy kártyát átfogva szakaszt váltasz** (csak értékesítő és admin).

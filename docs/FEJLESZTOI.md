@@ -138,6 +138,10 @@ Nincs tesztkeretrendszer; az ellenőrzés headless Chrome-mal megy, **kitalált 
 ### hasznaltauto.hu oldal (`#/hahu`, `hahuView`; h-hahu előkészítése)
 Csak a **letöltő / telepítő oldal** van kész; a Chrome-bővítmény maga (`h-hahu`) még nincs megírva. A beállítás a `settings['hahu.extension'] = { url, version, note }` (Beállítások → „hasznaltauto.hu bővítmény”, admin; az `url` csak `https:`, `httpsUrl` ellenőrzi; a gomb `rel="noopener noreferrer"`). Üres `url` esetén a gomb letiltva, az oldal „Előkészítve” állapotú. Nincs migráció (a `settings` tábla kulcs-érték). Billentyű: `g`, majd `h`.
 
+### Munkamenet (`web/web.js`)
+- `startIdleWatch` (a belépés után indul): az utolsó mozdulat ideje a `localStorage['vb-last-active']`-ben van (több lapnál is közös), `IDLE_MS` = 30 perc (tesztben a `window.__VB_IDLE_MS` felülírja); lejáratkor `signOut(üzenet)`. A `clearSession` minden megnyitott személyes adatot (okmány, előzmények, panel, ablakok) eldob.
+- `signOutEverywhere`: `auth.signOut({ scope: 'global' })`: minden munkamenet frissítő tokenjét érvényteleníti; a már kiadott hozzáférési token legfeljebb a lejáratáig él. A letiltott felhasználóra lásd a `docs/TODO.md`-t.
+
 ### Jelszószabály (jelszó-beállító oldal)
 `web/web.js`: `pwCheck(jelszó, kontextus)` (≥ 12 karakter, kisbetű, nagybetű, szám, speciális karakter; tiltja a gyakori szavakat, sorozatokat, ismétlődő mintát, kevés különböző karaktert, az e-mail nevét) és `pwMeter` (élő checklist + 4 szegmenses sáv, `aria-live`). Az erősség-címke tájékoztató; a küldést a szabályok teljesülése engedi. A kliens megkerülhető, ezért a szerveroldali szabály a `supabase/config.toml`-ban van (`minimum_password_length = 12`, `password_requirements = "lower_upper_letters_digits_symbols"`), amely **csak `config push` után él** (előtte az élő beállításokkal vesd össze).
 
