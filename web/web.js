@@ -579,16 +579,54 @@
 
 
   // ---------- Beállítások (csak admin) ----------
-  // ---------- Szerződések (a szöveg adat: szerzodes-sablonok.js; a motor: szerzodes.js) ----------
-  // Egyelőre MINTA szövegekkel; nincs mentés (a `contracts`/`templates` tábla már él, a kliens még nem ír beléjük), a kimenet a nyomtatás / PDF.
-  // Személyes okmányadatot a szerződés nem tölt ki (az csak a naplózott „Megnyitás”-sal érhető el): ott pontozott vonal marad.
-  const CT_KINDS = [['consignment', 'Bizományi'], ['sale', 'Adásvételi'], ['settlement', 'Elszámolás']];
+  // ---------- Szerződések (a szöveg adat: szerzodes-sablonok.js vagy a `templates` tábla; a motor: szerzodes.js) ----------
+  // Mentés a `contracts` táblába: piszkozat → végleges → aláírt (vagy érvénytelen). A kitöltött szöveg PÉLDÁNYA tárolódik (`body` szöveg + `fields.snapshot`),
+  // így a sablon későbbi módosítása nem írja át. MINTA szövegű sablonból nem lehet véglegesíteni. Személyes okmányadatot a szerződés nem tölt ki (pontozott vonal).
+  const CT_KINDS = [['consignment', 'Bizományi'], ['sale', 'Adásvételi'], ['settlement', 'Elszámolás']], CT_KIND = Object.fromEntries(CT_KINDS);
+  const CT_STATUS = { draft: ['plan', 'Piszkozat'], final: ['prog', 'Végleges'], signed: ['ok', 'Aláírva'], void: ['ask', 'Érvénytelen'] };
+  const CT_EMPTY = () => ({ kind: 'consignment', project: '', buyer: '', price: '', deposit: '', payment: 'Átutalás', date: ymd(new Date()), place: 'Budapest', commission: '', commissionFt: '', costs: '', note: '', id: null, status: 'draft', snapshot: null, sample: false });
+  const CT_FORM_KEYS = ['price', 'deposit', 'payment', 'date', 'place', 'commission', 'commissionFt', 'costs', 'note'];
+  async function loadContracts() {
+    const [c, t] = await Promise.all([sb.from('contracts').select('*').eq('deleted', false).order('updated_at', { ascending: false }), sb.from('templates').select('*').eq('deleted', false).eq('active', true)]);
+    S.cts = c.error ? [] : c.data || []; S.ctTpls = t.error ? [] : t.data || [];
+    if (c.error) toast('A szerződések nem tölthetők be: ' + c.error.message);
+  }
+  // az adatbázisbeli aktív sablon az elsőbbségű; ennek hiányában a fájlban lévő MINTA
+  function ctTemplate(kind) {
+    const db = (S.ctTpls || []).filter(t => t.kind === kind).sort((a, b) => b.version - a.version)[0];
+    if (db) return { id: db.id, dbId: db.id, version: db.version, kind, title: db.name, sample: !!(db.fields && db.fields.sample), blocks: window.Szerzodes.parseBody(db.body) };
+    return ((window.VB_CONTRACTS || {}).templates || []).find(t => t.kind === kind) || null;
+  }
   function contractsView() {
     if (!canWrite()) return h('div', { class: 'card empty' }, h('h3', {}, 'Nincs jogosultság'), h('p', {}, 'A szerződések az értékesítők és az adminisztrátorok számára érhetők el.'));
     if (S.projects == null || S.contacts == null) return skelView();
-    const SZ = window.Szerzodes, tpls = (window.VB_CONTRACTS || {}).templates || [];
-    const C = S.ct || (S.ct = { kind: 'consignment', project: '', buyer: '', price: '', deposit: '', payment: 'Átutalás', date: ymd(new Date()), place: 'Budapest', commission: '', commissionFt: '', costs: '', note: '' });
-    const tpl = tpls.find(t => t.kind === C.kind);
+    if (S.cts == null) { if (!S.ctLoading) { S.ctLoading = true; loadContracts().then(() => { S.ctLoading = false; renderBody(); }); } return skelView(); }
+    const list = S.ctMode === 'list';
+    const bar = h('div', { class: 'ct-bar' }, h('div', { class: 'seg', role: 'group', 'aria-label': 'Nézet' },
+      h('button', { 'aria-pressed': !list, onclick: () => { S.ctMode = 'edit'; renderBody(); } }, 'Szerkesztő'),
+      h('button', { 'aria-pressed': list, onclick: () => { S.ctMode = 'list'; renderBody(); } }, 'Mentett ', h('span', { class: 'n' }, S.cts.length))),
+      h('button', { class: 'btn', onclick: () => { S.ct = CT_EMPTY(); S.ctMode = 'edit'; renderBody(); } }, ico('plus'), 'Új szerződés'));
+    return h('div', {}, bar, list ? ctList() : ctEditor());
+  }
+  function ctList() {
+    if (!S.cts.length) return h('div', { class: 'card empty' }, h('div', { class: 'circle' }, ico('inbox')), h('h3', {}, 'Még nincs mentett szerződés'), h('p', {}, 'A szerkesztőben piszkozatként menthetsz.'));
+    const pr = id => S.projects.find(p => p.id === id);
+    return h('div', { class: 'card tablewrap' }, h('table', {}, h('thead', {}, h('tr', {}, ['Autó', 'Típus', 'Állapot', 'Módosítva', ''].map(x => h('th', {}, x)))), h('tbody', {}, S.cts.map(c => {
+      const p = pr(c.project_id), st = CT_STATUS[c.status] || ['plan', c.status];
+      return h('tr', {}, h('td', {}, p ? h('b', {}, carName(p)) : h('b', {}, 'Ismeretlen projekt'), h('small', {}, (p && p.vehicle && p.vehicle.plate) || '')), h('td', {}, CT_KIND[c.kind] || c.kind),
+        h('td', {}, h('span', { class: 'pill ' + st[0] }, st[1]), c.fields && c.fields.sample ? h('span', { class: 'pill part', style: 'margin-left:6px' }, 'MINTA') : null), h('td', {}, fmtDT(c.updated_at)),
+        h('td', { style: 'text-align:right' }, h('button', { class: 'btn sm', onclick: () => openContract(c) }, 'Megnyitás')));
+    }))));
+  }
+  function openContract(c) {
+    const f = c.fields || {}, form = f.form || {};
+    S.ct = { ...CT_EMPTY(), ...form, kind: c.kind, project: c.project_id, buyer: c.buyer_id || '', id: c.id, status: c.status, snapshot: f.snapshot || null, sample: !!f.sample };
+    S.ctMode = 'edit'; renderBody();
+  }
+  function ctEditor() {
+    const SZ = window.Szerzodes, C = S.ct || (S.ct = CT_EMPTY());
+    const ro = !!C.id && C.status !== 'draft'; // véglegesített / aláírt / érvénytelen: csak a mentett példány látszik, nem szerkeszthető
+    const tpl = ctTemplate(C.kind);
     const proj = () => S.projects.find(x => x.id === C.project) || null;
     const fmtD = d => d ? new Date(d + 'T00:00:00').toLocaleDateString('hu-HU', { year: 'numeric', month: 'long', day: 'numeric' }) : '';
     const nf = n => n == null ? '' : new Intl.NumberFormat('hu-HU').format(n).replace(/ | /g, ' ');
@@ -613,28 +651,72 @@
         ul = null;
         kids.push(b.h ? h('h2', {}, b.h.map(partEl)) : b.p ? h('p', {}, b.p.map(partEl)) : h('div', { class: 'sigs' }, b.sig.map(x => h('div', {}, h('span', { class: 'line' }), h('small', {}, x.map(partEl))))));
       }
-      return h('article', { class: 'paper' + (r.sample ? ' sample' : ''), 'aria-label': 'Szerződés előnézet' },
-        h('header', {}, brand.logo ? h('img', { src: brand.logo, alt: (S.settings.company && S.settings.company.name) || brand.name }) : h('b', {}, (S.settings.company && S.settings.company.name) || brand.name)), h('h1', {}, r.title), kids);
+      const cn = (S.settings.company && S.settings.company.name) || brand.name;
+      return h('article', { class: 'paper' + (r.sample ? ' sample' : ''), 'aria-label': 'Szerződés előnézet' }, h('header', {}, brand.logo ? h('img', { src: brand.logo, alt: cn }) : h('b', {}, cn)), h('h1', {}, r.title), kids);
     };
-    const paperBox = h('div', { class: 'paper-wrap' }), status = h('div', { class: 'cstatus', role: 'status' });
+    const paperBox = h('div', { class: 'paper-wrap' }), status = h('div', { class: 'cstatus', role: 'status' }), acts = h('div', { class: 'cacts' });
+    let res = null;
     const upd = () => {
-      if (!tpl) { paperBox.replaceChildren(h('p', {}, 'Nincs sablon ehhez a típushoz.')); return; }
-      const r = SZ.render(tpl, data());
-      paperBox.replaceChildren(paperEl(r));
-      status.replaceChildren(
-        r.missing.length ? h('div', {}, h('span', { class: 'pill ask' }, r.missing.length + ' hiányzó adat'), h('ul', { class: 'cmiss' }, r.missing.map(m => h('li', {}, m)))) : h('span', { class: 'pill ok' }, 'Minden adat megvan'),
-        r.sample ? h('p', { class: 'cwarn' }, 'Ez MINTA szöveg, nem jogi szöveg: az Auto26 jóváhagyott szövegével kell lecserélni. Ügyfélnek nem adható át.') : null,
-        h('p', { class: 'cnote' }, 'A lakcím, az okmányszám és az aláírás kézzel töltendő (pontozott vonal): személyes adatot a szerződés nem tölt ki magától.'));
+      if (ro) res = C.snapshot; else if (tpl) res = SZ.render(tpl, data()); else res = null;
+      if (!res) { paperBox.replaceChildren(h('p', {}, 'Nincs sablon ehhez a típushoz.')); status.replaceChildren(); return; }
+      paperBox.replaceChildren(paperEl(res));
+      const st = CT_STATUS[C.status] || CT_STATUS.draft;
+      status.replaceChildren(...[
+        C.id ? h('div', {}, h('span', { class: 'pill ' + st[0] }, st[1]), ro ? h('small', { class: 'cnote', style: 'margin-left:8px' }, 'A mentett példány nem szerkeszthető.') : null) : null,
+        !ro && res.missing.length ? h('div', {}, h('span', { class: 'pill ask' }, res.missing.length + ' hiányzó adat'), h('ul', { class: 'cmiss' }, res.missing.map(m => h('li', {}, m)))) : !ro ? h('span', { class: 'pill ok' }, 'Minden adat megvan') : null,
+        res.sample ? h('p', { class: 'cwarn' }, 'Ez MINTA szöveg, nem jogi szöveg: az Auto26 jóváhagyott szövegével kell lecserélni. Véglegesíteni és ügyfélnek átadni nem lehet.') : null,
+        !ro ? h('p', { class: 'cnote' }, 'A lakcím, az okmányszám és az aláírás kézzel töltendő (pontozott vonal): személyes adatot a szerződés nem tölt ki magától.') : null].filter(Boolean));
+      drawActs();
     };
-    const inp = (key, label, type = 'text', extra = {}) => h('div', { class: 'field' }, h('label', {}, label), h('input', { type, value: C[key] || '', autocomplete: 'off', ...extra, oninput: e => { C[key] = e.target.value; upd(); } }));
-    const projSel = h('select', { 'aria-label': 'Projekt', onchange: e => { C.project = e.target.value; const p = proj(); C.price = p && p.list_price ? String(p.list_price) : ''; C.buyer = ''; renderBody(); } }, h('option', { value: '' }, 'Válassz projektet…'),
+    // ---- mentés és állapotváltás ----
+    const row = (p, status) => ({ project_id: p.id, kind: C.kind, template_id: tpl.dbId || null, template_version: tpl.version || null, seller_id: p.seller_id || (p.seller && p.seller.id) || null,
+      buyer_id: C.kind === 'sale' ? (C.buyer || p.buyer_id || null) : null, status,
+      fields: { form: Object.fromEntries(CT_FORM_KEYS.map(k => [k, C[k]])), snapshot: res, tpl: tpl.id, sample: !!tpl.sample }, body: SZ.toText(res) });
+    async function save(status = 'draft') {
+      const p = proj(); if (!p) return toast('Előbb válassz projektet.');
+      if (status !== 'draft') { if (tpl.sample) return toast('MINTA szövegből nem lehet véglegesíteni.'); if (res.missing.length) return toast('Hiányzó adat van: ' + res.missing.join(', ')); }
+      const r = row(p, status);
+      if (C.kind === 'sale' && status !== 'draft' && !r.buyer_id) return toast('Az adásvételihez vevő kell.');
+      if (C.kind !== 'sale' && status !== 'draft' && !r.seller_id) return toast('A projekthez nincs eladó (tulajdonos) kötve.');
+      const q = C.id ? await sb.from('contracts').update(r).eq('id', C.id).select().single() : await sb.from('contracts').insert(r).select().single();
+      if (q.error) return toast('Nem sikerült: ' + q.error.message);
+      await logEvent(p.id, 'contract', `Szerződés (${CT_KIND[C.kind]}): ${C.id ? (status === 'draft' ? 'piszkozat mentve' : 'véglegesítve') : 'piszkozat létrehozva'}`);
+      C.id = q.data.id; C.status = q.data.status; if (status !== 'draft') C.snapshot = res;
+      await loadContracts(); toast(status === 'draft' ? 'Piszkozat mentve' : 'Szerződés véglegesítve'); renderBody();
+    }
+    async function setStatus(status, text) {
+      const patch = { status }; if (status === 'signed') patch.signed_at = new Date().toISOString();
+      const q = await sb.from('contracts').update(patch).eq('id', C.id).select().single();
+      if (q.error) return toast('Nem sikerült: ' + q.error.message);
+      const p = proj(); if (p) await logEvent(p.id, 'contract', `Szerződés (${CT_KIND[C.kind]}): ${text}`);
+      C.status = q.data.status; await loadContracts(); toast(text[0].toUpperCase() + text.slice(1)); renderBody();
+    }
+    async function del() {
+      const q = await sb.from('contracts').update({ deleted: true }).eq('id', C.id);
+      if (q.error) return toast('Nem sikerült: ' + q.error.message);
+      const p = proj(); if (p) await logEvent(p.id, 'contract', `Szerződés (${CT_KIND[C.kind]}): piszkozat törölve`);
+      S.ct = CT_EMPTY(); await loadContracts(); toast('Piszkozat törölve'); renderBody();
+    }
+    // kétlépéses megerősítés (a költségtörléshez hasonlóan)
+    const two = (label, fn, cls = 'btn') => { const b = h('button', { class: cls, onclick: () => { if (b.dataset.arm) return fn(); b.dataset.arm = '1'; b.textContent = 'Biztosan?'; setTimeout(() => { if (b.isConnected) { delete b.dataset.arm; b.textContent = label; } }, 4000); } }, label); return b; };
+    function drawActs() {
+      const miss = res && res.missing ? res.missing.length : 0, fin = !ro && !!C.id, blockFinal = !tpl || tpl.sample || miss > 0;
+      acts.replaceChildren(...[
+        !ro ? h('button', { class: 'btn', disabled: !C.project, onclick: () => save('draft') }, C.id ? 'Piszkozat mentése' : 'Mentés piszkozatként') : null,
+        fin ? h('button', { class: 'btn', disabled: blockFinal, title: blockFinal ? (tpl && tpl.sample ? 'MINTA szövegből nem lehet véglegesíteni' : 'Hiányzó adat van') : '', onclick: () => save('final') }, 'Véglegesítés') : null,
+        C.status === 'final' ? two('Aláírva', () => setStatus('signed', 'aláírva')) : null,
+        (C.status === 'final' || C.status === 'signed') ? two('Érvénytelenítés', () => setStatus('void', 'érvénytelenítve')) : null,
+        fin && C.status === 'draft' ? two('Piszkozat törlése', del) : null].filter(Boolean));
+    }
+    const inp = (key, label, type = 'text', extra = {}) => h('div', { class: 'field' }, h('label', {}, label), h('input', { type, value: C[key] || '', autocomplete: 'off', disabled: ro, ...extra, oninput: e => { C[key] = e.target.value; upd(); } }));
+    const projSel = h('select', { 'aria-label': 'Projekt', disabled: ro || !!C.id, onchange: e => { C.project = e.target.value; const p = proj(); C.price = p && p.list_price ? String(p.list_price) : ''; C.buyer = ''; renderBody(); } }, h('option', { value: '' }, 'Válassz projektet…'),
       [...S.projects].sort((a, b) => (a.status === 'closed') - (b.status === 'closed')).map(p => h('option', { value: p.id, selected: p.id === C.project }, `${(p.vehicle && p.vehicle.plate) || '–'} · ${carName(p)}${p.seller ? ' – ' + p.seller.name : ''}`)));
-    const buyerSel = h('select', { 'aria-label': 'Vevő', onchange: e => { C.buyer = e.target.value; upd(); } }, h('option', { value: '' }, 'Válassz vevőt…'),
+    const buyerSel = h('select', { 'aria-label': 'Vevő', disabled: ro, onchange: e => { C.buyer = e.target.value; upd(); } }, h('option', { value: '' }, 'Válassz vevőt…'),
       [...S.contacts].sort((a, b) => (b.kind === 'buyer') - (a.kind === 'buyer')).map(c => h('option', { value: c.id, selected: c.id === (C.buyer || (proj() && proj().buyer_id)) }, cName(c) + ' (' + KINDS[c.kind] + ')')));
-    const paySel = h('select', { 'aria-label': 'Fizetési mód', onchange: e => { C.payment = e.target.value; upd(); } }, ['Átutalás', 'Készpénz', 'Vegyes'].map(o => h('option', { value: o, selected: C.payment === o }, o)));
+    const paySel = h('select', { 'aria-label': 'Fizetési mód', disabled: ro, onchange: e => { C.payment = e.target.value; upd(); } }, ['Átutalás', 'Készpénz', 'Vegyes'].map(o => h('option', { value: o, selected: C.payment === o }, o)));
     const fld = (l, el) => h('div', { class: 'field' }, h('label', {}, l), el);
     const form = h('aside', { class: 'card cform' },
-      h('div', { class: 'seg', role: 'group', 'aria-label': 'Szerződés típusa' }, CT_KINDS.map(([k, l]) => h('button', { 'aria-pressed': C.kind === k, onclick: () => { C.kind = k; renderBody(); } }, l))),
+      h('div', { class: 'seg', role: 'group', 'aria-label': 'Szerződés típusa' }, CT_KINDS.map(([k, l]) => h('button', { 'aria-pressed': C.kind === k, disabled: !!C.id, onclick: () => { C.kind = k; renderBody(); } }, l))),
       fld('Projekt (autó és tulajdonos)', projSel),
       C.kind === 'sale' ? fld('Vevő', buyerSel) : null,
       inp('price', C.kind === 'consignment' ? 'Minimális eladási ár (Ft)' : C.kind === 'sale' ? 'Vételár (Ft)' : 'Eladási ár (Ft)', 'text', { inputmode: 'numeric' }),
@@ -643,8 +725,8 @@
       C.kind === 'settlement' ? h('div', { class: 'grid2' }, inp('commissionFt', 'Jutalék (Ft)', 'text', { inputmode: 'numeric' }), inp('costs', 'Levonandó költség (Ft)', 'text', { inputmode: 'numeric' })) : null,
       h('div', { class: 'grid2' }, inp('date', 'Dátum', 'date'), inp('place', 'Helyszín')),
       C.kind !== 'settlement' ? inp('note', 'Megjegyzés') : null,
-      status, h('button', { class: 'btn primary', style: 'justify-content:center', onclick: () => window.print() }, 'Nyomtatás / PDF'),
-      h('small', { class: 'cnote' }, 'A böngésző nyomtatási ablakában „Mentés PDF-ként” is választható. A szerződés még nem kerül mentésre a rendszerben.'));
+      status, acts, h('button', { class: 'btn primary', style: 'justify-content:center', onclick: () => window.print() }, 'Nyomtatás / PDF'),
+      h('small', { class: 'cnote' }, 'A böngésző nyomtatási ablakában „Mentés PDF-ként” is választható. A mentés piszkozatként történik; végleges csak jóváhagyott (nem MINTA) szövegből és hiánytalan adatokkal lehet.'));
     upd();
     return h('div', { class: 'csplit' }, form, paperBox);
   }
