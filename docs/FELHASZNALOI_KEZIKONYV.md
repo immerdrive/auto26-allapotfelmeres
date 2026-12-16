@@ -2,7 +2,7 @@
 
 Az Auto26 ügyviteli rendszerének használati útmutatója. Két részből áll: **az állapotfelmérő alkalmazásból** (a telepen, iPaden vagy telefonon) és **az irodai webes felületből** (számítógépen). Ugyanazokkal az adatokkal dolgoznak, ezért amit az egyikben rögzítesz, a másikban is látszik.
 
-> **Állapot (2026. december):** a leírt funkciók élesben kipróbálhatók. A *Szerződések* képernyő és a telepíthető iOS-alkalmazás még készül; ezeket a „Mi jön még” fejezet sorolja fel.
+> **Állapot (2026. december):** a leírt funkciók élesben kipróbálhatók. A *Szerződések* képernyő egyelőre **minta szöveggel** működik (4.8), a telepíthető iOS-alkalmazás még készül; ezeket a „Mi jön még” fejezet sorolja fel.
 
 ## Tartalom
 1. [Mire jó a rendszer, és ki mit lát](#1-mire-jó-a-rendszer-és-ki-mit-lát)
@@ -169,7 +169,20 @@ A fotókat a hirdetéshez itt hozhatod egységes kinézetre. Megnyitás: az olda
 6. Az *Eredeti / Szerkesztett / Osztott* váltóval összehasonlíthatod; az *Osztott* nézetben egy húzható elválasztó mutatja a bal oldalon az eredetit, a jobb oldalon a szerkesztettet. A *Mentés alapértelmezettnek* gombbal a hangulat a következő megnyitáskor is megmarad ezen a gépen; az *Exportálás* / *Importálás* fájlba menti, illetve onnan tölti vissza a három csoport hangulatát (másik gépre, vagy biztonsági mentésnek).
 7. Letöltés: *Ez a kép* vagy *Mind letöltése* (1600 px a hirdetéshez; az eredeti fájl nem változik). Ha a böngésző rákérdez a több letöltésre, engedélyezd.
 
-### 4.8 Beállítások (csak adminisztrátor)
+### 4.8 Szerződések
+
+> **Fontos:** a képernyőn most **minta szövegek** vannak („MINTA SZÖVEG” vízjellel). Ezek csak az elrendezés és a kitöltés kipróbálására valók, nem jogi szövegek, ügyfélnek nem adhatók át. Az Auto26 jóváhagyott szövegét kell beletenni.
+
+1. Válaszd ki a típust: *Bizományi*, *Adásvételi* vagy *Elszámolás*.
+2. Válaszd ki a projektet: az autó és a tulajdonos adatai magukat kitöltik. Adásvételinél add meg a vevőt is.
+3. Töltsd ki az árat, a foglalót, a fizetési módot, a jutalékot, a dátumot és a helyszínt. A jobb oldali lap **közben frissül**; az ár betűvel is megjelenik.
+4. A sárga **[hiányzó adat]** jelölések azt mutatják, mi nincs még kitöltve (a bal oldalon összesítve is). A cégadatokat (székhely, adószám) a *Beállítások* képernyőn adhatod meg.
+5. A **lakcímnél, az okmányszámnál és az aláírásnál pontozott vonal** marad, azokat kézzel kell kitölteni: személyes okmányadatot a szerződés magától nem tölt ki.
+6. A *Nyomtatás / PDF* gomb A4-es lapot ad; a böngésző nyomtatási ablakában „Mentés PDF-ként” is választható.
+
+A szerződés még **nem kerül mentésre** a rendszerben; a nyomtatott vagy PDF változatot kell eltenni.
+
+### 4.9 Beállítások (csak adminisztrátor)
 Az oldalsáv alján, a fogaskerék ikonnal.
 - **Felhasználók és szerepkörök:** a felhasználók listája e-mail-címmel, szerepkörrel és állapottal (*Aktív*, *Meghívva*, *Letiltva*).
   - **Új felhasználó:** az *Új felhasználó* gombbal add meg a nevét, az e-mail-címét és a szerepkörét (felmérő, értékesítő vagy adminisztrátor; a szerepkör mellett látod, mit lát majd). Az új felhasználó **e-mailben kap egy linket**, amelyen maga állítja be a jelszavát (legalább 12 karakter, kis- és nagybetű, szám és speciális karakter), és azonnal be is lép. A link **egyszer használható és rövid ideig érvényes**.
@@ -211,7 +224,7 @@ Az oldalsáv alján, a fogaskerék ikonnal.
 
 ## 7. Mi jön még
 
-- **Szerződések:** a bizományi és az adásvételi szerződés elkészítése az adatokból, élő előnézettel (a jóváhagyott szövegeket várjuk).
+- **Szerződések:** a jóváhagyott szövegek beillesztése, a szerződések mentése a rendszerben és a Drive-ba másolása (most minta szöveggel működik a kitöltés és a nyomtatás).
 - **Telepíthető iOS-alkalmazás** (TestFlight), irányított fotózással; a fotók a fotózás közben feltöltődnek, így az irodában már látszanak. A fotószerkesztő (4.7) ehhez fog csatlakozni.
 - **Integrációk:** számlázás (Billingo), Naptár és Gmail, VIN alapú gyári felszereltség, a Használtautó.hu kitöltése.
 - **Riportok:** elutasítási okok és árrés, ha az ehhez szükséges adatot is rögzítjük.

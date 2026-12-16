@@ -1,0 +1,63 @@
+/* VehicleBuddy – szerződés-motor. Tiszta függvények (böngészőben és node-ban is fut): a sablon (adat) + az adatok → kitöltött blokkok.
+   A sablon szövegét NEM mi írjuk: az A26 jóváhagyott szövege kerül a `szerzodes-sablonok.js`-be; a motor csak a {{mező}} jelölőket tölti ki.
+   Szabályok: a kézzel kitöltendő (személyes) mezők pontozott vonalat kapnak, a hiányzó kötelező mezők jelölve vannak (és összesítve). */
+(function (root) {
+  'use strict';
+  // Személyes adat: a szerződés nem tölti ki magától (okmányadat csak a naplózott megnyitással érhető el); pontozott vonal marad.
+  const MANUAL = new Set(['seller.address', 'seller.id_number', 'seller.mother_name', 'seller.birth', 'seller.bank',
+    'buyer.address', 'buyer.id_number', 'buyer.mother_name', 'buyer.birth', 'car.engine_no', 'car.docs_no', 'car.keys']);
+  // Nem kötelező mezők: üresen az itt megadott szöveg áll.
+  const OPTIONAL = { 'deal.deposit': 'nincs', 'deal.note': '–', 'settlement.costs': '0 Ft' };
+  const LABELS = { 'company.name': 'Cégnév', 'company.address': 'Cím (cégadat)', 'company.tax_no': 'Adószám (cégadat)', 'seller.name': 'Eladó / tulajdonos neve', 'seller.phone': 'Eladó telefonja', 'seller.email': 'Eladó e-mail-címe',
+    'buyer.name': 'Vevő neve', 'buyer.phone': 'Vevő telefonja', 'buyer.email': 'Vevő e-mail-címe', 'car.make': 'Gyártmány', 'car.model': 'Típus', 'car.plate': 'Rendszám', 'car.vin': 'Alvázszám', 'car.year': 'Évjárat', 'car.km': 'Futásteljesítmény',
+    'deal.price': 'Ár', 'deal.price_words': 'Ár betűvel', 'deal.deposit': 'Foglaló', 'deal.payment': 'Fizetési mód', 'deal.date': 'Dátum', 'deal.place': 'Helyszín', 'deal.note': 'Megjegyzés',
+    'consignment.start': 'Bizomány kezdete', 'consignment.until': 'Bizomány lejárata', 'consignment.commission': 'Jutalék', 'settlement.price': 'Eladási ár', 'settlement.commission': 'Jutalék', 'settlement.costs': 'Levonandó költségek', 'settlement.payout': 'Kifizetendő összeg' };
+
+  // Magyar számnév (0 ≤ n < 1 milliárd). 2000 fölött a tagok kötőjellel (kétezer-ötszáz), alatta egybe (ezerötszáz).
+  const ONES = ['', 'egy', 'kettő', 'három', 'négy', 'öt', 'hat', 'hét', 'nyolc', 'kilenc'];
+  const TENS = ['', 'tíz', 'húsz', 'harminc', 'negyven', 'ötven', 'hatvan', 'hetven', 'nyolcvan', 'kilencven'];
+  const TEN_PRE = ['', 'tizen', 'huszon', 'harminc', 'negyven', 'ötven', 'hatvan', 'hetven', 'nyolcvan', 'kilencven'];
+  function under1000(n, tail) {
+    const hu = Math.floor(n / 100), r = n % 100, t = Math.floor(r / 10), o = r % 10, one = o === 2 ? (tail ? 'kettő' : 'két') : ONES[o];
+    let s = hu ? (hu === 1 ? '' : hu === 2 ? 'két' : ONES[hu]) + 'száz' : '';
+    if (t === 0) s += one; else if (o === 0) s += TENS[t]; else s += TEN_PRE[t] + one;
+    return s;
+  }
+  function huNumber(n) {
+    n = Math.round(+n);
+    if (!isFinite(n) || n < 0 || n >= 1e9) return '';
+    if (n === 0) return 'nulla';
+    const m = Math.floor(n / 1e6), th = Math.floor(n / 1000) % 1000, r = n % 1000, parts = [];
+    if (m) parts.push(under1000(m, false) + 'millió');
+    if (th) parts.push(th === 1 ? 'ezer' : under1000(th, false) + 'ezer');
+    if (r) parts.push(under1000(r, true));
+    return n > 2000 ? parts.join('-') : parts.join('');
+  }
+
+  // A sablon blokkjai: {h:'cím'} | {p:'szöveg'} | {li:'pont'} | {sig:['Bal felirat','Jobb felirat']}; a szövegben {{kulcs}}.
+  function fill(text, data, missing) {
+    const out = [], re = /\{\{\s*([\w.]+)\s*\}\}/g; let last = 0, m;
+    while ((m = re.exec(text))) {
+      if (m.index > last) out.push({ t: 'text', v: text.slice(last, m.index) });
+      const k = m[1], v = data[k] == null ? '' : String(data[k]).trim();
+      if (MANUAL.has(k)) out.push({ t: 'blank', key: k });
+      else if (v) out.push({ t: 'text', v });
+      else if (k in OPTIONAL) out.push({ t: 'text', v: OPTIONAL[k] });
+      else { const label = LABELS[k] || k; out.push({ t: 'missing', key: k, label }); if (!missing.includes(label)) missing.push(label); }
+      last = m.index + m[0].length;
+    }
+    if (last < text.length) out.push({ t: 'text', v: text.slice(last) });
+    return out;
+  }
+  function render(tpl, data) {
+    const missing = [];
+    const blocks = tpl.blocks.map(b => b.sig ? { sig: b.sig.map(s => fill(s, data, missing)) } : b.h != null ? { h: fill(b.h, data, missing) } : b.li != null ? { li: fill(b.li, data, missing) } : { p: fill(b.p, data, missing) });
+    return { title: tpl.title, sample: !!tpl.sample, blocks, missing };
+  }
+  const digits = v => { const n = parseInt(String(v == null ? '' : v).replace(/\D/g, ''), 10); return isNaN(n) ? null : n; };
+  const money = n => n == null ? '' : new Intl.NumberFormat('hu-HU').format(n).replace(/ | /g, ' ') + ' Ft';
+  const moneyWords = n => n == null ? '' : huNumber(n) + ' forint';
+
+  const api = { huNumber, render, fill, digits, money, moneyWords, MANUAL, OPTIONAL, LABELS };
+  if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.Szerzodes = api;
+})(typeof window !== 'undefined' ? window : globalThis);

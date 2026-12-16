@@ -54,7 +54,7 @@
   const STAGE_NAME = Object.fromEntries(STAGES);
   const STAGE_PILL = { lead: 'plan', intake: 'plan', inspection: 'prog', prep: 'prog', listing: 'part', sales: 'part', deal: 'ok', closed: 'ok' };
   const INSPECTOR_NAV = ['projects', 'stock']; // a felmérő csak a projekteket és a készletet látja; a többi képernyő jogosultság nélkül üres
-  const NAV = [['projects', 'Projektek', 'list', true], ['leads', 'Érdeklődők', 'users', true], ['stock', 'Készlet', 'car', true], ['docs', 'Okmányok', 'scan', true], ['contracts', 'Szerződések', 'file'], ['prep', 'Felkészítés', 'wrench', true], ['foto', 'Fotószerkesztő', 'image', true, 'foto.html'], ['reports', 'Riportok', 'chart', true]];
+  const NAV = [['projects', 'Projektek', 'list', true], ['leads', 'Érdeklődők', 'users', true], ['stock', 'Készlet', 'car', true], ['docs', 'Okmányok', 'scan', true], ['contracts', 'Szerződések', 'file', true], ['prep', 'Felkészítés', 'wrench', true], ['foto', 'Fotószerkesztő', 'image', true, 'foto.html'], ['reports', 'Riportok', 'chart', true]];
 
   // ---------- állapot ----------
   const S = { user: null, profile: null, profiles: {}, projects: null, contacts: null, csel: null, cfilter: '', cq: '', cevents: [], clinks: [], cdoc: null, error: '', view: localStorage.getItem('vb-view') || 'list', stage: '', q: '', kstage: '', kq: '', rperiod: 90, rcosts: null, pstage: 'prep', psel: null, costs: [], costTot: {}, cdel: null, sel: null, events: [], settings: {}, users: null, usersErr: '' };
@@ -205,9 +205,20 @@
       h('button', { class: 'btn', onclick: signOut }, 'Kilépés'))));
   }
   async function signOut() { await sb.auth.signOut(); S.user = S.profile = S.projects = null; S.sel = null; renderLogin(); }
+  // Betöltési vázak: a tényleges elrendezés formáját követik, hogy ne ugráljon a tartalom (aria-busy a segédeszközöknek)
+  const skelRows = (n, hgt = 16) => h('div', { class: 'skel-rows', 'aria-busy': 'true' }, Array.from({ length: n }, (_, i) => h('span', { class: 'skeleton', style: `height:${hgt}px;width:${[100, 82, 92][i % 3]}%` })));
+  const skelView = () => h('div', { class: 'card', style: 'padding:16px', 'aria-busy': 'true' }, skelRows(6, 36));
+  let slowT;
   function renderLoading() {
-    $('#app').replaceChildren(h('div', { class: 'shell' }, h('nav', { class: 'rail' }), h('div', { class: 'work' }, h('div', { class: 'topbar' }), h('main', { 'aria-busy': 'true' },
-      h('div', { class: 'card', style: 'padding:16px;display:grid;gap:12px' }, [0, 1, 2, 3, 4].map(() => h('span', { class: 'skeleton', style: 'height:36px' })))))));
+    clearTimeout(slowT);
+    const route = location.hash.slice(2) || 'projects', sk = (w, hh, x = '') => h('span', { class: 'skeleton', style: `height:${hh}px;width:${w};${x}` });
+    const top = ['stock', 'reports'].includes(route) ? h('div', { class: 'stats' }, [0, 1, 2, 3].map(() => sk('auto', 84)))
+      : h('div', { class: 'chips' }, [0, 1, 2, 3, 4, 5].map(() => sk('90px', 32, 'border-radius:var(--r-pill)')));
+    $('#app').replaceChildren(h('div', { class: 'shell' }, h('nav', { class: 'rail', 'aria-hidden': 'true' }, h('div', { class: 'logo-mark' }, 'VB'), [0, 1, 2, 3, 4, 5].map(() => sk('28px', 28, 'margin:8px 0;opacity:.35'))),
+      h('div', { class: 'work' }, h('div', { class: 'topbar' }, sk('140px', 24)), h('main', { 'aria-busy': 'true' }, top,
+        h('div', { class: 'card', style: 'padding:16px;display:grid;gap:12px' }, [0, 1, 2, 3, 4, 5].map(() => sk('auto', 36))),
+        h('p', { id: 'slow', role: 'status', style: 'color:var(--ink-2);margin:12px 0 0' })))));
+    slowT = setTimeout(() => { const n = $('#slow'); if (n) n.replaceChildren('Lassan töltődik. ', h('button', { class: 'btn sm', onclick: () => enter() }, 'Újra')); }, 10000);
   }
 
   // ---------- megjelenítés ----------
@@ -226,6 +237,7 @@
   }
 
   function render(keepDrawerFocus) {
+    clearTimeout(slowT);
     const app = $('#app');
     if (!S.sel) { $('.drawer') && $('.drawer').remove(); $('.drawer-bg') && $('.drawer-bg').remove(); }
     const nav = h('nav', { class: 'rail', 'aria-label': 'Fő menü' },
@@ -241,7 +253,7 @@
     const live = NAV.find(n => n[0] === route && n[3]);
     const title = route === 'settings' ? 'Beállítások' : (NAV.find(n => n[0] === route) || NAV[0])[1];
     document.title = title + ' – VehicleBuddy iroda';
-    const body = route === 'leads' ? leadsView() : route === 'stock' ? stockView() : route === 'docs' ? docsView() : route === 'prep' ? prepView() : route === 'reports' ? reportsView() : route === 'settings' ? settingsView() : live || route === 'projects' ? projectsView() : placeholder(title);
+    const body = route === 'leads' ? leadsView() : route === 'stock' ? stockView() : route === 'docs' ? docsView() : route === 'prep' ? prepView() : route === 'reports' ? reportsView() : route === 'settings' ? settingsView() : route === 'contracts' ? contractsView() : live || route === 'projects' ? projectsView() : placeholder(title);
     const searchBox = (get, set, ph) => h('div', { class: 'search' }, ico('search'), h('input', { type: 'search', placeholder: ph, 'aria-label': 'Keresés', value: get(), oninput: e => { set(e.target.value); const pos = e.target.selectionStart; renderBody(); const i = $('.search input'); i.focus(); i.setSelectionRange(pos, pos); } }));
     const controls = route === 'projects' ? [searchBox(() => S.q, v => { S.q = v; }, 'Keresés: rendszám, autó, eladó…'),
           h('div', { class: 'seg', role: 'group', 'aria-label': 'Nézet' },
@@ -260,7 +272,7 @@
   const placeholder = t => h('div', { class: 'card empty' }, h('div', { class: 'circle' }, ico('inbox')), h('h3', {}, t), h('p', {}, 'Ez a képernyő a következő fázisban készül.'));
 
   function projectsView() {
-    if (S.projects == null) return placeholder('Betöltés…');
+    if (S.projects == null) return skelView();
     const all = S.projects, list = visible();
     const count = k => all.filter(p => p.stage === k).length;
     const chips = h('div', { class: 'chips' },
@@ -299,7 +311,7 @@
   }
 
   // ---------- részletpanel ----------
-  async function openDrawer(id) { S.sel = id; await loadEvents(id); render(); const c = $('.drawer .icon-btn'); if (c) c.focus(); }
+  async function openDrawer(id) { S.sel = id; S.events = []; S.evLoading = true; render(); await loadEvents(id); if (S.sel !== id) return; S.evLoading = false; render(); const c = $('.drawer .icon-btn'); if (c) c.focus(); }
   function closeDrawer() { S.sel = null; render(); }
   function drawer() {
     const p = S.projects.find(x => x.id === S.sel); if (!p) return;
@@ -321,14 +333,14 @@
         h('div', { class: 'grid2' }, fld('Listaár (Ft)', bind('list_price', 'number', v => v === '' ? null : Math.round(+v))), fld('Következő lépés', bind('next_step'))),
         h('div', {}, h('h3', { style: 'font-size:14px;margin-bottom:8px' }, 'Napló'),
           w ? h('div', { class: 'field', style: 'margin-bottom:12px' }, note, h('div', { style: 'display:flex;justify-content:flex-end;margin-top:6px' }, h('button', { class: 'btn sm', onclick: async () => { const t = note.value.trim(); if (!t) return; await logEvent(p.id, 'note', t); await loadEvents(p.id); render(); } }, 'Hozzáadás'))) : null,
-          S.events.length ? h('ul', { class: 'timeline' }, S.events.map(ev => h('li', {}, h('div', {}, ev.text, h('small', {}, [fmtDT(ev.at), (S.profiles[ev.by] || {}).name].filter(Boolean).join(' · '))))))
+          S.evLoading ? skelRows(3) : S.events.length ? h('ul', { class: 'timeline' }, S.events.map(ev => h('li', {}, h('div', {}, ev.text, h('small', {}, [fmtDT(ev.at), (S.profiles[ev.by] || {}).name].filter(Boolean).join(' · '))))))
             : h('div', { style: 'color:var(--ink-2)' }, 'Még nincs bejegyzés.'))));
     $('.drawer-bg') && $('.drawer-bg').remove(); $('.drawer') && $('.drawer').remove();
     document.body.append(h('div', { class: 'drawer-bg', onclick: closeDrawer }), el);
   }
 
 
-  const bodyView = () => { const r = location.hash.slice(2) || 'projects'; return r === 'leads' ? leadsView() : r === 'stock' ? stockView() : r === 'docs' ? docsView() : r === 'prep' ? prepView() : r === 'reports' ? reportsView() : r === 'settings' ? settingsView() : projectsView(); };
+  const bodyView = () => { const r = location.hash.slice(2) || 'projects'; return r === 'leads' ? leadsView() : r === 'stock' ? stockView() : r === 'docs' ? docsView() : r === 'prep' ? prepView() : r === 'contracts' ? contractsView() : r === 'reports' ? reportsView() : r === 'settings' ? settingsView() : projectsView(); };
 
   // ---------- Készlet ----------
   // Készleten az az autó van, amelyik már a felkészítésnél tart, és a projektje aktív (az eladásig, az üzletkötésig).
@@ -338,7 +350,7 @@
   const stockDays = p => Math.max(0, Math.floor((Date.now() - new Date(p.consignment_start ? p.consignment_start + 'T00:00:00' : p.created_at)) / dayMs));
   const num = v => v == null || v === '' ? '–' : new Intl.NumberFormat('hu-HU').format(v);
   function stockView() {
-    if (S.projects == null) return placeholder('Betöltés…');
+    if (S.projects == null) return skelView();
     if (S.error) return h('div', { class: 'card empty' }, h('h3', {}, 'Nem sikerült betölteni'), h('p', {}, 'A hiba: ' + S.error), h('button', { class: 'btn', onclick: () => refresh() }, 'Újra'));
     const all = S.projects.filter(p => p.status === 'active' && STOCK_STAGES.includes(p.stage));
     const days = all.map(stockDays);
@@ -379,12 +391,12 @@
   const DOC_FIELDS = [['birth_name', 'Születési név'], ['mother_name', 'Anyja neve'], ['birth_place', 'Születési hely'], ['birth_date', 'Születési idő', 'date'], ['id_number', 'Okmányszám'], ['address', 'Lakcím'], ['address_card_no', 'Lakcímkártya száma']];
   const cName = c => c.name || 'Névtelen';
   async function openContact(id) {
-    S.csel = id; S.cdoc = null; S.cevents = []; S.clinks = []; renderBody();
+    S.csel = id; S.cdoc = null; S.cevents = []; S.clinks = []; S.cLoading = true; renderBody();
     const [ev, ln] = await Promise.all([
       sb.from('contact_events').select('*').eq('contact_id', id).order('at', { ascending: false }),
       sb.from('project_contacts').select('*, project:projects(id,stage,vehicle:vehicles(make,model,plate))').eq('contact_id', id)]);
     if (S.csel !== id) return;
-    S.cevents = ev.data || []; S.clinks = ln.data || [];
+    S.cevents = ev.data || []; S.clinks = ln.data || []; S.cLoading = false;
     renderBody();
   }
   async function patchContact(c, patch) {
@@ -399,7 +411,7 @@
   }
   function leadsView() {
     if (!canWrite()) return h('div', { class: 'card empty' }, h('h3', {}, 'Nincs jogosultságod'), h('p', {}, 'Az érdeklődők az értékesítők és az adminisztrátorok számára érhetők el.'));
-    if (S.contacts == null) return placeholder('Betöltés…');
+    if (S.contacts == null) return skelView();
     if (S.error) return h('div', { class: 'card empty' }, h('h3', {}, 'Nem sikerült betölteni'), h('p', {}, 'A hiba: ' + S.error), h('button', { class: 'btn', onclick: () => refresh() }, 'Újra'));
     const q = S.cq.trim().toLowerCase();
     const count = k => S.contacts.filter(c => !k || c.kind === k).length;
@@ -438,12 +450,12 @@
         fld('Következő lépés', bind('next_step')),
         h('div', {}, h('h3', { style: 'font-size:14px;margin-bottom:8px' }, 'Autók'),
           cars.length ? cars.map(x => h('a', { class: 'carlink', href: '#/projects', onclick: () => { S.sel = x.p.id; } }, h('b', {}, [x.p.vehicle && x.p.vehicle.make, x.p.vehicle && x.p.vehicle.model].filter(Boolean).join(' ') || 'Ismeretlen autó'), h('small', {}, [x.role, x.p.vehicle && x.p.vehicle.plate, STAGE_NAME[x.p.stage]].filter(Boolean).join(' · '))))
-            : h('div', { style: 'color:var(--ink-2)' }, 'Még nincs kapcsolt autó.')),
+            : S.cLoading ? skelRows(1, 36) : h('div', { style: 'color:var(--ink-2)' }, 'Még nincs kapcsolt autó.')),
         docs,
         h('div', {}, h('h3', { style: 'font-size:14px;margin-bottom:8px' }, 'Előzmények'),
           h('div', { class: 'field', style: 'margin-bottom:12px;gap:6px' }, h('div', { class: 'grid2' }, evType, h('span')), evText,
             h('div', { style: 'display:flex;justify-content:flex-end' }, h('button', { class: 'btn sm', onclick: async () => { const t = evText.value.trim(); if (!t && evType.value === 'note') return; if (await addContactEvent(c.id, evType.value, t || EV_TYPES[evType.value])) openContact(c.id); } }, 'Hozzáadás'))),
-          S.cevents.length ? h('ul', { class: 'timeline' }, S.cevents.map(ev => h('li', {}, h('div', {}, h('b', {}, EV_TYPES[ev.type] || ev.type), ev.text && ev.text !== EV_TYPES[ev.type] ? ' · ' + ev.text : '', h('small', {}, [fmtDT(ev.at), (S.profiles[ev.by] || {}).name].filter(Boolean).join(' · '))))))
+          S.cLoading ? skelRows(3) : S.cevents.length ? h('ul', { class: 'timeline' }, S.cevents.map(ev => h('li', {}, h('div', {}, h('b', {}, EV_TYPES[ev.type] || ev.type), ev.text && ev.text !== EV_TYPES[ev.type] ? ' · ' + ev.text : '', h('small', {}, [fmtDT(ev.at), (S.profiles[ev.by] || {}).name].filter(Boolean).join(' · '))))))
             : h('div', { style: 'color:var(--ink-2)' }, 'Még nincs bejegyzés.'))));
   }
   // személyes okmányadat: csak a naplózó függvényeken át (open_/save_contact_documents); alapból zárva
@@ -527,7 +539,7 @@
   }
   function prepView() {
     if (!canWrite()) return h('div', { class: 'card empty' }, h('h3', {}, 'Nincs jogosultság'), h('p', {}, 'A felkészítés az értékesítők és az adminisztrátorok számára érhető el.'));
-    if (S.projects == null) return placeholder('Betöltés…');
+    if (S.projects == null) return skelView();
     if (S.error) return h('div', { class: 'card empty' }, h('h3', {}, 'Nem sikerült betölteni'), h('p', {}, 'A hiba: ' + S.error), h('button', { class: 'btn', onclick: () => refresh() }, 'Újra'));
     const act = S.projects.filter(p => p.status === 'active' && ['prep', 'listing'].includes(p.stage));
     const list = act.filter(p => p.stage === S.pstage).sort((a, b) => stockDays(b) - stockDays(a));
@@ -567,6 +579,76 @@
 
 
   // ---------- Beállítások (csak admin) ----------
+  // ---------- Szerződések (a szöveg adat: szerzodes-sablonok.js; a motor: szerzodes.js) ----------
+  // Egyelőre MINTA szövegekkel; nincs mentés (a `contracts` tábla migrációja jóváhagyásra vár), a kimenet a nyomtatás / PDF.
+  // Személyes okmányadatot a szerződés nem tölt ki (az csak a naplózott „Megnyitás”-sal érhető el): ott pontozott vonal marad.
+  const CT_KINDS = [['consignment', 'Bizományi'], ['sale', 'Adásvételi'], ['settlement', 'Elszámolás']];
+  function contractsView() {
+    if (!canWrite()) return h('div', { class: 'card empty' }, h('h3', {}, 'Nincs jogosultság'), h('p', {}, 'A szerződések az értékesítők és az adminisztrátorok számára érhetők el.'));
+    if (S.projects == null || S.contacts == null) return skelView();
+    const SZ = window.Szerzodes, tpls = (window.VB_CONTRACTS || {}).templates || [];
+    const C = S.ct || (S.ct = { kind: 'consignment', project: '', buyer: '', price: '', deposit: '', payment: 'Átutalás', date: ymd(new Date()), place: 'Budapest', commission: '', commissionFt: '', costs: '', note: '' });
+    const tpl = tpls.find(t => t.kind === C.kind);
+    const proj = () => S.projects.find(x => x.id === C.project) || null;
+    const fmtD = d => d ? new Date(d + 'T00:00:00').toLocaleDateString('hu-HU', { year: 'numeric', month: 'long', day: 'numeric' }) : '';
+    const nf = n => n == null ? '' : new Intl.NumberFormat('hu-HU').format(n).replace(/ | /g, ' ');
+    function data() {
+      const p = proj(), v = (p && p.vehicle) || {}, co = S.settings.company || {}, byId = id => (id && S.contacts.find(c => c.id === id)) || null;
+      const sel = byId(p && p.seller_id) || (p && p.seller) || {}, buy = byId(C.buyer || (p && p.buyer_id)) || {};
+      const price = SZ.digits(C.price), dep = SZ.digits(C.deposit), com = SZ.digits(C.commissionFt), cost = SZ.digits(C.costs);
+      return {
+        'company.name': co.name || brand.name, 'company.address': co.address, 'company.tax_no': co.tax_no,
+        'seller.name': sel.name, 'seller.phone': sel.phone, 'seller.email': sel.email, 'buyer.name': buy.name, 'buyer.phone': buy.phone, 'buyer.email': buy.email,
+        'car.make': v.make, 'car.model': v.model, 'car.plate': v.plate, 'car.vin': v.vin, 'car.year': v.year, 'car.km': v.km != null ? nf(v.km) + ' km' : '',
+        'deal.price': SZ.money(price), 'deal.price_words': SZ.moneyWords(price), 'deal.deposit': dep ? SZ.money(dep) : '', 'deal.payment': C.payment, 'deal.date': fmtD(C.date), 'deal.place': C.place, 'deal.note': C.note,
+        'consignment.start': fmtD(p && p.consignment_start), 'consignment.until': fmtD(p && p.consignment_until), 'consignment.commission': C.commission,
+        'settlement.price': SZ.money(price), 'settlement.commission': SZ.money(com), 'settlement.costs': cost ? SZ.money(cost) : '', 'settlement.payout': price != null && com != null ? SZ.money(price - com - (cost || 0)) : ''
+      };
+    }
+    const partEl = x => x.t === 'text' ? document.createTextNode(x.v) : x.t === 'blank' ? h('span', { class: 'blank', 'aria-label': 'kézzel kitöltendő' }) : h('mark', { class: 'miss', title: 'Hiányzó adat' }, '[' + x.label + ']');
+    const paperEl = r => {
+      const kids = []; let ul = null;
+      for (const b of r.blocks) {
+        if (b.li) { if (!ul) { ul = h('ul', {}); kids.push(ul); } ul.append(h('li', {}, b.li.map(partEl))); continue; }
+        ul = null;
+        kids.push(b.h ? h('h2', {}, b.h.map(partEl)) : b.p ? h('p', {}, b.p.map(partEl)) : h('div', { class: 'sigs' }, b.sig.map(x => h('div', {}, h('span', { class: 'line' }), h('small', {}, x.map(partEl))))));
+      }
+      return h('article', { class: 'paper' + (r.sample ? ' sample' : ''), 'aria-label': 'Szerződés előnézet' },
+        h('header', {}, brand.logo ? h('img', { src: brand.logo, alt: (S.settings.company && S.settings.company.name) || brand.name }) : h('b', {}, (S.settings.company && S.settings.company.name) || brand.name)), h('h1', {}, r.title), kids);
+    };
+    const paperBox = h('div', { class: 'paper-wrap' }), status = h('div', { class: 'cstatus', role: 'status' });
+    const upd = () => {
+      if (!tpl) { paperBox.replaceChildren(h('p', {}, 'Nincs sablon ehhez a típushoz.')); return; }
+      const r = SZ.render(tpl, data());
+      paperBox.replaceChildren(paperEl(r));
+      status.replaceChildren(
+        r.missing.length ? h('div', {}, h('span', { class: 'pill ask' }, r.missing.length + ' hiányzó adat'), h('ul', { class: 'cmiss' }, r.missing.map(m => h('li', {}, m)))) : h('span', { class: 'pill ok' }, 'Minden adat megvan'),
+        r.sample ? h('p', { class: 'cwarn' }, 'Ez MINTA szöveg, nem jogi szöveg: az Auto26 jóváhagyott szövegével kell lecserélni. Ügyfélnek nem adható át.') : null,
+        h('p', { class: 'cnote' }, 'A lakcím, az okmányszám és az aláírás kézzel töltendő (pontozott vonal): személyes adatot a szerződés nem tölt ki magától.'));
+    };
+    const inp = (key, label, type = 'text', extra = {}) => h('div', { class: 'field' }, h('label', {}, label), h('input', { type, value: C[key] || '', autocomplete: 'off', ...extra, oninput: e => { C[key] = e.target.value; upd(); } }));
+    const projSel = h('select', { 'aria-label': 'Projekt', onchange: e => { C.project = e.target.value; const p = proj(); C.price = p && p.list_price ? String(p.list_price) : ''; C.buyer = ''; renderBody(); } }, h('option', { value: '' }, 'Válassz projektet…'),
+      [...S.projects].sort((a, b) => (a.status === 'closed') - (b.status === 'closed')).map(p => h('option', { value: p.id, selected: p.id === C.project }, `${(p.vehicle && p.vehicle.plate) || '–'} · ${carName(p)}${p.seller ? ' – ' + p.seller.name : ''}`)));
+    const buyerSel = h('select', { 'aria-label': 'Vevő', onchange: e => { C.buyer = e.target.value; upd(); } }, h('option', { value: '' }, 'Válassz vevőt…'),
+      [...S.contacts].sort((a, b) => (b.kind === 'buyer') - (a.kind === 'buyer')).map(c => h('option', { value: c.id, selected: c.id === (C.buyer || (proj() && proj().buyer_id)) }, cName(c) + ' (' + KINDS[c.kind] + ')')));
+    const paySel = h('select', { 'aria-label': 'Fizetési mód', onchange: e => { C.payment = e.target.value; upd(); } }, ['Átutalás', 'Készpénz', 'Vegyes'].map(o => h('option', { value: o, selected: C.payment === o }, o)));
+    const fld = (l, el) => h('div', { class: 'field' }, h('label', {}, l), el);
+    const form = h('aside', { class: 'card cform' },
+      h('div', { class: 'seg', role: 'group', 'aria-label': 'Szerződés típusa' }, CT_KINDS.map(([k, l]) => h('button', { 'aria-pressed': C.kind === k, onclick: () => { C.kind = k; renderBody(); } }, l))),
+      fld('Projekt (autó és tulajdonos)', projSel),
+      C.kind === 'sale' ? fld('Vevő', buyerSel) : null,
+      inp('price', C.kind === 'consignment' ? 'Minimális eladási ár (Ft)' : C.kind === 'sale' ? 'Vételár (Ft)' : 'Eladási ár (Ft)', 'text', { inputmode: 'numeric' }),
+      C.kind === 'sale' ? h('div', { class: 'grid2' }, inp('deposit', 'Foglaló (Ft)', 'text', { inputmode: 'numeric' }), fld('Fizetési mód', paySel)) : null,
+      C.kind === 'consignment' ? inp('commission', 'Jutalék (szabad szöveg)', 'text', { placeholder: 'pl. a szabály az A26-tól tisztázandó' }) : null,
+      C.kind === 'settlement' ? h('div', { class: 'grid2' }, inp('commissionFt', 'Jutalék (Ft)', 'text', { inputmode: 'numeric' }), inp('costs', 'Levonandó költség (Ft)', 'text', { inputmode: 'numeric' })) : null,
+      h('div', { class: 'grid2' }, inp('date', 'Dátum', 'date'), inp('place', 'Helyszín')),
+      C.kind !== 'settlement' ? inp('note', 'Megjegyzés') : null,
+      status, h('button', { class: 'btn primary', style: 'justify-content:center', onclick: () => window.print() }, 'Nyomtatás / PDF'),
+      h('small', { class: 'cnote' }, 'A böngésző nyomtatási ablakában „Mentés PDF-ként” is választható. A szerződés még nem kerül mentésre a rendszerben.'));
+    upd();
+    return h('div', { class: 'csplit' }, form, paperBox);
+  }
+
   // A `settings` tábla kulcsai: company (cégadatok), list.cost_types, list.lead_statuses. Hiányuknál a brand.js alapértéke él.
   async function loadSettings() {
     const r = await sb.from('settings').select('key, value');
@@ -631,7 +713,7 @@
     const users = (S.users || []).slice().sort((a, b) => (a.name || a.email || '').localeCompare(b.name || b.email || '', 'hu'));
     const usersCard = card('Felhasználók és szerepkörök', 'Az új felhasználó e-mailben kap linket, amivel maga állítja be a jelszavát. A szerepkört itt bármikor módosíthatod.',
       h('div', { style: 'display:flex;justify-content:flex-end' }, h('button', { class: 'btn primary', onclick: inviteDialog }, ico('plus'), 'Új felhasználó')),
-      S.usersErr ? h('div', { class: 'err', role: 'alert' }, 'A felhasználók listája nem tölthető be: ' + S.usersErr) : S.users == null ? h('p', { style: 'margin:0' }, 'Betöltés…') :
+      S.usersErr ? h('div', { class: 'err', role: 'alert' }, 'A felhasználók listája nem tölthető be: ' + S.usersErr) : S.users == null ? skelRows(4, 40) :
       h('div', { style: 'overflow-x:auto;min-width:0' }, h('table', {}, h('thead', {}, h('tr', {}, h('th', {}, 'Felhasználó'), h('th', {}, 'Szerepkör'), h('th', {}, 'Állapot'), h('th', {}, ''))), h('tbody', {}, users.map(u => { const me = u.id === S.user.id, st = USER_STATUS[u.status] || ['plan', u.status];
         return h('tr', {},
           h('td', {}, h('b', {}, u.name || 'Névtelen'), h('small', {}, u.email + (me ? ' · te vagy' : ''))),
@@ -689,7 +771,7 @@
   }
   function reportsView() {
     if (!canWrite()) return h('div', { class: 'card empty' }, h('h3', {}, 'Nincs jogosultság'), h('p', {}, 'A riportok az értékesítők és az adminisztrátorok számára érhetők el.'));
-    if (S.projects == null) return placeholder('Betöltés…');
+    if (S.projects == null) return skelView();
     if (S.error) return h('div', { class: 'card empty' }, h('h3', {}, 'Nem sikerült betölteni'), h('p', {}, 'A hiba: ' + S.error), h('button', { class: 'btn', onclick: () => refresh() }, 'Újra'));
     if (S.rcosts == null) loadReportCosts();
     const d = S.rperiod, P = S.projects.filter(p => !p.deleted);
@@ -717,7 +799,7 @@
       card('Érdeklődők állapot szerint', 'Csak az érdeklődő típusúak.', barList(byStatus))];
     if (isAdmin()) {
       const costs = (S.rcosts || []).filter(c => !d || inPeriod(c.incurred_on + 'T00:00:00', d)), byType = Object.entries(costs.reduce((m, c) => { m[c.type] = (m[c.type] || 0) + Number(c.amount); return m; }, {})).sort((a, b) => b[1] - a[1]);
-      grid.push(card('Felkészítési költség típus szerint', `Összesen ${money(costs.reduce((a, c) => a + Number(c.amount), 0))} (csak admin látja)`, S.rcosts == null ? h('p', { style: 'margin:0' }, 'Betöltés…') : barList(byType, v => money(v))));
+      grid.push(card('Felkészítési költség típus szerint', `Összesen ${money(costs.reduce((a, c) => a + Number(c.amount), 0))} (csak admin látja)`, S.rcosts == null ? skelRows(4, 18) : barList(byType, v => money(v))));
     }
     return h('div', {}, chips, cards, h('div', { class: 'rgrid' }, grid),
       h('p', { style: 'color:var(--ink-2);font-size:13px;margin-top:16px' }, 'Az elutasítási okok és az árrés riportja akkor jön, amikor az adatbevitel (elutasítás oka, jutalék és eladási ár) elkészül.'));
@@ -783,7 +865,7 @@
   }
   function docsView() {
     if (!canWrite()) return h('div', { class: 'card empty' }, h('h3', {}, 'Nincs jogosultság'), h('p', {}, 'Az okmányok az értékesítők és az adminisztrátorok számára érhetők el.'));
-    if (S.projects == null) return placeholder('Betöltés…');
+    if (S.projects == null) return skelView();
     const seg = h('div', { class: 'seg', role: 'group', 'aria-label': 'Okmány típusa', style: 'margin-bottom:16px;display:inline-flex' },
       h('button', { 'aria-pressed': D.mode === 'car', onclick: () => { if (D.mode !== 'car') { docsReset(); D.mode = 'car'; renderBody(); } } }, 'Forgalmi (autó)'),
       h('button', { 'aria-pressed': D.mode === 'person', onclick: () => { if (D.mode !== 'person') { docsReset(); D.mode = 'person'; renderBody(); } } }, 'Személyi / lakcímkártya (ügyfél)'));
@@ -827,7 +909,7 @@
     return h('div', { class: 'card', style: 'padding:16px;display:grid;gap:12px;align-content:start' }, h('h3', { style: 'font-size:14px' }, '2. Kiolvasás és ellenőrzés'), body);
   }
   function docsPerson() {
-    if (S.contacts == null) return h('div', { class: 'card', style: 'padding:16px' }, 'Betöltés…');
+    if (S.contacts == null) return skelView();
     const sel = h('select', { onchange: e => { D.contact = e.target.value; D.fields = {}; renderBody(); } }, h('option', { value: '' }, 'Válassz ügyfelet…'),
       S.contacts.map(c => h('option', { value: c.id, selected: c.id === D.contact }, cName(c) + ' (' + KINDS[c.kind] + ')')));
     const inputs = DOC_FIELDS.map(([k, l, t]) => h('div', { class: 'field' }, h('label', {}, l), h('input', { type: t || 'text', value: D.fields[k] || '', autocomplete: 'off', oninput: e => { D.fields[k] = e.target.value; } })));
