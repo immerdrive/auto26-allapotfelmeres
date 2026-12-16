@@ -623,6 +623,17 @@
     S.ct = { ...CT_EMPTY(), ...form, kind: c.kind, project: c.project_id, buyer: c.buyer_id || '', id: c.id, status: c.status, snapshot: f.snapshot || null, sample: !!f.sample };
     S.ctMode = 'edit'; renderBody();
   }
+  const ctPartEl = x => x.t === 'text' ? document.createTextNode(x.v) : x.t === 'blank' ? h('span', { class: 'blank', 'aria-label': 'kézzel kitöltendő' }) : h('mark', { class: 'miss', title: 'Hiányzó adat' }, '[' + x.label + ']');
+  const ctPaperEl = r => {
+    const kids = []; let ul = null;
+    for (const b of r.blocks) {
+      if (b.li) { if (!ul) { ul = h('ul', {}); kids.push(ul); } ul.append(h('li', {}, b.li.map(ctPartEl))); continue; }
+      ul = null;
+      kids.push(b.h ? h('h2', {}, b.h.map(ctPartEl)) : b.p ? h('p', {}, b.p.map(ctPartEl)) : h('div', { class: 'sigs' }, b.sig.map(x => h('div', {}, h('span', { class: 'line' }), h('small', {}, x.map(ctPartEl))))));
+    }
+    const cn = (S.settings.company && S.settings.company.name) || brand.name;
+    return h('article', { class: 'paper' + (r.sample ? ' sample' : ''), 'aria-label': 'Szerződés előnézet' }, h('header', {}, brand.logo ? h('img', { src: brand.logo, alt: cn }) : h('b', {}, cn)), h('h1', {}, r.title), kids);
+  };
   function ctEditor() {
     const SZ = window.Szerzodes, C = S.ct || (S.ct = CT_EMPTY());
     const ro = !!C.id && C.status !== 'draft'; // véglegesített / aláírt / érvénytelen: csak a mentett példány látszik, nem szerkeszthető
@@ -643,23 +654,12 @@
         'settlement.price': SZ.money(price), 'settlement.commission': SZ.money(com), 'settlement.costs': cost ? SZ.money(cost) : '', 'settlement.payout': price != null && com != null ? SZ.money(price - com - (cost || 0)) : ''
       };
     }
-    const partEl = x => x.t === 'text' ? document.createTextNode(x.v) : x.t === 'blank' ? h('span', { class: 'blank', 'aria-label': 'kézzel kitöltendő' }) : h('mark', { class: 'miss', title: 'Hiányzó adat' }, '[' + x.label + ']');
-    const paperEl = r => {
-      const kids = []; let ul = null;
-      for (const b of r.blocks) {
-        if (b.li) { if (!ul) { ul = h('ul', {}); kids.push(ul); } ul.append(h('li', {}, b.li.map(partEl))); continue; }
-        ul = null;
-        kids.push(b.h ? h('h2', {}, b.h.map(partEl)) : b.p ? h('p', {}, b.p.map(partEl)) : h('div', { class: 'sigs' }, b.sig.map(x => h('div', {}, h('span', { class: 'line' }), h('small', {}, x.map(partEl))))));
-      }
-      const cn = (S.settings.company && S.settings.company.name) || brand.name;
-      return h('article', { class: 'paper' + (r.sample ? ' sample' : ''), 'aria-label': 'Szerződés előnézet' }, h('header', {}, brand.logo ? h('img', { src: brand.logo, alt: cn }) : h('b', {}, cn)), h('h1', {}, r.title), kids);
-    };
     const paperBox = h('div', { class: 'paper-wrap' }), status = h('div', { class: 'cstatus', role: 'status' }), acts = h('div', { class: 'cacts' });
     let res = null;
     const upd = () => {
       if (ro) res = C.snapshot; else if (tpl) res = SZ.render(tpl, data()); else res = null;
       if (!res) { paperBox.replaceChildren(h('p', {}, 'Nincs sablon ehhez a típushoz.')); status.replaceChildren(); return; }
-      paperBox.replaceChildren(paperEl(res));
+      paperBox.replaceChildren(ctPaperEl(res));
       const st = CT_STATUS[C.status] || CT_STATUS.draft;
       status.replaceChildren(...[
         C.id ? h('div', {}, h('span', { class: 'pill ' + st[0] }, st[1]), ro ? h('small', { class: 'cnote', style: 'margin-left:8px' }, 'A mentett példány nem szerkeszthető.') : null) : null,
@@ -763,7 +763,7 @@
     const f = { name: h('input', { autocomplete: 'off' }), email: h('input', { type: 'email', autocomplete: 'off' }),
       role: h('select', {}, h('option', { value: 'inspector' }, 'Felmérő'), h('option', { value: 'sales' }, 'Értékesítő'), h('option', { value: 'admin' }, 'Adminisztrátor')) };
     const err = h('div', { class: 'err', role: 'alert' }), desc = h('small', { style: 'color:var(--ink-2)' });
-    const DESC = { inspector: 'Csak az állapotfelmérő appot használja; a saját projektjeit látja.', sales: 'Projektek, érdeklődők, készlet, okmányok, riportok; költséget és beállítást nem lát.', admin: 'Mindent lát és kezel, a felhasználókat és a beállításokat is.' };
+    const DESC = { inspector: 'Az állapotfelmérő appot használja; az irodai felületen a projekteket és a készletet látja.', sales: 'Projektek, érdeklődők, készlet, okmányok, riportok; költséget és beállítást nem lát.', admin: 'Mindent lát és kezel, a felhasználókat és a beállításokat is.' };
     desc.textContent = DESC.inspector; f.role.onchange = () => { desc.textContent = DESC[f.role.value]; };
     const send = h('button', { class: 'btn primary', type: 'button' }, 'Meghívó küldése');
     const dlg = h('dialog', {}, h('form', { class: 'dlg', method: 'dialog', onsubmit: e => e.preventDefault() }, h('h2', {}, 'Új felhasználó'),
@@ -777,6 +777,74 @@
       catch (e) { send.disabled = false; err.textContent = e.message + (e.hint === 'link' ? ' A felhasználó létrejött: a listában a „Link másolása” gombbal kézzel is elküldheted neki a belépést.' : ''); if (e.hint === 'link') loadUsers(); }
     };
     dlg.addEventListener('close', () => dlg.remove()); document.body.append(dlg); dlg.showModal(); f.name.focus();
+  }
+  // ---------- Szerződéssablonok (admin): verziózott szövegek a `templates` táblában ----------
+  // Minden mentés ÚJ verzió (a régi sor megmarad, inaktívvá válik); a már mentett szerződések a saját példányukat őrzik, ezért nem változnak.
+  async function loadTplAll() {
+    S.tplLoading = true;
+    const r = await sb.from('templates').select('*').eq('deleted', false).order('version', { ascending: false });
+    S.tplAll = r.error ? [] : r.data || []; S.tplLoading = false;
+    if (r.error) toast('A sablonok nem tölthetők be: ' + r.error.message);
+    if (location.hash.slice(2) === 'settings') renderBody();
+  }
+  function tplCardEl(card) {
+    const kinds = CT_KINDS.map(([k, l]) => {
+      const vs = (S.tplAll || []).filter(t => t.kind === k), act = vs.find(t => t.active) || null;
+      return h('div', { class: 'tpl-row' },
+        h('div', { style: 'min-width:0' }, h('b', {}, l + ' szerződés'), h('small', { style: 'display:block;color:var(--ink-2)' }, act ? `Aktív: ${act.name} · ${act.version}. verzió · ${fmtDT(act.created_at)}` : 'Nincs adatbázisbeli sablon: a MINTA szöveg él, abból nem lehet véglegesíteni.')),
+        act ? h('span', { class: 'pill ' + (act.fields && act.fields.sample ? 'part' : 'ok') }, act.fields && act.fields.sample ? 'MINTA' : 'Jóváhagyott') : h('span', { class: 'pill plan' }, 'MINTA (fájl)'),
+        h('button', { class: 'btn sm', onclick: () => tplDialog(k, act) }, act ? 'Új verzió' : 'Létrehozás'),
+        vs.length > 1 ? h('details', { class: 'tpl-vers' }, h('summary', {}, vs.length + ' verzió'), h('ul', {}, vs.map(v => h('li', {}, `${v.version}. verzió · ${fmtDT(v.created_at)}${v.active ? ' · aktív' : ''}${v.fields && v.fields.sample ? ' · MINTA' : ''} `, h('button', { class: 'btn sm', onclick: () => tplDialog(k, v) }, 'Megnyitás szerkesztőben'))))) : null);
+    });
+    return card('Szerződéssablonok', 'Az Auto26 jóváhagyott szövege ide kerül. Minden mentés új verzió; a már mentett szerződések nem változnak. Jóváhagyottnak jelölt sablonból lehet véglegesíteni.',
+      S.tplAll == null ? skelRows(3, 40) : h('div', { class: 'tpl-list' }, kinds));
+  }
+  function tplDialog(kind, from) {
+    const SZ = window.Szerzodes, fileTpl = ((window.VB_CONTRACTS || {}).templates || []).find(t => t.kind === kind);
+    const body0 = from ? from.body : fileTpl ? SZ.toBody(fileTpl.blocks) : '';
+    const name = h('input', { value: from ? from.name : (fileTpl ? fileTpl.title : CT_KIND[kind] + ' szerződés'), autocomplete: 'off' });
+    const ta = h('textarea', { class: 'tpl-ta', rows: 14, spellcheck: false, 'aria-label': 'Sablon szövege' }); ta.value = body0;
+    const approved = h('input', { type: 'checkbox', checked: !!(from && !(from.fields && from.fields.sample)) });
+    const ins = h('select', { 'aria-label': 'Mező beszúrása', onchange: e => { const k = e.target.value; if (!k) return; const a = ta.selectionStart, b = ta.selectionEnd; ta.setRangeText('{{' + k + '}}', a, b, 'end'); e.target.value = ''; ta.focus(); upd(); } },
+      h('option', { value: '' }, 'Mező beszúrása…'), Object.entries(SZ.LABELS).map(([k, l]) => h('option', { value: k }, l)));
+    // az előnézet kitalált adatokkal tölt: ami így is hiányzik, az ismeretlen mező (sablonhiba)
+    const demo = Object.fromEntries(Object.keys(SZ.LABELS).filter(k => !SZ.MANUAL.has(k)).map(k => [k, k.startsWith('deal.price') ? 'példa' : '[' + SZ.LABELS[k] + ']']));
+    Object.assign(demo, { 'deal.price': '3 450 000 Ft', 'deal.price_words': 'hárommillió-négyszázötvenezer forint', 'deal.date': '2026. december 16.', 'deal.place': 'Budapest', 'seller.name': 'Minta Mária', 'buyer.name': 'Próba Péter', 'car.make': 'Teszt', 'car.model': 'Egy', 'car.plate': 'TST-001' });
+    const prev = h('div', { class: 'paper-wrap tpl-prev' }), chk = h('div', { class: 'tpl-chk', role: 'status' }), err = h('div', { class: 'err', role: 'alert' });
+    let blocks = [];
+    const upd = () => {
+      blocks = SZ.parseBody(ta.value);
+      const unknown = SZ.keysIn(ta.value).filter(k => !(k in SZ.LABELS));
+      prev.replaceChildren(ctPaperEl(SZ.render({ title: name.value || 'Cím', sample: !approved.checked, blocks }, demo)));
+      const warn = [];
+      if (unknown.length) warn.push('Ismeretlen mező: ' + unknown.map(k => '{{' + k + '}}').join(', '));
+      if (!blocks.some(b => b.sig)) warn.push('Nincs aláírássor (`---aláírás: Bal | Jobb`).');
+      if (!blocks.length) warn.push('A sablon üres.');
+      chk.replaceChildren(...[h('span', { class: 'pill ' + (warn.length ? 'ask' : 'ok') }, warn.length ? warn.length + ' figyelmeztetés' : 'Rendben'), warn.length ? h('ul', { class: 'cmiss' }, warn.map(w => h('li', {}, w))) : null].filter(Boolean));
+      return unknown;
+    };
+    ta.addEventListener('input', upd); name.addEventListener('input', upd); approved.addEventListener('change', upd);
+    const save = h('button', { class: 'btn primary', type: 'button' }, 'Mentés új verzióként');
+    save.onclick = async () => {
+      err.textContent = '';
+      if (!name.value.trim()) return (err.textContent = 'A név kötelező.');
+      if (!ta.value.trim() || !blocks.length) return (err.textContent = 'A szöveg nem lehet üres.');
+      const unknown = upd(); if (unknown.length) return (err.textContent = 'Ismeretlen mező van a szövegben, javítsd: ' + unknown.join(', '));
+      save.disabled = true;
+      const all = (S.tplAll || []).filter(t => t.kind === kind), ver = all.reduce((m, t) => Math.max(m, t.version), 0) + 1;
+      const ins2 = await sb.from('templates').insert({ kind, name: name.value.trim(), body: ta.value, fields: { sample: !approved.checked }, version: ver, active: true }).select().single();
+      if (ins2.error) { save.disabled = false; return (err.textContent = 'Nem sikerült: ' + ins2.error.message); }
+      for (const t of all.filter(t => t.active)) { const r = await sb.from('templates').update({ active: false }).eq('id', t.id); if (r.error) toast('A régi verzió nem kapcsolódott ki: ' + r.error.message); }
+      S.cts = null; await loadTplAll(); dlg.close(); toast(`Mentve: ${ver}. verzió` + (approved.checked ? ' (jóváhagyott)' : ' (MINTA)'));
+    };
+    const dlg = h('dialog', { class: 'dlg-wide' }, h('form', { class: 'dlg', method: 'dialog', onsubmit: e => e.preventDefault() }, h('h2', {}, CT_KIND[kind] + ' szerződés sablonja'),
+      h('p', { style: 'margin:0 0 12px;color:var(--ink-2)' }, 'Üres sor = új bekezdés; „# cím” = címsor; „- pont” = felsorolás; „---aláírás: Bal | Jobb” = aláírássor; {{mező}} = kitöltött adat. A lakcím, okmányszám stb. mezők pontozott vonalat kapnak.'),
+      h('div', { class: 'tpl-grid' },
+        h('div', { style: 'display:grid;gap:10px;align-content:start;min-width:0' }, h('div', { class: 'field' }, h('label', {}, 'Név'), name), h('div', { class: 'field' }, h('label', {}, 'Szöveg'), ta), h('div', { class: 'field' }, ins),
+          h('label', { class: 'tpl-appr' }, approved, h('span', {}, 'Jóváhagyott szöveg: az Auto26 elfogadta, ebből már lehet véglegesíteni. Kikapcsolva MINTA marad.')), chk),
+        prev),
+      err, h('div', { class: 'actions' }, h('button', { class: 'btn', type: 'button', onclick: () => dlg.close() }, 'Mégse'), save)));
+    dlg.addEventListener('close', () => dlg.remove()); document.body.append(dlg); upd(); dlg.showModal(); ta.focus();
   }
   const lines = t => [...new Set(t.split('\n').map(x => x.trim()).filter(Boolean))];
   const ROLE_NAME = { admin: 'Adminisztrátor', sales: 'Értékesítő', inspector: 'Felmérő' };
@@ -792,6 +860,7 @@
     const fld = (l, el) => h('div', { class: 'field' }, h('label', {}, l), el);
     // felhasználók
     if (S.users == null && !S.usersErr) loadUsers();
+    if (S.tplAll == null && !S.tplLoading) loadTplAll();
     const users = (S.users || []).slice().sort((a, b) => (a.name || a.email || '').localeCompare(b.name || b.email || '', 'hu'));
     const usersCard = card('Felhasználók és szerepkörök', 'Az új felhasználó e-mailben kap linket, amivel maga állítja be a jelszavát. A szerepkört itt bármikor módosíthatod.',
       h('div', { style: 'display:flex;justify-content:flex-end' }, h('button', { class: 'btn primary', onclick: inviteDialog }, ico('plus'), 'Új felhasználó')),
@@ -826,7 +895,8 @@
       h('div', { style: 'display:flex;align-items:center;gap:12px;justify-content:space-between' }, h('div', {}, h('b', {}, 'Felhős okmány-OCR'), h('small', { style: 'display:block;color:var(--ink-2)' }, 'Személyes adat külső szolgáltatóhoz nem megy, amíg ez ki van kapcsolva.')),
         h('span', { class: 'pill ' + (ocrOn ? 'ask' : 'ok') }, ocrOn ? 'Be' : 'Ki')));
     usersCard.style.gridColumn = '1 / -1'; // a felhasználói tábla széles: teljes sor
-    return h('div', { class: 'rgrid' }, usersCard, coCard, featCard, listCard);
+    const tplCard = tplCardEl(card); tplCard.style.gridColumn = '1 / -1';
+    return h('div', { class: 'rgrid' }, usersCard, tplCard, coCard, featCard, listCard);
   }
 
   // ---------- Riportok ----------
