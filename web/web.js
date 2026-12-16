@@ -834,7 +834,7 @@
     try { const j = await r.error.context.json(); if (j && j.error) msg = j.error; hint = j && j.hint; } catch (e) { /* nincs törzs */ }
     throw Object.assign(new Error(msg), { hint });
   }
-  async function loadUsers() { S.usersErr = ''; try { S.users = (await callFn('felhasznalok', { action: 'list' })).users; } catch (e) { S.users = []; S.usersErr = e.message; } renderBody(); }
+  async function loadUsers() { S.usersErr = ''; try { S.users = (await callFn('felhasznalok', { action: 'list' })).users; } catch (e) { S.users = []; S.usersErr = /Failed to send|NetworkError|Failed to fetch|not found|404/i.test(e.message || '') ? 'NOFN' : e.message; } renderBody(); }
   const USER_STATUS = { active: ['ok', 'Aktív'], invited: ['part', 'Meghívva'], disabled: ['ask', 'Letiltva'] };
   const copyText = async t => { try { await navigator.clipboard.writeText(t); toast('A link a vágólapon van'); } catch (e) { window.prompt('Másold ki a linket:', t); } };
   async function userAct(u, action, okMsg) {
@@ -946,7 +946,9 @@
     const users = (S.users || []).slice().sort((a, b) => (a.name || a.email || '').localeCompare(b.name || b.email || '', 'hu'));
     const usersCard = card('Felhasználók és szerepkörök', 'Az új felhasználó e-mailben kap linket, amivel maga állítja be a jelszavát. A szerepkört itt bármikor módosíthatod.',
       h('div', { style: 'display:flex;justify-content:flex-end' }, h('button', { class: 'btn primary', onclick: inviteDialog }, ico('plus'), 'Új felhasználó')),
-      S.usersErr ? h('div', { class: 'err', role: 'alert' }, 'A felhasználók listája nem tölthető be: ' + S.usersErr) : S.users == null ? skelRows(4, 40) :
+      S.usersErr ? h('div', { class: 'err', role: 'alert', style: 'display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap' },
+        h('span', {}, S.usersErr === 'NOFN' ? 'A felhasználókezelő szolgáltatás nem érhető el (még nincs telepítve, vagy nincs hálózat). Addig az új felhasználót a Supabase Dashboardon lehet felvenni.' : 'A felhasználók listája nem tölthető be: ' + S.usersErr),
+        h('button', { class: 'btn sm', onclick: () => { S.users = null; S.usersErr = ''; renderBody(); } }, 'Újra')) : S.users == null ? skelRows(4, 40) :
       h('div', { style: 'overflow-x:auto;min-width:0' }, h('table', {}, h('thead', {}, h('tr', {}, h('th', {}, 'Felhasználó'), h('th', {}, 'Szerepkör'), h('th', {}, 'Állapot'), h('th', {}, ''))), h('tbody', {}, users.map(u => { const me = u.id === S.user.id, st = USER_STATUS[u.status] || ['plan', u.status];
         return h('tr', {},
           h('td', {}, h('b', {}, u.name || 'Névtelen'), h('small', {}, u.email + (me ? ' · te vagy' : ''))),
