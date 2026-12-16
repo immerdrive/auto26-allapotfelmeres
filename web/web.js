@@ -52,10 +52,10 @@
   const STAGES = [['lead', 'Lead'], ['intake', 'Bevét'], ['inspection', 'Felmérés'], ['prep', 'Felkészítés'], ['listing', 'Hirdetés'], ['sales', 'Értékesítés'], ['deal', 'Üzletkötés'], ['closed', 'Lezárás']];
   const STAGE_NAME = Object.fromEntries(STAGES);
   const STAGE_PILL = { lead: 'plan', intake: 'plan', inspection: 'prog', prep: 'prog', listing: 'part', sales: 'part', deal: 'ok', closed: 'ok' };
-  const NAV = [['projects', 'Projektek', 'list', true], ['leads', 'Érdeklődők', 'users', true], ['stock', 'Készlet', 'car'], ['docs', 'Okmányok', 'scan'], ['contracts', 'Szerződések', 'file'], ['prep', 'Felkészítés', 'wrench'], ['reports', 'Riportok', 'chart']];
+  const NAV = [['projects', 'Projektek', 'list', true], ['leads', 'Érdeklődők', 'users', true], ['stock', 'Készlet', 'car', true], ['docs', 'Okmányok', 'scan'], ['contracts', 'Szerződések', 'file'], ['prep', 'Felkészítés', 'wrench'], ['reports', 'Riportok', 'chart']];
 
   // ---------- állapot ----------
-  const S = { user: null, profile: null, profiles: {}, projects: null, contacts: null, csel: null, cfilter: '', cq: '', cevents: [], clinks: [], cdoc: null, error: '', view: localStorage.getItem('vb-view') || 'list', stage: '', q: '', sel: null, events: [] };
+  const S = { user: null, profile: null, profiles: {}, projects: null, contacts: null, csel: null, cfilter: '', cq: '', cevents: [], clinks: [], cdoc: null, error: '', view: localStorage.getItem('vb-view') || 'list', stage: '', q: '', kstage: '', kq: '', sel: null, events: [] };
   const role = () => S.profile && S.profile.role;
   const canWrite = () => ['admin', 'sales'].includes(role());
 
@@ -174,13 +174,14 @@
     const route = location.hash.slice(2) || 'projects';
     const live = NAV.find(n => n[0] === route && n[3]);
     const title = (NAV.find(n => n[0] === route) || NAV[0])[1];
-    const body = route === 'leads' ? leadsView() : live || route === 'projects' ? projectsView() : placeholder(title);
+    const body = route === 'leads' ? leadsView() : route === 'stock' ? stockView() : live || route === 'projects' ? projectsView() : placeholder(title);
     const searchBox = (get, set, ph) => h('div', { class: 'search' }, ico('search'), h('input', { type: 'search', placeholder: ph, 'aria-label': 'Keresés', value: get(), oninput: e => { set(e.target.value); const pos = e.target.selectionStart; renderBody(); const i = $('.search input'); i.focus(); i.setSelectionRange(pos, pos); } }));
     const controls = route === 'projects' ? [searchBox(() => S.q, v => { S.q = v; }, 'Keresés: rendszám, autó, eladó…'),
           h('div', { class: 'seg', role: 'group', 'aria-label': 'Nézet' },
             h('button', { 'aria-pressed': S.view === 'list', onclick: () => { S.view = 'list'; localStorage.setItem('vb-view', 'list'); render(); } }, ico('list'), 'Lista'),
             h('button', { 'aria-pressed': S.view === 'kanban', onclick: () => { S.view = 'kanban'; localStorage.setItem('vb-view', 'kanban'); render(); } }, ico('kanban'), 'Kanban')),
           canWrite() ? h('button', { class: 'btn primary', onclick: newProject }, ico('plus'), 'Új projekt') : null]
+      : route === 'stock' ? [searchBox(() => S.kq, v => { S.kq = v; }, 'Keresés: rendszám, autó, alvázszám…')]
       : route === 'leads' ? [searchBox(() => S.cq, v => { S.cq = v; }, 'Keresés: név, telefon, e-mail…'), canWrite() ? h('button', { class: 'btn primary', onclick: newContact }, ico('plus'), 'Új érdeklődő') : null] : null;
     app.replaceChildren(h('div', { class: 'shell' }, nav, h('div', { class: 'work' },
       h('header', { class: 'topbar' }, h('h1', {}, title), h('div', { class: 'grow' }), controls),
@@ -188,7 +189,7 @@
     if (S.sel) drawer();
   }
   // csak a tartalmat frissíti (a kereső fókuszban marad)
-  function renderBody() { const m = $('#body'); if (m) m.replaceChildren((location.hash.slice(2) || 'projects') === 'leads' ? leadsView() : projectsView()); }
+  function renderBody() { const m = $('#body'); if (m) m.replaceChildren(bodyView()); }
   const placeholder = t => h('div', { class: 'card empty' }, h('div', { class: 'circle' }, ico('inbox')), h('h3', {}, t), h('p', {}, 'Ez a képernyő a következő fázisban készül.'));
 
   function projectsView() {
@@ -259,6 +260,49 @@
     document.body.append(h('div', { class: 'drawer-bg', onclick: closeDrawer }), el);
   }
 
+
+  const bodyView = () => { const r = location.hash.slice(2) || 'projects'; return r === 'leads' ? leadsView() : r === 'stock' ? stockView() : projectsView(); };
+
+  // ---------- Készlet ----------
+  // Készleten az az autó van, amelyik már a felkészítésnél tart, és a projektje aktív (az eladásig, az üzletkötésig).
+  const STOCK_STAGES = ['prep', 'listing', 'sales', 'deal'];
+  const STALE_DAYS = 45;
+  const dayMs = 864e5;
+  const stockDays = p => Math.max(0, Math.floor((Date.now() - new Date(p.consignment_start ? p.consignment_start + 'T00:00:00' : p.created_at)) / dayMs));
+  const num = v => v == null || v === '' ? '–' : new Intl.NumberFormat('hu-HU').format(v);
+  function stockView() {
+    if (S.projects == null) return placeholder('Betöltés…');
+    if (S.error) return h('div', { class: 'card empty' }, h('h3', {}, 'Nem sikerült betölteni'), h('p', {}, 'A hiba: ' + S.error), h('button', { class: 'btn', onclick: () => refresh() }, 'Újra'));
+    const all = S.projects.filter(p => p.status === 'active' && STOCK_STAGES.includes(p.stage));
+    const days = all.map(stockDays);
+    const priced = all.filter(p => p.list_price != null);
+    const avg = days.length ? Math.round(days.reduce((a, b) => a + b, 0) / days.length) : null;
+    const stat = (label, value, hint) => h('div', { class: 'card stat' }, h('small', {}, label), h('b', {}, value), hint ? h('small', {}, hint) : null);
+    const cards = h('div', { class: 'stats' },
+      stat('Készleten', String(all.length), 'felkészítéstől az üzletkötésig'),
+      stat('Készletérték', money(priced.reduce((a, p) => a + Number(p.list_price), 0)), priced.length === all.length ? 'listaár alapján' : `listaár alapján, ${all.length - priced.length} autónak nincs ára`),
+      stat('Átlagos állásidő', avg == null ? '–' : avg + ' nap', `${days.filter(d => d > STALE_DAYS).length} autó ${STALE_DAYS} napnál régebbi`),
+      stat('Foglalt', String(all.filter(p => p.stage === 'deal').length), 'üzletkötés alatt'));
+    const count = k => all.filter(p => p.stage === k).length;
+    const chips = h('div', { class: 'chips' }, h('button', { class: 'chip', 'aria-pressed': !S.kstage, onclick: () => { S.kstage = ''; renderBody(); } }, 'Mind ', h('span', { class: 'n' }, all.length)),
+      STAGES.filter(([k]) => STOCK_STAGES.includes(k)).map(([k, l]) => h('button', { class: 'chip', 'aria-pressed': S.kstage === k, onclick: () => { S.kstage = S.kstage === k ? '' : k; renderBody(); } }, l, ' ', h('span', { class: 'n' }, count(k)))),
+      h('button', { class: 'chip', 'aria-pressed': S.kstage === 'stale', onclick: () => { S.kstage = S.kstage === 'stale' ? '' : 'stale'; renderBody(); } }, `${STALE_DAYS} napnál régebbi `, h('span', { class: 'n' }, days.filter(d => d > STALE_DAYS).length)));
+    const q = S.kq.trim().toLowerCase();
+    const list = all.filter(p => (!S.kstage || (S.kstage === 'stale' ? stockDays(p) > STALE_DAYS : p.stage === S.kstage))
+      && (!q || [carName(p), p.vehicle && p.vehicle.plate, p.vehicle && p.vehicle.vin].filter(Boolean).join(' ').toLowerCase().includes(q)))
+      .sort((a, b) => stockDays(b) - stockDays(a));
+    if (!all.length) return h('div', {}, cards, h('div', { class: 'card empty' }, h('div', { class: 'circle' }, ico('car')), h('h3', {}, 'Még nincs autó a készleten'), h('p', {}, 'Az autó a Projektek között a Felkészítés szakaszba lépve kerül ide.')));
+    return h('div', {}, cards, chips, list.length ? h('div', { class: 'card', style: 'overflow-x:auto' }, h('table', {},
+      h('thead', {}, h('tr', {}, h('th', { style: 'width:72px' }, ''), ['Autó', 'Évjárat'].map(t => h('th', {}, t)), ['Futás', 'Ár'].map(t => h('th', { class: 'num' }, t)), ['Állapot', 'Állásidő'].map(t => h('th', {}, t)))),
+      h('tbody', {}, list.map(p => { const d = stockDays(p), v = p.vehicle || {};
+        return h('tr', { tabindex: 0, 'aria-selected': S.sel === p.id, onclick: () => openDrawer(p.id), onkeydown: e => { if (e.key === 'Enter') openDrawer(p.id); } },
+          h('td', {}, h('div', { class: 'thumb', 'aria-hidden': 'true' }, ico('car'))),
+          h('td', {}, h('b', {}, carName(p)), h('small', {}, v.plate || 'rendszám nélkül')),
+          h('td', {}, v.year || '–'), h('td', { class: 'num' }, v.km == null ? '–' : num(v.km) + ' km'), h('td', { class: 'num' }, money(p.list_price)),
+          h('td', {}, h('span', { class: 'pill ' + STAGE_PILL[p.stage] }, STAGE_NAME[p.stage])),
+          h('td', {}, h('span', { class: 'pill ' + (d > STALE_DAYS ? 'part' : 'plan') }, d + ' nap')));
+      })))) : h('div', { class: 'card empty' }, h('h3', {}, 'Nincs találat'), h('p', {}, 'Módosítsd a keresést vagy a szűrőt.')));
+  }
 
   // ---------- Érdeklődők és ügyféllap ----------
   const KINDS = { lead: 'Érdeklődő', buyer: 'Vevő', seller: 'Eladó' };
