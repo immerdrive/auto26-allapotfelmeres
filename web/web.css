@@ -186,3 +186,18 @@ td select:disabled{opacity:.6}
 .pw-label { min-height: 1.2em; font-size: 13px; color: var(--ink-2); }
 .pw-rules { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; font-size: 13px; color: var(--ink-2); }
 .pw-rules li.ok { color: var(--st-ok-fg); }
+
+/* Szűk képernyő (telefon, ≤ 640 px): a felső sáv törik, a kártyafej tördelődik, semmi nem lóg ki */
+@media(max-width:640px){
+  .topbar{height:auto;min-height:56px;flex-wrap:wrap;padding:8px 14px;row-gap:8px}
+  .topbar h1{font-size:18px}
+  .topbar .grow{display:none}
+  .topbar .search{flex:1 1 100%;order:3;width:auto}
+  .chead{flex-wrap:wrap}
+  .chead>*{min-width:0}
+  .chead .btn{margin-left:auto}
+}
+
+/* Billentyűzetes használat: látható fókusz minden kezelőelemen (a rail sötét, ott világos gyűrű) */
+:where(a,button,select,input,textarea,[tabindex]):focus-visible{outline:2px solid var(--action);outline-offset:2px}
+.rail :where(a,button):focus-visible{outline-color:var(--rail-ink)}

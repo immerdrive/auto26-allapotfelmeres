@@ -27,7 +27,8 @@ Háromféle szerepkör van. Ki melyiket kapja, azt az adminisztrátor állítja 
 | | Felmérő | Értékesítő | Adminisztrátor |
 |---|---|---|---|
 | Állapotfelmérés (app) | ✓ | ✓ | ✓ |
-| Projektek, Érdeklődők, Készlet, Okmányok, Riportok | – (csak a saját projektjeit látja) | ✓ | ✓ |
+| Projektek, Készlet (megtekintés) | ✓ (csak olvashat) | ✓ | ✓ |
+| Érdeklődők, Okmányok, Riportok | – (a menüben sem jelenik meg) | ✓ | ✓ |
 | Felkészítés: autólista, szakaszváltás | – | ✓ | ✓ |
 | **Felkészítés költségei** | – | – | ✓ |
 | **Beállítások** (szerepkörök, listák, cégadatok) | – | – | ✓ |
