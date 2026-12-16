@@ -138,6 +138,14 @@ Nincs tesztkeretrendszer; az ellenőrzés headless Chrome-mal megy, **kitalált 
 ### hasznaltauto.hu oldal (`#/hahu`, `hahuView`; h-hahu előkészítése)
 Csak a **letöltő / telepítő oldal** van kész; a Chrome-bővítmény maga (`h-hahu`) még nincs megírva. A beállítás a `settings['hahu.extension'] = { url, version, note }` (Beállítások → „hasznaltauto.hu bővítmény”, admin; az `url` csak `https:`, `httpsUrl` ellenőrzi; a gomb `rel="noopener noreferrer"`). Üres `url` esetén a gomb letiltva, az oldal „Előkészítve” állapotú. Nincs migráció (a `settings` tábla kulcs-érték). Billentyű: `g`, majd `h`.
 
+### Fotófeltöltés előkészítése (`web/foto-feltoltes.js`, f-szerk; **a tárolás még nincs**)
+A kliens oldala az R2-höz, a háttér nélkül kész és tesztelt; **még sehol nincs bekötve a felületbe** (a fotószerkesztő továbbra is csak a böngészőben dolgozik). Tartalma:
+- `prepare(file)`: a képből **újrakódolt** JPEG-ek: munkakép (≤ 1600 px, q 0,86) és bélyegkép (≤ 360 px, q 0,8) + SHA-1. **Az eredeti fájl és az EXIF (GPS, készülék) nem megy ki**: a vászon-újrakódolás eldobja (ellenőrizve: az eredeti EXIF-es, a kimenet nem).
+- `makeKey(projekt, fotó, fajta)` → `<projekt>/<fotó>/{thumb|work}.jpg`; csak betű/szám/`_`/`-` marad, a fájlnév nem kerül a kulcsba.
+- `createQueue(store)`: **tartós sor** (`idbStore`: IndexedDB `vb-foto-queue`; `memoryStore` a teszthez). A kulcs egyben a feladat azonosítója, ezért idempotens (ismételt sorba állítás nem duplikál; kész feladatot csak más SHA-1 állít újra sorba). A bélyegkép előbb megy. Hiba esetén exponenciális várakozás (1 s … 60 s), `MAX_TRIES` = 6 után `failed`, `retryFailed()` kézzel visszaállítja; egyszerre egy `drain` fut; a kész feladat nem tartja a képet.
+- **Transport-szerződés** (a Worker/R2 ide kapcsolódik): `transport.upload({ key, blob, contentType, meta })` (hiba esetén dobjon; a kulcsra újrafeltöltés felülír), opcionálisan `transport.ready()` (hamis = nincs belépve/beállítva: a sor vár, a próbaszám nem nő). A Worker a Supabase JWT-t ellenőrzi és aláírt URL-t ad; a `project_photos` migráció előtt SQL-jóváhagyás kell.
+- Teszt: `node tools/test-foto-feltoltes.mjs` (sor, újrapróbálás, kulcs, sha1); a vászon és az IndexedDB headless Chrome-ban is kipróbálva (EXIF nélküli kimenet, a sor újratöltés után is megvan).
+
 ### Munkamenet (`web/web.js`)
 - `startIdleWatch` (a belépés után indul): az utolsó mozdulat ideje a `localStorage['vb-last-active']`-ben van (több lapnál is közös), `IDLE_MS` = 30 perc (tesztben a `window.__VB_IDLE_MS` felülírja); lejáratkor `signOut(üzenet)`. A `clearSession` minden megnyitott személyes adatot (okmány, előzmények, panel, ablakok) eldob.
 - `signOutEverywhere`: `auth.signOut({ scope: 'global' })`: minden munkamenet frissítő tokenjét érvényteleníti; a már kiadott hozzáférési token legfeljebb a lejáratáig él. A letiltott felhasználóra lásd a `docs/TODO.md`-t.
