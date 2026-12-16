@@ -67,6 +67,7 @@ Egy IIFE (`web.js`), állapot az `S` objektumban, `render()` / `renderBody()` ú
 | `#/docs` | `docsView` | forgalmi helyi OCR + személyi adat kézi beírás; a kép csak memóriában |
 | `#/prep` | `prepView` | felkészítés, munkalap költségekkel (csak admin) |
 | `#/reports` | `reportsView` | riportok, CSV-export |
+| `#/settings` | `settingsView` | csak admin: szerepkörök, cégadatok, listák (`settings` tábla), funkciókapcsolók kijelzése |
 
 - Új képernyő: a `NAV` tömbben a 4. elem `true`, a `render()`-ben a `body` és a topbar-vezérlők, a `bodyView()`-ban a route.
 - A `h()` az `aria-*` attribútumokat stringgé alakítja; a CSS `[aria-pressed=true]`-ra támaszkodik.
@@ -109,7 +110,7 @@ Nincs tesztkeretrendszer; az ellenőrzés headless Chrome-mal megy, **kitalált 
 |---|---|
 | Pilot + F1 (tokenek, sötét mód) + F2 (iPad elrendezés) | iOS-app (Capacitor, TestFlight) |
 | Séma (migrációk 1–7 élesen), szerepkörök, RLS | R2 és aláírt URL-es feltöltés (a fotók még Supabase Storage-ban) |
-| Irodai felület: Projektek, Érdeklődők, Készlet, Okmányok, Felkészítés, Riportok | Szerződések (az A26 szövegei kellenek, q17), Beállítások |
+| Irodai felület: Projektek, Érdeklődők, Készlet, Okmányok, Felkészítés, Riportok, Beállítások | Szerződések (az A26 szövegei kellenek, q17) |
 | VIN-ellenőrzés (ISO 3779), forgalmi helyi OCR, MI-szintjavaslat | VINdata, Billingo, Naptár/Gmail, Használtautó.hu-bővítmény |
 | | `f-auto` (automatikus fotókorrekció, terv: `docs/ARCHITEKTURA.md` 8. pont) |
 | | személyi okmány OCR, elutasítási ok, jutalék/árrés rögzítése |
