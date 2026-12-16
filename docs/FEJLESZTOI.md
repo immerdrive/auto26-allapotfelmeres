@@ -116,7 +116,7 @@ Nincs tesztkeretrendszer; az ellenőrzés headless Chrome-mal megy, **kitalált 
 | Séma (migrációk 1–7 élesen), szerepkörök, RLS | R2 és aláírt URL-es feltöltés (a fotók még Supabase Storage-ban) |
 | Irodai felület: Projektek, Érdeklődők, Készlet, Okmányok, Felkészítés, Riportok, Beállítások | Szerződések (az A26 szövegei kellenek, q17) |
 | VIN-ellenőrzés (ISO 3779), forgalmi helyi OCR, MI-szintjavaslat | VINdata, Billingo, Naptár/Gmail, Használtautó.hu-bővítmény |
-| | `f-auto` (automatikus fotókorrekció, terv: `docs/ARCHITEKTURA.md` 8. pont) |
+| Fotószerkesztő és automatikus korrekció, **csak frontend** (`web/foto.html`, f-szerk / f-auto) | Fotók tárolása és feltöltés (R2, `project_photos`), iPhone-os irányított fotózás, szenzoros kiegyenesítés, 3D LUT |
 | | személyi okmány OCR, elutasítási ok, jutalék/árrés rögzítése |
 
 ## 9. Hol találok mit
@@ -132,3 +132,10 @@ Nincs tesztkeretrendszer; az ellenőrzés headless Chrome-mal megy, **kitalált 
 
 ### Jelszószabály (jelszó-beállító oldal)
 `web/web.js`: `pwCheck(jelszó, kontextus)` (≥ 12 karakter, kisbetű, nagybetű, szám, speciális karakter; tiltja a gyakori szavakat, sorozatokat, ismétlődő mintát, kevés különböző karaktert, az e-mail nevét) és `pwMeter` (élő checklist + 4 szegmenses sáv, `aria-live`). Az erősség-címke tájékoztató; a küldést a szabályok teljesülése engedi. A kliens megkerülhető, ezért a szerveroldali szabály a `supabase/config.toml`-ban van (`minimum_password_length = 12`, `password_requirements = "lower_upper_letters_digits_symbols"`), amely **csak `config push` után él** (előtte az élő beállításokkal vesd össze).
+
+### Fotószerkesztő (`web/foto.html`, f-szerk / f-auto)
+Önálló oldal, **nincs hozzá fiók, Supabase vagy feltöltés**: a képek a böngészőben maradnak (a fájlok, a bélyegképek és az 1600 px-es munkakép memóriában; a letöltés az eredeti fájlt dekódolja újra). Nem romboló: csak paraméterek vannak, az eredeti sosem változik.
+- `web/foto-motor.js` – tiszta függvények (böngészőben és node-ban is fut): `stats` (percentilisek, középtónusok átlagszíne), `autoParams` (expozíció a célmediánra 0,8-as csillapítással, ± 1,5 EV, kiégés-védelem; fehéregyensúly szürke-világ alapon, **a színes jeleneten alig nyúl bele**, hogy egy piros autó ne legyen „kijavítva”; fekete pont), `compose` (auto + csoport-hangulat + a kép saját eltolása; **eltolás, nem abszolút érték**), `buildLuts`/`apply` (csatornánkénti keresőtábla: expozíció, fehéregyensúly, fekete pont, kontraszt; majd telítettség), `fitZoom` (kiegyenesítés után a kitöltő nagyítás), `describeAuto` (a felhasználónak szóló összegzés). Teszt: `node tools/test-foto-motor.mjs`.
+- `web/foto.js` – a felület: több kép betöltése, csoportok (Külső / Belső / Részlet), a **hangulat csoportonként** érvényes és élőben követi minden kép (a bélyegképek is), „Ez a kép” fül a kézi eltoláshoz és a **képenkénti** kiegyenesítéshez (± 10°), Eredeti / Szerkesztett nézet, automatikus javítás kapcsoló, Shift / Ctrl+kattintás többes kijelölés a csoportváltáshoz, nyílbillentyűs léptetés, letöltés (1600 / 2400 / eredeti, max. 4096 px, JPEG 90 %; a „Mind letöltése” egymás után tölt, a böngésző rákérdezhet). A „Mentés alapértelmezettnek” a hangulatot a `localStorage['vb-look-v1']`-be teszi (később a Beállításokba kerül, A26-specifikus alapértékként).
+- A renderelés a `paintTo`-ban van (forgatás + nagyítás, majd `FotoMotor.apply`); a bélyegképek `requestAnimationFrame`-ben, időkeretesen frissülnek. A web-oldali kiegyenesítés kézi: a szenzoros (a telefon dőlésszögéből) az iPhone-appba kerül. HEIC-et csak a Safari nyit.
+- Teszt: headless Chrome + szintetikus képek (`DOM.setFileInputFiles`); a `window.__FOTO` a teszteléshez van kiteve.
