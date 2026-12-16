@@ -146,12 +146,43 @@
     em.focus();
   }
   // Meghívó / jelszó-emlékeztető link: a token csak a gomb megnyomásakor használódik el (a levelezők előnézet-robotja nem tudja elhasználni).
+  const PW_MIN = 12, PW_COMMON = ['password', 'jelszo', 'qwerty', 'asdfgh', 'abc123', '123456', '111111', 'letmein', 'welcome', 'admin', 'auto26', 'vehiclebuddy', 'budapest', 'magyar'];
+  const PW_RULES = [['len', PW_MIN + ' karakter vagy hosszabb', p => p.length >= PW_MIN], ['low', 'kisbetű', p => /\p{Ll}/u.test(p)], ['up', 'nagybetű', p => /\p{Lu}/u.test(p)],
+    ['dig', 'szám', p => /\d/.test(p)], ['sym', 'speciális karakter (pl. ! ? # % -)', p => /[^\p{L}\d]/u.test(p)]];
+  // Jelszó-ellenőrzés: szabályok + gyakori jelszavak/ismétlés tiltása; a pontszám csak tájékoztató, a küldést a `ok` engedi.
+  function pwCheck(p, ctx) {
+    const rules = PW_RULES.map(([k, t, f]) => ({ k, t, ok: f(p) })), norm = p.toLowerCase().replace(/[^a-z0-9]/g, ''), n = rules.filter(r => r.ok).length;
+    let bad = '';
+    if (p.length >= 8 && (PW_COMMON.some(w => norm.includes(w)) || /^(.{1,4})\1+$/.test(p) || new Set(p).size < 6 || /(0123|1234|2345|3456|4567|5678|6789|abcd|qwer)/i.test(p))) bad = 'Túl könnyen kitalálható minta (gyakori szó vagy sorozat).';
+    if (!bad && p && ctx && ctx.some(c => c && c.length > 3 && norm.includes(c))) bad = 'Ne szerepeljen benne a neved vagy az e-mail-címed.';
+    const score = !p ? 0 : bad ? Math.min(n, 2) : n <= 2 ? 1 : n < 5 ? 2 : p.length >= 16 ? 4 : 3;
+    return { rules, bad, ok: n === rules.length && !bad, score, label: ['', 'Gyenge', 'Közepes', 'Erős', 'Nagyon erős'][score], tone: score <= 1 ? 'ask' : score === 2 ? 'part' : 'ok' };
+  }
+  function pwMeter(input, ctx) {
+    const bar = h('div', { class: 'pw-bar', 'aria-hidden': 'true' }, [0, 1, 2, 3].map(() => h('i'))), lab = h('div', { class: 'pw-label', role: 'status', 'aria-live': 'polite' });
+    const list = h('ul', { class: 'pw-rules' }), box = h('div', { class: 'pw-meter' }, bar, lab, list);
+    const upd = () => {
+      const c = pwCheck(input.value, ctx());
+      [...bar.children].forEach((el, i) => { el.className = i < c.score ? 'on ' + c.tone : ''; });
+      lab.textContent = input.value ? c.label + (c.bad ? ' – ' + c.bad : '') : '';
+      list.replaceChildren(...c.rules.map(r => h('li', { class: r.ok ? 'ok' : '' }, (r.ok ? '✓ ' : '○ ') + r.t)));
+      return c;
+    };
+    input.addEventListener('input', upd); upd();
+    return { box, upd };
+  }
+  // Meghívó / jelszó-emlékeztető link: a token csak a gomb megnyomásakor használódik el (a levelezők előnézet-robotja nem tudja elhasználni).
   function renderSetPassword(tokenHash, type) {
-    const p1 = h('input', { type: 'password', autocomplete: 'new-password', required: true, minlength: 10 }), p2 = h('input', { type: 'password', autocomplete: 'new-password', required: true, minlength: 10 });
+    const p1 = h('input', { type: 'password', autocomplete: 'new-password', required: true, minlength: PW_MIN, 'aria-describedby': 'pwrules' }), p2 = h('input', { type: 'password', autocomplete: 'new-password', required: true });
     const msg = h('div', { class: 'err', role: 'alert' }), btn = h('button', { class: 'btn primary', style: 'justify-content:center' }, 'Jelszó mentése és belépés');
+    const meter = pwMeter(p1, () => [(S.user && S.user.email) || '', (S.user && S.user.email || '').split('@')[0]].map(x => x.toLowerCase().replace(/[^a-z0-9]/g, '')));
+    meter.box.id = 'pwrules';
+    const show = h('button', { type: 'button', class: 'btn', style: 'justify-content:center', 'aria-pressed': 'false', onclick: e => {
+      const on = p1.type === 'password'; p1.type = p2.type = on ? 'text' : 'password'; e.currentTarget.setAttribute('aria-pressed', String(on)); e.currentTarget.textContent = on ? 'Jelszó elrejtése' : 'Jelszó mutatása'; } }, 'Jelszó mutatása');
     const go = async e => {
       e.preventDefault(); msg.textContent = '';
-      if (p1.value.length < 10) return (msg.textContent = 'A jelszó legalább 10 karakter legyen.');
+      const c = meter.upd();
+      if (!c.ok) return (msg.textContent = c.bad || 'A jelszó még nem felel meg minden szabálynak.');
       if (p1.value !== p2.value) return (msg.textContent = 'A két jelszó nem egyezik.');
       btn.disabled = true;
       const v = await sb.auth.verifyOtp({ token_hash: tokenHash, type });
@@ -163,8 +194,8 @@
     };
     $('#app').replaceChildren(h('div', { class: 'login' }, h('form', { class: 'card', onsubmit: go },
       brand.logo ? h('img', { src: brand.logo, alt: brand.name }) : null, h('h1', { style: 'font-size:20px' }, type === 'invite' ? 'Üdvözlünk! Állíts be jelszót' : 'Új jelszó'),
-      h('p', { style: 'margin:0;color:var(--ink-2)' }, 'Legalább 10 karakter. A beállítás után azonnal belépsz.'),
-      h('div', { class: 'field' }, h('label', {}, 'Új jelszó'), p1), h('div', { class: 'field' }, h('label', {}, 'Jelszó újra'), p2), msg, btn)));
+      h('p', { style: 'margin:0;color:var(--ink-2)' }, 'Válassz hosszú, egyedi jelszót (akár egy mondatot). A beállítás után azonnal belépsz.'),
+      h('div', { class: 'field' }, h('label', {}, 'Új jelszó'), p1), meter.box, h('div', { class: 'field' }, h('label', {}, 'Jelszó újra'), p2), show, msg, btn)));
     p1.focus();
   }
   function renderMessage(title, text) {

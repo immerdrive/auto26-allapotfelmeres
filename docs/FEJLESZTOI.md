@@ -128,3 +128,6 @@ Nincs tesztkeretrendszer; az ellenőrzés headless Chrome-mal megy, **kitalált 
 | Rétegek, hosting, adatvédelem, integrációk, nyitott döntések, fotókorrekció | `docs/ARCHITEKTURA.md` |
 | Adatmodell | `docs/SEMA.md` |
 | Felhasználói leírás (az ügyfélnek) | `docs/FELHASZNALOI_KEZIKONYV.md` |
+
+### Jelszószabály (jelszó-beállító oldal)
+`web/web.js`: `pwCheck(jelszó, kontextus)` (≥ 12 karakter, kisbetű, nagybetű, szám, speciális karakter; tiltja a gyakori szavakat, sorozatokat, ismétlődő mintát, kevés különböző karaktert, az e-mail nevét) és `pwMeter` (élő checklist + 4 szegmenses sáv, `aria-live`). Az erősség-címke tájékoztató; a küldést a szabályok teljesülése engedi. A kliens megkerülhető, ezért a szerveroldali szabály a `supabase/config.toml`-ban van (`minimum_password_length = 12`, `password_requirements = "lower_upper_letters_digits_symbols"`), amely **csak `config push` után él** (előtte az élő beállításokkal vesd össze).
