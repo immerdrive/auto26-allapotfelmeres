@@ -135,6 +135,9 @@ Nincs tesztkeretrendszer; az ellenőrzés headless Chrome-mal megy, **kitalált 
 - A szűrők (`stage`, `kstage`, `cfilter`) a `renderBody()`-ban mentődnek (`vb-filters`), indításkor visszaállnak; a keresőszöveg szándékosan nem. A „Szűrők törlése” (`#clr`) a `filtersOn(route)` alapján jelenik meg.
 - Gyorsbillentyűk: egyetlen `document` `keydown`; nem fut beírás közben (input/textarea/select) és nyitott `dialog` alatt; `g` + betű (1,5 s) navigál (`GO`), `/`, `n` (a topbar első elsődleges gombja), `j`/`k` (a sorok `tabindex`-e), `?` súgó. Új útvonal esetén a `GO` és a súgó listáját is bővítsd.
 
+### hasznaltauto.hu oldal (`#/hahu`, `hahuView`; h-hahu előkészítése)
+Csak a **letöltő / telepítő oldal** van kész; a Chrome-bővítmény maga (`h-hahu`) még nincs megírva. A beállítás a `settings['hahu.extension'] = { url, version, note }` (Beállítások → „hasznaltauto.hu bővítmény”, admin; az `url` csak `https:`, `httpsUrl` ellenőrzi; a gomb `rel="noopener noreferrer"`). Üres `url` esetén a gomb letiltva, az oldal „Előkészítve” állapotú. Nincs migráció (a `settings` tábla kulcs-érték). Billentyű: `g`, majd `h`.
+
 ### Jelszószabály (jelszó-beállító oldal)
 `web/web.js`: `pwCheck(jelszó, kontextus)` (≥ 12 karakter, kisbetű, nagybetű, szám, speciális karakter; tiltja a gyakori szavakat, sorozatokat, ismétlődő mintát, kevés különböző karaktert, az e-mail nevét) és `pwMeter` (élő checklist + 4 szegmenses sáv, `aria-live`). Az erősség-címke tájékoztató; a küldést a szabályok teljesülése engedi. A kliens megkerülhető, ezért a szerveroldali szabály a `supabase/config.toml`-ban van (`minimum_password_length = 12`, `password_requirements = "lower_upper_letters_digits_symbols"`), amely **csak `config push` után él** (előtte az élő beállításokkal vesd össze).
 

@@ -174,6 +174,9 @@ A fotókat a hirdetéshez itt hozhatod egységes kinézetre. Megnyitás: az olda
 6. Az *Eredeti / Szerkesztett / Osztott* váltóval összehasonlíthatod; az *Osztott* nézetben egy húzható elválasztó mutatja a bal oldalon az eredetit, a jobb oldalon a szerkesztettet. A *Mentés alapértelmezettnek* gombbal a hangulat a következő megnyitáskor is megmarad ezen a gépen; az *Exportálás* / *Importálás* fájlba menti, illetve onnan tölti vissza a három csoport hangulatát (másik gépre, vagy biztonsági mentésnek).
 7. Letöltés: *Ez a kép* vagy *Mind letöltése* (1600 px a hirdetéshez; az eredeti fájl nem változik). Ha a böngésző rákérdez a több letöltésre, engedélyezd.
 
+### hasznaltauto.hu (bővítmény)
+Az oldalsáv *hasznaltauto.hu* menüpontja a Chrome-bővítmény letöltő és telepítő oldala. A bővítmény a hirdetésfeladó űrlapot tölti ki a VehicleBuddy adataiból (autó adatai, extrák bepipálása); a hirdetést te nézed át és adod fel. **A bővítmény még fejlesztés alatt van**: amíg nem készül el, az oldal „Előkészítve, még nem elérhető” állapotot mutat, a letöltés gomb nem aktív. Ha elkészült, az adminisztrátor a *Beállítások → hasznaltauto.hu bővítmény* kártyán megadja a letöltési hivatkozást (https), és a gomb megjelenik mindenkinek. A telepítési lépések az oldalon olvashatók.
+
 ### 4.8 Szerződések
 
 > **Fontos:** a képernyőn most **minta szövegek** vannak („MINTA SZÖVEG” vízjellel). Ezek csak az elrendezés és a kitöltés kipróbálására valók, nem jogi szövegek, ügyfélnek nem adhatók át. Az Auto26 jóváhagyott szövegét kell beletenni.

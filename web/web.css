@@ -276,3 +276,7 @@ kbd{font:600 12px/1 ui-monospace,Menlo,monospace;background:var(--surface-2);bor
 .prof{display:flex;gap:14px;align-items:center;margin:0 0 18px}
 .keys-h{font-size:14px;margin:0 0 8px;color:var(--ink-2);font-weight:600}
 dialog:has(.keys){max-height:calc(100vh - 32px);overflow:auto}
+
+/* hasznaltauto.hu oldal */
+.hahu-steps{margin:0;padding-left:22px;display:grid;gap:12px}
+.hahu-steps li b{display:block}.hahu-steps li small{display:block;color:var(--ink-2);line-height:1.45}

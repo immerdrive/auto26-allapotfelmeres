@@ -39,6 +39,7 @@
     kanban: '<path d="M6 5v11M12 5v6M18 5v14"/>',
     out: '<path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/>',
     moon: '<path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/>',
+    download: '<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3"/>',
     inbox: '<path d="M22 12h-6l-2 3h-4l-2-3H2"/><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/>'
   };
   const ico = n => h('span', { class: 'ico-w', html: `<svg class="ico" viewBox="0 0 24 24" aria-hidden="true">${IC[n]}</svg>` }).firstChild;
@@ -54,7 +55,7 @@
   const STAGE_NAME = Object.fromEntries(STAGES);
   const STAGE_PILL = { lead: 'plan', intake: 'plan', inspection: 'prog', prep: 'prog', listing: 'part', sales: 'part', deal: 'ok', closed: 'ok' };
   const INSPECTOR_NAV = ['projects', 'stock']; // a felmérő csak a projekteket és a készletet látja; a többi képernyő jogosultság nélkül üres
-  const NAV = [['projects', 'Projektek', 'list', true], ['leads', 'Érdeklődők', 'users', true], ['stock', 'Készlet', 'car', true], ['docs', 'Okmányok', 'scan', true], ['contracts', 'Szerződések', 'file', true], ['prep', 'Felkészítés', 'wrench', true], ['foto', 'Fotószerkesztő', 'image', true, 'foto.html'], ['reports', 'Riportok', 'chart', true]];
+  const NAV = [['projects', 'Projektek', 'list', true], ['leads', 'Érdeklődők', 'users', true], ['stock', 'Készlet', 'car', true], ['docs', 'Okmányok', 'scan', true], ['contracts', 'Szerződések', 'file', true], ['prep', 'Felkészítés', 'wrench', true], ['foto', 'Fotószerkesztő', 'image', true, 'foto.html'], ['reports', 'Riportok', 'chart', true], ['hahu', 'hasznaltauto.hu', 'download', true]];
 
   // ---------- állapot ----------
   const loadJ = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) || d; } catch { return d; } };
@@ -261,10 +262,10 @@
   const ownerName = p => (S.profiles[p.owner_id] || {}).name || null;
   const PROJ_SORT = { car: p => carName(p), seller: p => p.seller ? p.seller.name : null, stage: p => STAGES.findIndex(x => x[0] === p.stage), due: p => p.status !== 'active' || p.stage === 'closed' ? null : daysLeft(p), owner: ownerName, price: p => p.list_price == null ? null : Number(p.list_price) };
   const STOCK_SORT = { car: p => carName(p), year: p => p.vehicle && p.vehicle.year ? Number(p.vehicle.year) : null, km: p => p.vehicle && p.vehicle.km != null ? Number(p.vehicle.km) : null, price: p => p.list_price == null ? null : Number(p.list_price), stage: p => STAGES.findIndex(x => x[0] === p.stage), days: p => stockDays(p) };
-  const GO = { p: 'projects', l: 'leads', k: 'stock', o: 'docs', s: 'contracts', f: 'prep', r: 'reports', b: 'settings' };
+  const GO = { p: 'projects', l: 'leads', k: 'stock', o: 'docs', s: 'contracts', f: 'prep', r: 'reports', h: 'hahu', b: 'settings' };
   let goPending = 0;
   function keysHelp() {
-    const rows = [['/', 'Keresés'], ['j / k', 'Következő / előző sor a listában'], ['Enter', 'A kijelölt sor megnyitása'], ['Esc', 'Részletpanel bezárása'], ['n', 'Új (projekt / érdeklődő)'], ['g, majd p', 'Projektek'], ['g, majd l', 'Érdeklődők'], ['g, majd k', 'Készlet'], ['g, majd o', 'Okmányok'], ['g, majd s', 'Szerződések'], ['g, majd f', 'Felkészítés'], ['g, majd r', 'Riportok'], ['g, majd b', 'Beállítások (admin)'], ['?', 'Ez a súgó']];
+    const rows = [['/', 'Keresés'], ['j / k', 'Következő / előző sor a listában'], ['Enter', 'A kijelölt sor megnyitása'], ['Esc', 'Részletpanel bezárása'], ['n', 'Új (projekt / érdeklődő)'], ['g, majd p', 'Projektek'], ['g, majd l', 'Érdeklődők'], ['g, majd k', 'Készlet'], ['g, majd o', 'Okmányok'], ['g, majd s', 'Szerződések'], ['g, majd f', 'Felkészítés'], ['g, majd r', 'Riportok'], ['g, majd h', 'hasznaltauto.hu'], ['g, majd b', 'Beállítások (admin)'], ['?', 'Ez a súgó']];
     return [h('p', { class: 'keys-intro' }, 'A billentyűkkel egér nélkül is végig lehet menni a listákon. A „g” után másfél másodpercen belül nyomd meg a cél betűjét (pl. „g”, majd „k” = Készlet). A „j” és „k” a kijelölést lépteti a listában, az Enter megnyitja a sort. Beírás közben (keresőmező, űrlap) és megnyitott ablak alatt a billentyűk nem működnek, ott a gépelés megy.'),
       h('dl', { class: 'keys' }, rows.flatMap(([k, t]) => [h('dt', {}, h('kbd', {}, k)), h('dd', {}, t)]))];
   }
@@ -313,7 +314,7 @@
     const live = NAV.find(n => n[0] === route && n[3]);
     const title = route === 'settings' ? 'Beállítások' : (NAV.find(n => n[0] === route) || NAV[0])[1];
     document.title = title + ' – VehicleBuddy iroda';
-    const body = route === 'leads' ? leadsView() : route === 'stock' ? stockView() : route === 'docs' ? docsView() : route === 'prep' ? prepView() : route === 'reports' ? reportsView() : route === 'settings' ? settingsView() : route === 'contracts' ? contractsView() : live || route === 'projects' ? projectsView() : placeholder(title);
+    const body = route === 'leads' ? leadsView() : route === 'stock' ? stockView() : route === 'docs' ? docsView() : route === 'prep' ? prepView() : route === 'reports' ? reportsView() : route === 'settings' ? settingsView() : route === 'contracts' ? contractsView() : route === 'hahu' ? hahuView() : live || route === 'projects' ? projectsView() : placeholder(title);
     const searchBox = (get, set, ph) => h('div', { class: 'search' }, ico('search'), h('input', { type: 'search', placeholder: ph, 'aria-label': 'Keresés', value: get(), oninput: e => { set(e.target.value); const pos = e.target.selectionStart; renderBody(); const i = $('.search input'); i.focus(); i.setSelectionRange(pos, pos); } }));
     const controls = route === 'projects' ? [searchBox(() => S.q, v => { S.q = v; }, 'Keresés: rendszám, autó, eladó…'),
           h('div', { class: 'seg', role: 'group', 'aria-label': 'Nézet' },
@@ -840,6 +841,32 @@
     };
     dlg.addEventListener('close', () => dlg.remove()); document.body.append(dlg); dlg.showModal(); f.name.focus();
   }
+  // ---------- hasznaltauto.hu import (a Chrome-bővítmény letöltő oldala; a bővítmény még nincs kész) ----------
+  // A beállítás: settings['hahu.extension'] = { url, version, note }. Amíg nincs url, az oldal „előkészítve” állapotot mutat.
+  const hahuCfg = () => S.settings['hahu.extension'] || {};
+  const httpsUrl = v => { try { const u = new URL(v); return u.protocol === 'https:' ? u.href : null; } catch (e) { return null; } };
+  function hahuView() {
+    const c = hahuCfg(), url = httpsUrl(c.url || ''), ready = !!url;
+    const step = (n, t, d) => h('li', {}, h('b', {}, t), h('small', {}, d));
+    return h('div', { class: 'rgrid' },
+      h('div', { class: 'card', style: 'padding:20px;display:grid;gap:14px;align-content:start' },
+        h('div', { style: 'display:flex;gap:10px;align-items:center;flex-wrap:wrap' }, h('h3', { style: 'margin:0' }, 'Hirdetés kitöltése a hasznaltauto.hu-n'), h('span', { class: 'pill ' + (ready ? 'ok' : 'plan') }, ready ? 'Letölthető' : 'Előkészítve, még nem elérhető')),
+        h('p', { style: 'margin:0;color:var(--ink-2);line-height:1.5' }, 'A Chrome-bővítmény a VehicleBuddyból kitölti a hasznaltauto.hu hirdetésfeladó űrlapját: az autó adatait és a felszereltséget (az extrák bepipálását). Nem küld el semmit magától: a hirdetést te nézed át és adod fel.'),
+        h('div', { style: 'display:flex;gap:10px;align-items:center;flex-wrap:wrap' },
+          ready ? h('a', { class: 'btn primary', href: url, target: '_blank', rel: 'noopener noreferrer' }, ico('download'), 'Bővítmény letöltése' + (c.version ? ' (' + c.version + ')' : ''))
+            : h('button', { class: 'btn', disabled: true, 'aria-disabled': 'true' }, ico('download'), 'Bővítmény letöltése'),
+          !ready ? h('small', { style: 'color:var(--ink-2)' }, isAdmin() ? 'A letöltési hivatkozást a Beállításokban adhatod meg, ha a bővítmény elkészült.' : 'Akkor jelenik meg, ha a bővítmény elkészült.') : null),
+        c.note ? h('p', { style: 'margin:0;padding:10px 12px;border-radius:var(--r-sm);background:var(--surface-2)' }, c.note) : null),
+      h('div', { class: 'card', style: 'padding:20px;display:grid;gap:12px;align-content:start' },
+        h('h3', { style: 'margin:0' }, 'Telepítés (előzetes leírás)'),
+        h('ol', { class: 'hahu-steps' },
+          step(1, 'Töltsd le a bővítményt', 'A „Bővítmény letöltése” gombbal. Ha tömörített fájlt kapsz, csomagold ki egy állandó mappába.'),
+          step(2, 'Nyisd meg a bővítmények oldalát', 'A Chrome címsorába írd: chrome://extensions, majd kapcsold be a „Fejlesztői mód” kapcsolót (jobb felül).'),
+          step(3, 'Töltsd be', 'Kattints a „Kicsomagolt bővítmény betöltése” gombra, és válaszd ki a mappát. Ha a Chrome Web Store-ból érkezik, elég a „Hozzáadás a Chrome-hoz”.'),
+          step(4, 'Használat', 'Nyisd meg a hasznaltauto.hu hirdetésfeladó oldalát, és a bővítmény gombjával válaszd ki az autót a VehicleBuddyból. Ellenőrizd a kitöltött mezőket, és te add fel a hirdetést.')),
+        h('small', { style: 'color:var(--ink-2)' }, 'A leírás a bővítmény elkészültekor pontosodik. Személyes adat (név, okmány) nem kerül a hirdetésbe.')));
+  }
+
   // ---------- Szerződéssablonok (admin): verziózott szövegek a `templates` táblában ----------
   // Minden mentés ÚJ verzió (a régi sor megmarad, inaktívvá válik); a már mentett szerződések a saját példányukat őrzik, ezért nem változnak.
   async function loadTplAll() {
@@ -956,9 +983,16 @@
     const featCard = card('Funkciókapcsolók', 'Adatvédelmi okból ezt nem itt, hanem a jogi egyeztetés után, a fejlesztőkkel kapcsoljuk.',
       h('div', { style: 'display:flex;align-items:center;gap:12px;justify-content:space-between' }, h('div', {}, h('b', {}, 'Felhős okmány-OCR'), h('small', { style: 'display:block;color:var(--ink-2)' }, 'Személyes adat külső szolgáltatóhoz nem megy, amíg ez ki van kapcsolva.')),
         h('span', { class: 'pill ' + (ocrOn ? 'ask' : 'ok') }, ocrOn ? 'Be' : 'Ki')));
+    // hasznaltauto.hu bővítmény: letöltési hivatkozás (https), verzió, megjegyzés
+    const hx = hahuCfg(), hu = h('input', { value: hx.url || '', autocomplete: 'off', placeholder: 'https://…', 'aria-label': 'Letöltési hivatkozás' }), hv = h('input', { value: hx.version || '', autocomplete: 'off', placeholder: 'pl. 0.1', 'aria-label': 'Verzió' }), hn = h('textarea', { rows: 2, 'aria-label': 'Megjegyzés' }, hx.note || '');
+    const hahuCard = card('hasznaltauto.hu bővítmény', 'Ha kitöltöd a hivatkozást, az irodai felület „hasznaltauto.hu” oldalán megjelenik a letöltés gomb. Üresen hagyva az oldal „még nem elérhető” állapotot mutat.',
+      fld('Letöltési hivatkozás (https)', hu), h('div', { class: 'grid2' }, fld('Verzió', hv), fld('Megjegyzés a felhasználóknak', hn)),
+      h('div', { style: 'display:flex;justify-content:flex-end' }, h('button', { class: 'btn primary', onclick: () => {
+        const raw = hu.value.trim(), ok = !raw || httpsUrl(raw); if (!ok) return toast('A hivatkozásnak https:// címnek kell lennie.');
+        saveSetting('hahu.extension', raw ? { url: ok, version: hv.value.trim(), note: hn.value.trim() } : {}); } }, 'Mentés')));
     usersCard.style.gridColumn = '1 / -1'; // a felhasználói tábla széles: teljes sor
     const tplCard = tplCardEl(card); tplCard.style.gridColumn = '1 / -1';
-    return h('div', { class: 'rgrid' }, usersCard, tplCard, coCard, featCard, listCard);
+    return h('div', { class: 'rgrid' }, usersCard, tplCard, coCard, hahuCard, featCard, listCard);
   }
 
   // ---------- Riportok ----------
