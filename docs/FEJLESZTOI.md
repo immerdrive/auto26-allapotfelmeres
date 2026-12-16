@@ -1,0 +1,126 @@
+# VehicleBuddy – fejlesztői dokumentáció
+
+Ez a dokumentum az új fejlesztőnek szól: hogyan épül fel a rendszer, hogyan futtasd, hogyan változtass rajta úgy, hogy ne törj el semmit. A részletes terv a `docs/` többi fájljában van (lásd „Hol találok mit”); a gyors szabályok a `CLAUDE.md`-ben. Ha eltérés van, a „VehicleBuddy projektterv” artifact az érvényes.
+
+## 1. Mi ez
+
+Az Auto26 (budapesti használtautó-kereskedő, **kizárólag bizományi értékesítés**) ügyviteli rendszere. Két felület, közös háttérrel:
+
+| Felület | Hol | Kinek |
+|---|---|---|
+| **Állapotfelmérő app** (a „pilot”) | repó gyökere: `index.html`, `app.js`, `sync.js`, … | felmérők, iPaden / telefonon, offline is |
+| **Irodai webes felület** | `web/` | értékesítők, admin, asztali böngészőben |
+| Háttér | Supabase (Postgres, auth, tároló, függvények), EU | mindkettő |
+
+Az autó útja 8 szakasz: Lead → Bevét → Felmérés → Felkészítés → Hirdetés → Értékesítés → Üzletkötés → Lezárás (`projects.stage`).
+
+## 2. Technológia és alapelvek
+
+- **Build nélküli, vanilla HTML/CSS/JS.** Nincs npm, nincs framework. Új függőséghez indoklás kell.
+- **Tokenek:** színt, sugarat, betűt csak a `docs/design/tokens.css`-ből használj; keményen beírt érték nincs. Világos és sötét mód minden képernyőn kötelező (`data-theme` a `<html>`-en, `localStorage['vb-theme']`).
+- **Betűk saját tárhelyről** (`fonts/`), nincs Google Fonts (GDPR).
+- **Magyar** a felület, a komment és a commit üzenet is.
+- **A közös magban nincs A26-név, domain vagy kulcs;** az A26-specifikus rész külön van (`web/brand.js`: név, logó, állapotlisták, költségtípusok).
+- **A pilot működését nem szabad eltörni:** offline mentés, szinkron, Supabase-szabályok. A pilot IndexedDB- és cache-neve (`auto26`) nem nevezhető át veszteség nélkül.
+- **Adatvédelem:** személyes adat felhős szolgáltatóhoz nem megy (a felhős OCR ki van kapcsolva). Külső szolgáltatóhoz csak járműadat mehet (VIN-lekérdezés, MI-szintjavaslat). Az okmánykép a kiolvasás után törlődik; a személyes adat megnyitása naplózódik.
+
+## 3. Futtatás helyben
+
+```
+python3 -m http.server 8000        # a repó gyökerében
+```
+
+- Pilot: `http://localhost:8000/` · Irodai felület: `http://localhost:8000/web/`.
+- A service worker csak http(s)-en fut; a pilot `file://`-ről is megnyílik.
+- Az irodai felületen belépéshez Supabase-felhasználó kell (Dashboard → Authentication → Users → Add user, „Auto confirm”). A szerepkör a `profiles` táblában van (`admin` / `sales` / `inspector`).
+- Titkot ne commitolj. Az adatbázis-jelszó a `.env.local`-ban van (gitignore). A `config.js`-ben csak a publikus (publishable) kulcs van; a védelem az RLS.
+
+## 4. A repó felépítése
+
+```
+index.html app.js sync.js style.css data.js ocr.js car.js makes.js   a pilot (állapotfelmérő)
+web/            irodai webes felület (index.html, web.js, web.css, brand.js)
+docs/           DESIGN, SPEC, ARCHITEKTURA, SEMA, FEJLESZTOI, FELHASZNALOI_KEZIKONYV, design/tokens.css
+supabase/       config.toml, migrations/, functions/, tests/
+fonts/ icons/   betűk, ikonok       tools/   generátorok (gen-car.py, gen-icons.py)
+```
+
+- `car.js` **generált** (`python3 tools/gen-car.py`), kézzel ne szerkeszd.
+- A `VehicleBuddy_*.zip` és `VehicleBuddy_Claude_Code_atado.md` az átadó csomag: **nem kerül commitba.**
+
+### Pilot (állapotfelmérő)
+`app.js` minden logikát tartalmaz (DOM helper `h()`, IndexedDB, hash-routing `#/e/<id>/<oldal>`, 10 oldalas szerkesztő, sérülés-jelölő, összegzés, nyomtatás/PDF). `sync.js` az offline-first szinkron (ütközésnél a nagyobb `updated` nyer; fotók: data URL ↔ Storage). `ocr.js` a forgalmi helyi OCR-je (Tesseract.js). Az MI-szintjavaslat a `supabase/functions/felszereltseg` Edge Function. A részletek a `CLAUDE.md`-ben vannak; itt csak a legfontosabb csapdák:
+
+- A `h()` csak egy szintet lapít; beágyazott tömb helyett `flatMap`.
+- A sérülés-ábra generált; a `.canvas svg` alatt ne legyen általános `fill/stroke` szabály.
+- Az `iOS` fotónézegetőben a kép `position:absolute` + `object-fit:contain` (ne grid + `max-height`).
+- Headless Chrome-ban a `focus()` nem vált ki eseményt, a dialog `close` esemény sem fut; lásd a `CLAUDE.md` „csapdák” részét.
+
+### Irodai webes felület (`web/`)
+Egy IIFE (`web.js`), állapot az `S` objektumban, `render()` / `renderBody()` újrarajzol, a képernyők `…View()` függvények. Képernyők:
+
+| Útvonal | Függvény | Megjegyzés |
+|---|---|---|
+| `#/projects` | `projectsView` | lista + Kanban (húzással szakaszváltás), részletpanel (`drawer`) |
+| `#/leads` | `leadsView` | érdeklődők, ügyféllap, előzmények (`contact_events`), naplózott okmányadat |
+| `#/stock` | `stockView` | készlet (nincs külön tábla: aktív projektek Felkészítés–Üzletkötés) |
+| `#/docs` | `docsView` | forgalmi helyi OCR + személyi adat kézi beírás; a kép csak memóriában |
+| `#/prep` | `prepView` | felkészítés, munkalap költségekkel (csak admin) |
+| `#/reports` | `reportsView` | riportok, CSV-export |
+
+- Új képernyő: a `NAV` tömbben a 4. elem `true`, a `render()`-ben a `body` és a topbar-vezérlők, a `bodyView()`-ban a route.
+- A `h()` az `aria-*` attribútumokat stringgé alakítja; a CSS `[aria-pressed=true]`-ra támaszkodik.
+- **Szakaszváltás (`setStage`):** a `Lezárás`-nál a `closed_at` kitöltése kötelező (a 90 napos személyi adat törlés ettől számít); újranyitáskor törlődik. Minden változás a `project_events` naplóba megy.
+- Jogosultság a kliensen csak a megjelenítéshez van (`canWrite()`, `isAdmin()`); **az igazi védelem az RLS.**
+
+## 5. Adatbázis
+
+A séma a `supabase/migrations/*.sql`-ben van, időrendben; a modellt a `docs/SEMA.md` írja le. Főbb táblák: `profiles` (szerepkörök), `vehicles`, `projects`, `project_events`, `project_finance` (csak admin), `contacts`, `contact_events`, `contact_documents` (zárt, csak függvényeken át), `project_contacts`, `costs` (csak admin), `contracts`, `templates`, `listings`, `invoices`, `calendar_events`, `vin_lookups`, `access_log`, `settings`, `inspections` (a pilot felmérései).
+
+**Szabályok**
+1. Minden sémaváltozás **migrációban** legyen, előre jelezve, és ne futtasd az élesre jóváhagyás nélkül: `set -a; source .env.local; set +a; supabase db push -p "$SUPABASE_DB_PASSWORD"`.
+2. Új tábla: `enable row level security`, szerepkör-szabályok `coalesce(public.auth_role(), '') in (...)` alakban, `revoke all … from anon`.
+3. Új `public` függvény: a Supabase alapból az `anon`-nak is ad futtatási jogot, és a `revoke … from public` ezt **nem** veszi el; `from anon` is kell.
+4. Migráció után ellenőrizd névtelen hívással (publishable kulcs): `…/rest/v1/<tábla>` → 401, `…/rest/v1/rpc/<függvény>` → hozzáférés megtagadva.
+5. A PostgREST sémagyorsítótára pár másodpercig késhet (átmeneti 404 az új táblára).
+6. `supabase config push` **élesít a „n” válasz ellenére is**; előtte vesd össze a `config.toml`-t az éles beállítással. A `[auth.email] enable_signup` valójában az e-mailes belépést kapcsolja (maradjon `true`); a regisztrációt az `[auth] enable_signup = false` tiltja.
+7. A `supabase/tests/*.sql` szerepkör-tesztek `auth.users`-be szúrnak, ezért **éles adatbázison nem futtathatók**; dev projektben igen (még nincs).
+
+**Személyes adat:** a `contact_documents`-nek nincs közvetlen joga; az `open_contact_documents(id)` és `save_contact_documents(id, jsonb)` függvényeken át érhető el, mindkettő az `access_log`-ba naplóz. A `purge_contact_documents` naponta (pg_cron, 03:15 UTC) törli az okmányadatot, ha az ügyfél minden projektje 90 napja le van zárva.
+
+## 6. Tesztelés
+
+Nincs tesztkeretrendszer; az ellenőrzés headless Chrome-mal megy, **kitalált adattal** (éles adatot a tesztbe ne tegyél, a minta autók, nevek, e-mailek nem kerülhetnek a repóba).
+
+- Irodai felület: a `window.__VB_FAKE` egy memóriás Supabase-klienst ad a valódi helyett (táblák, `select/eq/order/insert/update`, `rpc`, `auth`). Chrome DevTools-protokollon: oldal betöltés, kattintás, képernyőkép, adatellenőrzés. A tesztszkriptek és a Chrome-profil **ne a repó mappájában** keletkezzenek (ellenkező esetben a `git add -A` bevisz mindent; ez egyszer megtörtént, az `ow/` a `.gitignore`-ban van).
+- Pilot: iPad vízszintes (először!), álló, telefon; világos és sötét; túlcsordulás-teszt 360–1032 px-en iframe-ekkel. A szinkront és a PDF-et minden átállás után újra ki kell próbálni.
+- Az OCR-t valódi forgalmin kell mérni (`forgalmi-teszt.html`).
+
+## 7. Munkamód
+
+- Egy szakasz = egy ág (`design/…`, `db/…`, `web/…`, `ios/…`), kis commitokkal; a commit üzenet a funkcióazonosítóval kezdődik (`a-lap: gumik képernyő`). Funkcióazonosítók: `docs/SPEC.md`.
+- Egy ág → egy PR → `main`. A `main`-be merge és az éles migráció csak a megrendelő jóváhagyásával.
+- A GitHub Pages a `main`-ből épít (a demó). **A repó privát lesz, a demó előtte átköltözik Cloudflare Pagesre** (a GitHub Pages privát repóból nem ingyenes); ez még nem történt meg.
+- A nyitott döntésekre (`docs/ARCHITEKTURA.md` 7. pont) ne építs.
+
+## 8. Mi van kész, mi nincs
+
+| Kész | Még nincs |
+|---|---|
+| Pilot + F1 (tokenek, sötét mód) + F2 (iPad elrendezés) | iOS-app (Capacitor, TestFlight) |
+| Séma (migrációk 1–7 élesen), szerepkörök, RLS | R2 és aláírt URL-es feltöltés (a fotók még Supabase Storage-ban) |
+| Irodai felület: Projektek, Érdeklődők, Készlet, Okmányok, Felkészítés, Riportok | Szerződések (az A26 szövegei kellenek, q17), Beállítások |
+| VIN-ellenőrzés (ISO 3779), forgalmi helyi OCR, MI-szintjavaslat | VINdata, Billingo, Naptár/Gmail, Használtautó.hu-bővítmény |
+| | `f-auto` (automatikus fotókorrekció, terv: `docs/ARCHITEKTURA.md` 8. pont) |
+| | személyi okmány OCR, elutasítási ok, jutalék/árrés rögzítése |
+
+## 9. Hol találok mit
+
+| Kérdés | Fájl |
+|---|---|
+| Szabályok, csapdák, a pilot részletei | `CLAUDE.md` |
+| Design, elrendezések, átállási sorrend | `docs/DESIGN.md`, `docs/design/tokens.css` |
+| Funkcióazonosítók | `docs/SPEC.md` |
+| Rétegek, hosting, adatvédelem, integrációk, nyitott döntések, fotókorrekció | `docs/ARCHITEKTURA.md` |
+| Adatmodell | `docs/SEMA.md` |
+| Felhasználói leírás (az ügyfélnek) | `docs/FELHASZNALOI_KEZIKONYV.md` |

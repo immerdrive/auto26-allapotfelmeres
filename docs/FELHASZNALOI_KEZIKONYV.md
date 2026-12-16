@@ -1,0 +1,205 @@
+# VehicleBuddy – felhasználói kézikönyv
+
+Az Auto26 ügyviteli rendszerének használati útmutatója. Két részből áll: **az állapotfelmérő alkalmazásból** (a telepen, iPaden vagy telefonon) és **az irodai webes felületből** (számítógépen). Ugyanazokkal az adatokkal dolgoznak, ezért amit az egyikben rögzítesz, a másikban is látszik.
+
+> **Állapot (2026. december):** a leírt funkciók élesben kipróbálhatók. A *Szerződések*, a *Beállítások* képernyő és a telepíthető iOS-alkalmazás még készül; ezeket a „Mi jön még” fejezet sorolja fel.
+
+## Tartalom
+1. [Mire jó a rendszer, és ki mit lát](#1-mire-jó-a-rendszer-és-ki-mit-lát)
+2. [Belépés és telepítés](#2-belépés-és-telepítés)
+3. [Állapotfelmérés (iPad, telefon)](#3-állapotfelmérés-ipad-telefon)
+4. [Irodai felület](#4-irodai-felület)
+5. [Adatvédelem: amit érdemes tudni](#5-adatvédelem-amit-érdemes-tudni)
+6. [Gyakori kérdések és hibaelhárítás](#6-gyakori-kérdések-és-hibaelhárítás)
+7. [Mi jön még](#7-mi-jön-még)
+8. [Fogalmak](#8-fogalmak)
+
+---
+
+## 1. Mire jó a rendszer, és ki mit lát
+
+A rendszer az autó egész útját követi, a bevételtől az eladásig. Egy autó **projekt**, amely nyolc **szakaszon** halad végig:
+
+**Lead → Bevét → Felmérés → Felkészítés → Hirdetés → Értékesítés → Üzletkötés → Lezárás**
+
+Háromféle szerepkör van. Ki melyiket kapja, azt az adminisztrátor állítja be.
+
+| | Felmérő | Értékesítő | Adminisztrátor |
+|---|---|---|---|
+| Állapotfelmérés (app) | ✓ | ✓ | ✓ |
+| Projektek, Érdeklődők, Készlet, Okmányok, Riportok | – (csak a saját projektjeit látja) | ✓ | ✓ |
+| Felkészítés: autólista, szakaszváltás | – | ✓ | ✓ |
+| **Felkészítés költségei** | – | – | ✓ |
+| Okmányadat megnyitása | – | ✓ (naplózva) | ✓ (naplózva) |
+
+## 2. Belépés és telepítés
+
+- **Belépés:** e-mail-cím és jelszó. Regisztrálni nem lehet; a fiókot az adminisztrátor veszi fel. Ha elfelejtetted a jelszót, kérd az adminisztrátort.
+- **Első belépéskor** az alkalmazás megkérdezi a **teljes nevedet**; ez kerül a felmérők „Felmérő” mezőjébe. Később a jobb felső monogramra koppintva módosíthatod.
+- **Telepítés iPadre / iPhone-ra:** nyisd meg az alkalmazás címét Safariban, koppints a *Megosztás* gombra, majd a *Főképernyőhöz adás*-ra. Ezután külön ikonról indul, és internet nélkül is megnyílik.
+- **Világos / sötét mód:** a monogram menüjében, a *Téma* pontnál (világos, sötét vagy automatikus a rendszer beállítása szerint).
+- Az irodai felület egy másik cím alatt érhető el (az alkalmazás címe után `/web/`). Ugyanazzal a fiókkal lépsz be.
+
+## 3. Állapotfelmérés (iPad, telefon)
+
+Az iPaden érdemes **fekvő** tájolásban dolgozni: itt a legkényelmesebb, a vezérlők nagyok, a sérülések oldalon jobb oldalon külön panel nyílik. Telefonon és álló iPaden is használható.
+
+### 3.1 A lista képernyő
+Itt látod az összes felmérést. Egy kártyán: rendszám, típus, dátum, a felmérő neve, és hogy **kész-e** (*Kész ✓*), vagy hány adat hiányzik még. A kártyán a felhő jelzi a mentést: ☁ feltöltve, ⏳ feltöltésre vár.
+
+- **Új felmérés:** az alsó, fix sávon.
+- **Megnyitás:** koppints a kártya bármely pontjára.
+- **⋯ gomb:** megnyitás, JSON-mentés, törlés.
+- A fejléc szinkron-jelzőjére koppintva azonnal elindul a szinkronizálás.
+
+### 3.2 A felmérés 10 lépése
+A felmérést fent látható léptető vezeti végig; lapozhatsz a gombokkal vagy ujjal elhúzva.
+
+| # | Lépés | Mit rögzítesz |
+|---|---|---|
+| 1 | **Alapadatok** | rendszám, alvázszám, márka, típus, évjárat, üzemanyag, teljesítmény, futás, dokumentumok |
+| 2–5 | **Műszaki, Kényelmi, Biztonsági, Multimédia** | felszereltség: nagy, koppintható jelölőnégyzetek, kereső a lista tetején |
+| 6 | **Egyéb** | további információk |
+| 7 | **Állapot** | tisztaság és műszaki állapot |
+| 8 | **Szerviz** | szerviztörténet és gumiabroncsok |
+| 9 | **Sérülések** | sérülés- és rétegvastagság-jelölés az autó ábráján |
+| 10 | **Összegzés** | ellenőrzés, hiánylista, nyomtatás/PDF |
+
+A mentés **automatikus**; nem kell külön elmenteni.
+
+### 3.3 Alapadatok kitöltése
+- **Rendszám:** a beírás közben formázódik (ABC-123 vagy a régi AA BC-123). Külföldi vagy egyedi rendszámhoz kapcsold be az *egyedi* opciót.
+- **Alvázszám (VIN):** 17 karakter, **I, O és Q nem lehet benne**. Az alkalmazás ellenőrzi a formátumot és (ahol kötelező) az ellenőrzőszámot, és jelzi, ha valami gyanús. Európai autónál az ellenőrzőszám eltérése csak figyelmeztetés, hiszen ott nem kötelező.
+- **Kitöltés forgalmiból:** az Alapadatok tetején a *Fotózás* vagy *Kép* gombbal a forgalmi engedélyből az alkalmazás kiolvassa a járműadatokat (alvázszám, rendszám, évjárat, márka, típus, hengerűrtartalom, teljesítmény, üzemanyag). **A kép nem hagyja el a készüléket, és nem tárolódik.** Az első használatkor az olvasóprogram letöltődik (kb. 10 MB, utána gyors).
+  - A kiolvasás után egy **ellenőrző ablak** mutatja az adatokat; **mindig vesd össze a forgalmival**, főleg az alvázszámot karakterenként. Csak a bepipált mezők kerülnek be. A bizonytalan olvasat alapból nincs bepipálva, a gyanús karakter ki van emelve.
+  - A *műszaki érvényességet* kézzel kell beírni (a forgalmin kézírásos), ez kötelező mező.
+- A kötelező adatok hiányáról a mező alatti jegyzet, és az Összegzés *hiánylistája* szól.
+
+### 3.4 Felszereltségi szint javaslata (MI)
+Az **Összegzés** oldalon a *Felszereltségi szint* kártyán a *Javaslat kérése* gombbal az alkalmazás 1–3 lehetséges szintet javasol valószínűséggel, indoklással és forrásokkal, megmutatva, mely extrák „széria”, melyek nem.
+- Kiszámítása **csak járműadatból** történik (márka, modell, évjárat, kivitel, üzemanyag, teljesítmény, váltó, bejelölt extrák). **Rendszám, alvázszám, név és fotó nem kerül ki.**
+- Az *Ezt választom* gombbal a szint bekerül az Alapadatok közé, és a „széria, de nincs bejelölve” extrák közül a kiválasztottak bejelölődnek.
+- Az így bejelölt extrák **sárga, szaggatott kerettel és „MI” címkével** látszanak, amíg át nem nézed őket (*Mind ellenőrizve* gomb, vagy az elem megérintése). A nyomtatásban „(MI)” jelöli őket. **A javaslat becslés; az utolsó szó a felmérőé.**
+
+### 3.5 Sérülések és rétegvastagság
+A Sérülések lépésen egy „kiterített” autót látsz, mint a papír lapon: középen felülnézet, mellette a két oldal, fent az eleje, lent a hátulja. A kép bal fele mindenhol az autó **bal oldala**.
+1. **Koppints az autóra** oda, ahol a sérülés vagy a mérés van. Az autón kívülre nem lehet pontot tenni.
+2. A felugró ablakban válaszd ki: **Sérülés** (piros számozott pötty) vagy **Rétegvastagság** (sárga X).
+3. *Sérülésnél:* típus (karc, horpadás, festékhiba, rozsda, repedés/törés, egyéb), méret (kicsi / közepes / nagy), megjegyzés, fotó. Az *Egyéb* típusnál mindenképp írd le megjegyzésben, mi a sérülés (az alkalmazás ezt egyelőre nem kényszeríti ki).
+4. *Rétegvastagságnál:* a mért érték mikrométerben (µm), megjegyzés, fotó. Ugyanarra a panelre több mérés is rakható.
+5. A fotózáshoz telefonon/táblagépen a **Fotózás** gomb a hátsó kamerát nyitja, a **Feltöltés** a galériából tölt be (több képet is). A kép koppintásra teljes képernyős nézetben nyílik (lapozás, csere, törlés).
+6. A **Kész** gombbal zárod az ablakot. A törlés a kis kuka ikonnal van, szándékosan nem a nagy gomb mellett.
+A rajz 1×, 1,5× vagy 2× nagyítással nézhető. A jelölések az ábrán csak a pöttyöt mutatják; az adatok rámutatásra (gépen) vagy a jelölés megnyitásakor látszanak.
+
+### 3.6 Összegzés, nyomtatás, mentés
+- **Hiánylista:** felsorolja, mi hiányzik vagy hibás formátumú. A felmérés akkor „Kész ✓”, ha minden kötelező adat megvan.
+- **Nyomtatás / PDF:** a papír lap elrendezését adja (A4: azonosítók, felszereltség, állapot, szerviz, gumik, autó-ábra a jelölésekkel és a fotók mellékletben). A telepített alkalmazásban PDF készül, amit megoszthatsz vagy letölthetsz.
+- **JSON-mentés:** a felmérés teljes adata fájlba.
+- **Átmásolás a hasznaltauto.hu-ra:** a felszereltség-mezők a portál mezőit tükrözik, hogy átmásolhatók legyenek.
+
+### 3.7 Internet nélkül
+Az alkalmazás **offline is működik**: minden a készüléken mentődik, és amint van internet, magától feltöltődik (a lista fejlécében a jelző mutatja az állapotot). Ha két készüléken ugyanazt a felmérést szerkesztik, a *később mentett* változat győz; a másik készüléken megnyitott felmérést a szinkron nem írja felül, amíg szerkeszted.
+
+## 4. Irodai felület
+
+Számítógép böngészőjében (min. 1280 px szélesség ajánlott). Bal oldalon az oldalsáv, felül a keresés és az adott képernyő gombjai, az oldalsáv alján a téma-váltó, a kilépés és a monogram.
+
+### 4.1 Projektek
+Az autók listája és követése.
+- **Lista vagy Kanban:** a *Lista / Kanban* kapcsolóval. A Kanban nyolc oszlopa a nyolc szakasz; **egy kártyát átfogva szakaszt váltasz** (csak értékesítő és admin).
+- **Szűrés és keresés:** a szakasz-gombokkal, és a keresővel (rendszám, autó, alvázszám, eladó neve).
+- **Határidő:** a bizomány lejáratát színes jelzés mutatja (lejárt / hamarosan / van idő).
+- **Részletpanel:** egy sorra vagy kártyára kattintva jobb oldalon nyílik: rendszám, alvázszám, eladó, szakasz, felelős, a bizomány kezdete és lejárata, listaár, következő lépés és a **napló**. A módosítások maguktól mentődnek, és bekerülnek a naplóba; jegyzetet is írhatsz.
+- **Új projekt:** az *Új projekt* gomb. Add meg az alvázszámot (a rendszer ellenőrzi; egy autónak egyszerre egy aktív projektje lehet), a rendszámot, a márkát és típust, és az eladót.
+- **Lezárás:** a szakaszt *Lezárás*-ra állítva a projekt lezárul. **A lezárás dátumától számít az eladó személyes okmányadatának 90 napos törlési ideje** (lásd az Adatvédelem fejezetet). Az újranyitás ezt visszavonja.
+
+### 4.2 Érdeklődők
+Az érdeklődők, vevők és eladók ügyféllapja. Bal oldalon a lista (szűrők: *Érdeklődő / Vevő / Eladó*, kereső név, telefon, e-mail szerint), jobb oldalon az ügyféllap.
+- **Új érdeklődő:** név és legalább egy elérhetőség (telefon vagy e-mail) kell; megadhatod a forrást (pl. hirdetés) és az érdekelt autót.
+- **Ügyféllap:** a név, típus, telefon, e-mail, állapot, forrás és következő lépés szerkeszthető; a *Hívás* és *E-mail* gomb azonnal indít.
+- **Autók:** az ügyfélhez kapcsolt autók (érdeklődik, eladóként, vevőként).
+- **Előzmények:** a beszélgetések naplója típus szerint (érdeklődés, telefon, megtekintés/próbaút, ajánlat, visszahívás, jegyzet, e-mail). Bejegyzést hozzáadni lehet, **módosítani és törölni nem** (a napló így megbízható).
+- **Okmányadatok:** személyes adat (születési név, anyja neve, születési hely és idő, okmányszám, lakcím, lakcímkártya száma). Alapból zárva; a *Megnyitás* gombbal nyílik, és **a megnyitás naplózódik** (ki, mikor). Másik ügyfélre váltáskor az adat újra zárul.
+
+### 4.3 Készlet
+Az eladásra váró autók áttekintése. Készleten az az autó van, amelynek a projektje aktív, és a *Felkészítés* és az *Üzletkötés* szakasz között tart.
+- **Összesítők:** készleten lévő autók száma, készletérték (a listaárak összege), átlagos állásidő, foglalt autók (üzletkötés alatt).
+- **Szűrők:** szakasz szerint, és a **„45 napnál régebbi”** gomb, amellyel az elakadt autók látszanak. A 45 napot meghaladó autó állásideje figyelmeztető színű.
+- **Állásidő:** a bizomány kezdetétől számolva (ha az nincs megadva, a projekt létrehozásától). A sorra kattintva a projekt részletei nyílnak.
+
+### 4.4 Okmányok
+Okmány képének beolvasása és ellenőrzése. Két fül van.
+**Forgalmi (autó):**
+1. Válaszd ki az autót, amelyhez a forgalmi tartozik.
+2. Húzd be a forgalmi képét (vagy kattints a mezőre).
+3. *Kiolvasás*: a program helyben olvassa ki az adatokat (az első alkalommal letölti az olvasóprogramot).
+4. Az eredménynél **vesd össze a képpel** (nagyítható): mezőnként látod a kiolvasott és a jelenlegi értéket, az alvázszám ellenőrzését és a bizonytalan olvasatokat. Csak a bepipált mezők mennek az autóhoz.
+5. *Mentés az autóhoz*; ezzel a kép törlődik.
+**Személyi / lakcímkártya (ügyfél):** itt az adatokat **egyelőre kézzel kell beírni** a kép mellett (az automatikus kiolvasás ennél az okmánynál még nem működik). A *Mentés* naplózódik; csak a kitöltött mezők íródnak, a meglévő adat nem nyílik meg.
+**A kép sehová nem töltődik fel**, csak a böngésző memóriájában van, és mentés, mégse, a kép eldobása vagy másik képernyőre váltás után megsemmisül.
+
+### 4.5 Felkészítés
+Az eladásra előkészítés követése, a **munkalappal**.
+- **Lista:** a *Felkészítésben* és *Hirdetésben* lévő autók, állásidővel; adminnak az eddigi költséggel is.
+- **Munkalap (csak adminisztrátornak):** egy autót kiválasztva látod a költségtételeket és az összesítőt (összes költség, ebből a tulajdonosra terhelt). **Új költség:** típus (mosás/takarítás, polírozás/fényezés, karosszéria, szerviz/alkatrész, gumi, diagnosztika, okmány/vizsga, egyéb), összeg (kötelező), dátum, megjegyzés (az *Egyéb*-nél kötelező), és a *Tulajdonosra terhelve* jelölő. A törlés kétlépéses (*Biztosan?*), és a naplóba kerül.
+- **„Kész, mehet a hirdetésre”:** a szakaszt Hirdetésre állítja.
+- A számla csatolása és a tulajdonosra terhelés automatikus levonása még nincs; a jelölő most csak nyilvántart.
+
+### 4.6 Riportok
+Áttekintés az üzletmenetről. Fent az időszak (*30 nap / 90 nap / 1 év / Mind*).
+- **Kártyák:** aktív projektek, az időszakban lezártak (és átlagos átfutásuk), lejárt bizományok, a 7 napon belül lejárók.
+- **Szakaszok (tölcsér):** hány autó van az egyes szakaszokban.
+- **Készlet állásideje:** hány autó van 0–15, 16–30, 31–45 és 45+ napja a készleten.
+- **Érdeklődők:** forrás és állapot szerint.
+- **Felkészítési költség típus szerint:** csak az adminisztrátornak.
+- **CSV-export:** a *Projektek exportja (CSV)* gomb táblázatba menti az autók és projektek adatait (Excelben megnyitható). **Személyes adat (név, telefon) nincs benne.**
+
+## 5. Adatvédelem: amit érdemes tudni
+
+- **Az adatok az Európai Unióban tárolódnak** (Frankfurt).
+- **Személyes adat külső szolgáltatóhoz nem kerül.** A forgalmi és az okmányok kiolvasása a **saját gépeden** történik. A felszereltségi szint javaslatához csak járműadat megy ki (nem a rendszám, az alvázszám, a név vagy a fotó).
+- **Okmánykép nem marad meg:** csak a kiolvasott adat. A képet a rendszer a kiolvasás és az ellenőrzés után eldobja.
+- **Az okmányadat megnyitása naplózódik** (ki, mikor).
+- **Automatikus törlés:** az ügyfél okmányadatát a rendszer **90 nappal azután törli**, hogy az ügyfél minden projektje le lett zárva. Ezért fontos, hogy a lezárt autókat tényleg *Lezárás* szakaszba tedd. Az ügyfél neve és elérhetősége, a szerződés PDF-je megmarad.
+- **Jogosultság:** mindenki csak azt látja, ami a munkájához kell (lásd az 1. fejezet táblázatát). A jelszót ne oszd meg; kilépéskor a monogram menü *Kilépés* pontját használd.
+
+## 6. Gyakori kérdések és hibaelhárítás
+
+**Nem látom a felmérést a másik készüléken.** Nyisd meg a listát internetkapcsolattal, és koppints a fejléc szinkron-jelzőjére. A ⏳ jelű felmérés még nem töltődött fel.
+
+**„⏳” sokáig látszik.** Nincs internet, vagy nagy a fotók mérete. Maradj a hálózaton; a feltöltés magától újraindul. Ne töröld az alkalmazást a készülékről, amíg van feltöltetlen felmérés.
+
+**A forgalmi kiolvasása nem talál semmit / rossz adatot ad.** Fotózd egyenesen, jó fényben, vakú nélkül, a teljes oldalt (az eredeti, színes forgalmiról a legjobb). Mindig vesd össze a forgalmival; a bizonytalan mezőket kézzel javítsd. A műszaki érvényességet kézzel kell beírni.
+
+**Az alvázszám „hibás formátumú”.** 17 karakter kell, I, O, Q nélkül. A forgalmiban lévő *0* (nulla) és *1* gyakran összetéveszthető az *O*-val és *I*-vel; a rendszer ezeket automatikusan javítja.
+
+**Egy projekt nem hozható létre: „már van aktív projekt”.** Ez az alvázszám már szerepel egy aktív projektben. Keresd meg a Projektek között (a kereső alvázszámra is keres).
+
+**A Kanbanon nem tudok kártyát áthúzni.** Szakaszt csak értékesítő és adminisztrátor válthat. A részletpanel *Szakasz* listájából is választhatsz.
+
+**Nem látom a költségeket a Felkészítésnél.** A költségeket csak az adminisztrátor látja.
+
+**A „Nincs jogosultság” üzenet jelenik meg.** A fiókod szerepköre nem fér hozzá ehhez a képernyőhöz; kérd az adminisztrátort, ha szükséges.
+
+**A képernyő szokatlanul néz ki / nem frissül.** Töltsd újra az oldalt (a telepített alkalmazásban zárd be és nyisd meg újra). Ha így sem jó, írd le, mit csináltál, és küldd el a fejlesztőknek.
+
+## 7. Mi jön még
+
+- **Szerződések:** a bizományi és az adásvételi szerződés elkészítése az adatokból, élő előnézettel (a jóváhagyott szövegeket várjuk).
+- **Beállítások:** cégadatok, felhasználók és szerepkörök, listák.
+- **Telepíthető iOS-alkalmazás** (TestFlight), irányított fotózással és automatikus fotókorrekcióval.
+- **Integrációk:** számlázás (Billingo), Naptár és Gmail, VIN alapú gyári felszereltség, a Használtautó.hu kitöltése.
+- **Riportok:** elutasítási okok és árrés, ha az ehhez szükséges adatot is rögzítjük.
+
+## 8. Fogalmak
+
+| Fogalom | Jelentés |
+|---|---|
+| **Bizomány** | az autót a tulajdonos nálunk hagyja, és mi értékesítjük; a határidő 30–60 nap |
+| **Szakértői ár** | az ár, amelyet az Auto26 ajánl; ebből vonódik le a jutalék |
+| **Projekt** | egy autó útja a bevételtől a lezárásig |
+| **Szakasz** | a projekt egy lépése (Lead … Lezárás) |
+| **Készlet** | a Felkészítés és az Üzletkötés között lévő aktív autók |
+| **VIN** | alvázszám, 17 karakter |
+| **OCR** | a képről szöveget kiolvasó program; itt a saját gépeden fut |
+| **Rétegvastagság** | a fényezés mért vastagsága µm-ben; a nagy eltérés javított felületet jelez |
