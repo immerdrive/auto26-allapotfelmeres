@@ -266,6 +266,7 @@
   function helpDialog() {
     const rows = [['/', 'Keresés'], ['j / k', 'Következő / előző sor a listában'], ['Enter', 'A kijelölt sor megnyitása'], ['Esc', 'Részletpanel bezárása'], ['n', 'Új (projekt / érdeklődő)'], ['g, majd p', 'Projektek'], ['g, majd l', 'Érdeklődők'], ['g, majd k', 'Készlet'], ['g, majd o', 'Okmányok'], ['g, majd s', 'Szerződések'], ['g, majd f', 'Felkészítés'], ['g, majd r', 'Riportok'], ['g, majd b', 'Beállítások (admin)'], ['?', 'Ez a súgó']];
     const d = h('dialog', {}, h('form', { class: 'dlg', method: 'dialog' }, h('h2', {}, 'Gyorsbillentyűk'),
+      h('p', { class: 'keys-intro' }, 'A billentyűkkel egér nélkül is végig lehet menni a listákon. A „g” után másfél másodpercen belül nyomd meg a cél betűjét (pl. „g”, majd „k” = Készlet). A „j” és „k” a kijelölést lépteti a listában, az Enter megnyitja a sort. Beírás közben (keresőmező, űrlap) és megnyitott ablak alatt a billentyűk nem működnek, ott a gépelés megy.'),
       h('dl', { class: 'keys' }, rows.flatMap(([k, t]) => [h('dt', {}, h('kbd', {}, k)), h('dd', {}, t)])),
       h('div', { class: 'actions' }, h('button', { class: 'btn primary' }, 'Rendben'))));
     d.addEventListener('close', () => d.remove()); document.body.append(d); d.showModal();
