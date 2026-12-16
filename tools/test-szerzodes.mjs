@@ -24,4 +24,14 @@ t('kitöltés: szöveg, kézi vonal, hiányzó, opcionális', () => {
 });
 t('ismeretlen kulcs hiányzóként jelenik meg (sablonhiba látszik)', () => { const r = M.render({ title: 'x', blocks: [{ p: '{{nincs.ilyen}}' }] }, {}); assert.deepEqual(r.missing, ['nincs.ilyen']); });
 t('szóközös jelölő is működik; HTML nem értelmeződik (csak szöveg)', () => { const r = M.render({ title: 'x', blocks: [{ p: '{{ seller.name }}' }] }, { 'seller.name': '<b>x</b>' }); assert.equal(r.blocks[0].p[0].v, '<b>x</b>'); });
+t('sablon-szöveg (adatbázis) → blokkok', () => {
+  const b = M.parseBody('# 1. Felek\nEladó: {{seller.name}},\nlakcím: {{seller.address}}\n\n- első pont\n- második pont\n\n---aláírás: Eladó | Vevő\n');
+  assert.deepEqual(b, [{ h: '1. Felek' }, { p: 'Eladó: {{seller.name}}, lakcím: {{seller.address}}' }, { li: 'első pont' }, { li: 'második pont' }, { sig: ['Eladó', 'Vevő'] }]);
+  assert.deepEqual(M.parseBody(''), []); assert.deepEqual(M.parseBody(null), []);
+});
+t('szöveges példány: hiányzó [címke], kézi mező pontozott', () => {
+  const r = M.render({ title: 'Cím', blocks: [{ h: 'Felek' }, { p: 'A: {{seller.name}} {{seller.address}} {{car.plate}}' }, { li: 'pont' }, { sig: ['Bal', 'Jobb'] }] }, { 'seller.name': 'Teszt Eladó' });
+  const x = M.toText(r);
+  assert.match(x, /^Cím/); assert.match(x, /A: Teszt Eladó ……………… \[Rendszám\]/); assert.match(x, /- pont/); assert.match(x, /Bal +Jobb/);
+});
 console.log(fails ? `\n${fails} hiba` : '\nminden teszt rendben'); process.exit(fails ? 1 : 0);

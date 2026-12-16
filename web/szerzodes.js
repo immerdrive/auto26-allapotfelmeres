@@ -54,10 +54,30 @@
     const blocks = tpl.blocks.map(b => b.sig ? { sig: b.sig.map(s => fill(s, data, missing)) } : b.h != null ? { h: fill(b.h, data, missing) } : b.li != null ? { li: fill(b.li, data, missing) } : { p: fill(b.p, data, missing) });
     return { title: tpl.title, sample: !!tpl.sample, blocks, missing };
   }
+  // Az adatbázisbeli sablon (`templates.body`) egyszerű szövegformátuma → blokkok. Üres sor választja el a bekezdéseket;
+  // `# cím` = címsor, `- pont` = felsorolás, `---aláírás: Bal | Jobb` = aláírássor. Az A26 jóváhagyott szövege így viszi be magát kódváltoztatás nélkül.
+  function parseBody(text) {
+    const blocks = []; let para = [];
+    const flush = () => { if (para.length) { blocks.push({ p: para.join(' ') }); para = []; } };
+    for (const raw of String(text || '').split(/\r?\n/)) {
+      const l = raw.trim();
+      if (!l) flush();
+      else if (l.startsWith('# ')) { flush(); blocks.push({ h: l.slice(2).trim() }); }
+      else if (l.startsWith('- ')) { flush(); blocks.push({ li: l.slice(2).trim() }); }
+      else if (/^---\s*aláírás\s*:/i.test(l)) { flush(); blocks.push({ sig: l.replace(/^---\s*aláírás\s*:/i, '').split('|').map(x => x.trim()).filter(Boolean).slice(0, 2) }); }
+      else para.push(l);
+    }
+    flush(); return blocks;
+  }
+  // A kitöltött szerződés egyszerű szöveges példánya (a `contracts.body` oszlopba): a hiányzó mező [címke], a kézi mező pontozott.
+  function toText(r) {
+    const line = parts => parts.map(x => x.t === 'text' ? x.v : x.t === 'blank' ? '………………' : '[' + x.label + ']').join('');
+    return [r.title, ''].concat(r.blocks.map(b => b.h ? '\n' + line(b.h) : b.li ? '- ' + line(b.li) : b.sig ? '\n' + b.sig.map(line).join('        ') : line(b.p))).join('\n').replace(/\n{3,}/g, '\n\n').trim();
+  }
   const digits = v => { const n = parseInt(String(v == null ? '' : v).replace(/\D/g, ''), 10); return isNaN(n) ? null : n; };
   const money = n => n == null ? '' : new Intl.NumberFormat('hu-HU').format(n).replace(/ | /g, ' ') + ' Ft';
   const moneyWords = n => n == null ? '' : huNumber(n) + ' forint';
 
-  const api = { huNumber, render, fill, digits, money, moneyWords, MANUAL, OPTIONAL, LABELS };
+  const api = { parseBody, toText, huNumber, render, fill, digits, money, moneyWords, MANUAL, OPTIONAL, LABELS };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.Szerzodes = api;
 })(typeof window !== 'undefined' ? window : globalThis);

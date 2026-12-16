@@ -180,7 +180,10 @@ A fotókat a hirdetéshez itt hozhatod egységes kinézetre. Megnyitás: az olda
 5. A **lakcímnél, az okmányszámnál és az aláírásnál pontozott vonal** marad, azokat kézzel kell kitölteni: személyes okmányadatot a szerződés magától nem tölt ki.
 6. A *Nyomtatás / PDF* gomb A4-es lapot ad; a böngésző nyomtatási ablakában „Mentés PDF-ként” is választható.
 
-A szerződés még **nem kerül mentésre** a rendszerben; a nyomtatott vagy PDF változatot kell eltenni.
+7. **Mentés:** a *Mentés piszkozatként* gomb a rendszerbe menti; a *Mentett* fülön látod az összes szerződést (állapot szerint: *Piszkozat*, *Végleges*, *Aláírva*, *Érvénytelen*), és innen nyithatod meg. A piszkozat szerkeszthető és törölhető.
+8. **Véglegesítés:** csak jóváhagyott (nem minta) szövegből, hiánytalan adatokkal lehet. A véglegesített szerződés **nem szerkeszthető**: a mentett példányt látod, akkor is, ha később a szöveget lecserélik. Az *Aláírva* gombbal rögzíted az aláírást (ez után már semmi sem módosítható), tévedés esetén az *Érvénytelenítés* használható. A visszafordíthatatlan lépéseknél a gomb másodszor is megerősítést kér („Biztosan?”).
+
+A mentés és minden állapotváltás bekerül a projekt naplójába.
 
 ### 4.9 Beállítások (csak adminisztrátor)
 Az oldalsáv alján, a fogaskerék ikonnal.
@@ -224,7 +227,7 @@ Az oldalsáv alján, a fogaskerék ikonnal.
 
 ## 7. Mi jön még
 
-- **Szerződések:** a jóváhagyott szövegek beillesztése, a szerződések mentése a rendszerben és a Drive-ba másolása (most minta szöveggel működik a kitöltés és a nyomtatás).
+- **Szerződések:** a jóváhagyott szövegek beillesztése (addig a minta szövegekből nem lehet véglegesíteni) és a Drive-ba másolás.
 - **Telepíthető iOS-alkalmazás** (TestFlight), irányított fotózással; a fotók a fotózás közben feltöltődnek, így az irodában már látszanak. A fotószerkesztő (4.7) ehhez fog csatlakozni.
 - **Integrációk:** számlázás (Billingo), Naptár és Gmail, VIN alapú gyári felszereltség, a Használtautó.hu kitöltése.
 - **Riportok:** elutasítási okok és árrés, ha az ehhez szükséges adatot is rögzítjük.
