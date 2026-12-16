@@ -2,7 +2,7 @@
    A számítás a foto-motor.js-ben van; itt a felület: több kép betöltése, csoportonkénti hangulat, képenkénti kézi eltolás, kiegyenesítés, letöltés. */
 (function () {
   'use strict';
-  const FM = window.FotoMotor, $ = s => document.querySelector(s);
+  const FM = window.FotoMotor, FC = window.FotoCsoport, $ = s => document.querySelector(s);
   const GROUPS = [['ext', 'Külső'], ['int', 'Belső'], ['det', 'Részlet']];
   const SLIDERS = [['ev', 'Fényesség', -2, 2, 0.05, v => (v > 0 ? '+' : '') + v.toFixed(2).replace('.', ',') + ' EV'], ['contrast', 'Kontraszt', -1, 1, 0.02, pc],
     ['temp', 'Színhőmérséklet', -1, 1, 0.02, v => v > 0.005 ? 'melegebb ' + Math.round(v * 100) : v < -0.005 ? 'hűvösebb ' + Math.round(-v * 100) : 'semleges'], ['sat', 'Telítettség', -1, 1, 0.02, pc]];
@@ -66,14 +66,16 @@
     S.busy = true; let ok = 0, fail = 0; S.loading = { n: list.length, done: 0 }; ui();
     for (const [i, f] of list.entries()) {
       try {
-        const d = await decode(f, SRC_MAX), small = shrink(d.canvas, SMALL_MAX), st = FM.stats(small.getContext('2d').getImageData(0, 0, small.width, small.height).data), auto = FM.autoParams(st);
-        const p = { id: ++seq, name: f.name, file: f, src: d.canvas, small, tc: document.createElement('canvas'), fw: d.fw, fh: d.fh, st, auto, group: 'ext', own: FM.emptyLook(), angle: 0 };
+        const d = await decode(f, SRC_MAX), small = shrink(d.canvas, SMALL_MAX), sid = small.getContext('2d').getImageData(0, 0, small.width, small.height), st = FM.stats(sid.data), auto = FM.autoParams(st);
+        let ex = null; try { ex = FC.exifInfo(await f.slice(0, 131072).arrayBuffer()); } catch (e2) { /* nincs EXIF */ }
+        const sf = FC.features(sid.data, small.width, small.height);
+        const p = { id: ++seq, name: f.name, file: f, src: d.canvas, small, tc: document.createElement('canvas'), fw: d.fw, fh: d.fh, st, auto, group: 'ext', own: FM.emptyLook(), angle: 0, sf, ex, order: seq };
         S.photos.push(p); dirty.thumbs.add(p.id); ok++;
         if (S.prim == null) { S.prim = p.id; S.sel = new Set([p.id]); S.anchor = p.id; }
       } catch (e) { fail++; }
       S.loading.done = i + 1; ui(); sched(); await new Promise(r => setTimeout(r));
     }
-    S.busy = false; S.loading = null; ui(); sched(); dirty.prev = true;
+    S.busy = false; S.loading = null; suggestGroups(); ui(); sched(); dirty.prev = true;
     toast(fail ? `${ok} kép betöltve, ${fail} nem nyitható (pl. HEIC Chrome-ban).` : `${ok} kép betöltve.`);
   }
 
@@ -135,10 +137,10 @@
   function sideCol() {
     const chips = [['all', 'Mind', S.photos.length], ...GROUPS.map(([k, l]) => [k, l, S.photos.filter(p => p.group === k).length])];
     const list = visible();
-    return h('div', { class: 'fe-col' }, h('div', { class: 'card fe-side' },
+    return h('div', { class: 'fe-col' }, h('div', { class: 'card fe-side' }, suggBanner(),
       h('div', { class: 'chips', style: 'margin:0' }, chips.map(([k, l, c]) => h('button', { class: 'chip', 'aria-pressed': S.filter === k, onclick: () => { S.filter = k; ui(); } }, l, ' ', h('span', { class: 'n' }, c)))),
       h('div', { class: 'fe-grid', role: 'group', 'aria-label': 'Képek' }, list.map(p => h('button', { class: 'th', 'aria-pressed': S.sel.has(p.id), 'aria-current': S.prim === p.id, title: p.name, 'aria-label': p.name + ' – ' + GROUPS.find(g => g[0] === p.group)[1], onclick: e => pick(p.id, e) },
-        p.tc, h('span', { class: 'g' }, GROUPS.find(g => g[0] === p.group)[1][0]), isManual(p) ? h('span', { class: 'm', title: 'Kézi módosítás' }) : null)),
+        p.tc, h('span', { class: 'g' }, GROUPS.find(g => g[0] === p.group)[1][0]), isManual(p) ? h('span', { class: 'm', title: 'Kézi módosítás' }) : null, differs(p) ? h('span', { class: 's', title: 'Javaslat: ' + gName(p.sugg.group) }, '→' + gName(p.sugg.group)[0]) : null)),
         S.loading ? Array.from({ length: Math.max(0, S.loading.n - S.loading.done) }, () => h('span', { class: 'skeleton sk-th', 'aria-hidden': 'true' })) : null),
       h('small', { class: 'fe-note' }, 'Kattintás: kiválasztás · Shift: sor · Ctrl/Cmd: hozzáadás · ← → léptetés')));
   }
@@ -153,7 +155,8 @@
     const gl = GROUPS.find(g => g[0] === p.group)[1], gn = S.photos.filter(q => q.group === p.group).length;
     const tabs = h('div', { class: 'seg', role: 'group', 'aria-label': 'Szerkesztés hatóköre' }, h('button', { 'aria-pressed': S.tab === 'look', onclick: () => { S.tab = 'look'; ui(); } }, 'Hangulat'), h('button', { 'aria-pressed': S.tab === 'own', onclick: () => { S.tab = 'own'; ui(); } }, 'Ez a kép'));
     const grp = h('div', { class: 'fe-row' }, h('div', { class: 'top' }, h('b', {}, 'Csoport'), h('span', {}, S.sel.size > 1 ? S.sel.size + ' kijelölt kép' : '')),
-      h('div', { class: 'seg', role: 'group', 'aria-label': 'Csoport' }, GROUPS.map(([k, l]) => h('button', { 'aria-pressed': p.group === k, onclick: () => setGroup(k) }, l))));
+      h('div', { class: 'seg', role: 'group', 'aria-label': 'Csoport' }, GROUPS.map(([k, l]) => h('button', { 'aria-pressed': p.group === k, onclick: () => setGroup(k) }, l))),
+      differs(p) ? h('div', { class: 'fe-hint' }, h('span', {}, `Javaslat: ${gName(p.sugg.group)} (${p.sugg.why.join(', ')})`), h('button', { class: 'btn sm', onclick: () => acceptSugg([p]) }, 'Elfogadom')) : null);
     const isLook = S.tab === 'look', tgt = isLook ? S.looks[p.group] : p.own;
     const rows = SLIDERS.map(([k, label, mn, mx, st, fmt]) => slider(label, mn, mx, st, tgt[k], fmt, v => { tgt[k] = v; isLook ? touchGroup(p.group) : touchPhoto(p); markManual(p); }));
     if (!isLook) rows.push(slider('Kiegyenesítés', -10, 10, 0.1, p.angle, v => (v > 0 ? '+' : '') + num(v.toFixed(1)) + '°', v => { p.angle = v; touchPhoto(p); markManual(p); }));
@@ -182,6 +185,24 @@
     else if (e.metaKey || e.ctrlKey) { S.sel.has(id) && S.sel.size > 1 ? S.sel.delete(id) : S.sel.add(id); S.anchor = id; }
     else { S.sel = new Set([id]); S.anchor = id; }
     S.prim = id; ui();
+  }
+  // ---------- csoportjavaslat (csak felkínálja; az elfogadás a felhasználóé) ----------
+  const gName = k => GROUPS.find(g => g[0] === k)[1];
+  const differs = p => p.sugg && p.sugg.group && p.sugg.group !== p.group;
+  function suggestGroups() {
+    const res = FC.suggestAll(S.photos.map(p => ({ f: p.sf, ex: p.ex, p50: p.st.p50, idx: p.order })));
+    S.photos.forEach((p, i) => { p.sugg = res[i].group ? res[i] : null; });
+  }
+  function acceptSugg(list) {
+    let n = 0; list.forEach(p => { if (differs(p)) { p.group = p.sugg.group; p.sugg = null; dirty.thumbs.add(p.id); n++; } });
+    dirty.prev = true; ui(); toast(n ? `${n} kép átsorolva.` : 'Nincs mit átsorolni.');
+  }
+  function dismissSugg() { S.photos.forEach(p => { p.sugg = null; }); ui(); }
+  function suggBanner() {
+    const list = S.photos.filter(differs); if (!list.length) return null;
+    const cnt = GROUPS.map(([k, l]) => [l, list.filter(p => p.sugg.group === k).length]).filter(x => x[1]);
+    return h('div', { class: 'fe-sugg', role: 'status' }, h('div', {}, h('b', {}, `Csoportjavaslat: ${list.length} kép`), h('small', {}, cnt.map(([l, n]) => `${l} ${n}`).join(' · ') + ' · a bizonytalan képeket nem sorolja át')),
+      h('div', { class: 'acts' }, h('button', { class: 'btn sm primary', onclick: () => acceptSugg(list) }, 'Elfogadom'), h('button', { class: 'btn sm', onclick: dismissSugg }, 'Elvetem')));
   }
   function setGroup(g) { const ids = S.sel.size ? S.sel : new Set([S.prim]); S.photos.forEach(p => { if (ids.has(p.id)) { p.group = g; dirty.thumbs.add(p.id); } }); dirty.prev = true; ui(); }
   function resetCurrent() {

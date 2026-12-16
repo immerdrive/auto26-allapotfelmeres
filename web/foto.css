@@ -54,3 +54,10 @@
 .fe-panel>.fe-row+.fe-row{padding-top:2px}
 .fe-top{backdrop-filter:blur(10px);background:color-mix(in srgb,var(--surface) 86%,transparent)}
 @media(prefers-reduced-motion:reduce){.th{transition:none}.th:hover{transform:none}}
+
+/* csoportjavaslat */
+.fe-sugg{display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap;padding:10px 12px;margin-bottom:10px;border:1.5px dashed var(--warn-fg);border-radius:var(--r-sm);background:var(--warn-bg);color:var(--warn-fg)}
+.fe-sugg b{display:block}.fe-sugg small{display:block;opacity:.85}
+.fe-sugg .acts{display:flex;gap:6px}
+.th .s{position:absolute;right:4px;top:4px;height:18px;padding:0 5px;border-radius:var(--r-pill);background:var(--warn-bg);color:var(--warn-fg);border:1px dashed var(--warn-fg);font-size:10px;font-weight:700;line-height:16px}
+.fe-hint{display:flex;gap:8px;align-items:center;justify-content:space-between;margin-top:8px;padding:8px 10px;border:1.5px dashed var(--warn-fg);border-radius:var(--r-sm);background:var(--warn-bg);color:var(--warn-fg);font-size:13px}
