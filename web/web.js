@@ -52,6 +52,7 @@
   const STAGES = [['lead', 'Lead'], ['intake', 'Bevét'], ['inspection', 'Felmérés'], ['prep', 'Felkészítés'], ['listing', 'Hirdetés'], ['sales', 'Értékesítés'], ['deal', 'Üzletkötés'], ['closed', 'Lezárás']];
   const STAGE_NAME = Object.fromEntries(STAGES);
   const STAGE_PILL = { lead: 'plan', intake: 'plan', inspection: 'prog', prep: 'prog', listing: 'part', sales: 'part', deal: 'ok', closed: 'ok' };
+  const INSPECTOR_NAV = ['projects', 'stock']; // a felmérő csak a projekteket és a készletet látja; a többi képernyő jogosultság nélkül üres
   const NAV = [['projects', 'Projektek', 'list', true], ['leads', 'Érdeklődők', 'users', true], ['stock', 'Készlet', 'car', true], ['docs', 'Okmányok', 'scan', true], ['contracts', 'Szerződések', 'file'], ['prep', 'Felkészítés', 'wrench', true], ['reports', 'Riportok', 'chart', true]];
 
   // ---------- állapot ----------
@@ -228,7 +229,7 @@
     if (!S.sel) { $('.drawer') && $('.drawer').remove(); $('.drawer-bg') && $('.drawer-bg').remove(); }
     const nav = h('nav', { class: 'rail', 'aria-label': 'Fő menü' },
       h('div', { class: 'logo-mark' }, 'VB'),
-      NAV.filter(n => role() !== 'inspector' || n[3]).map(([k, label, ic, live]) => h('a', { href: '#/' + k, 'aria-current': (location.hash.slice(2) || 'projects') === k ? 'page' : null, title: label, 'aria-label': label }, ico(ic))),
+      NAV.filter(n => role() !== 'inspector' || INSPECTOR_NAV.includes(n[0])).map(([k, label, ic, live]) => h('a', { href: '#/' + k, 'aria-current': (location.hash.slice(2) || 'projects') === k ? 'page' : null, title: label, 'aria-label': label }, ico(ic))),
       h('div', { class: 'sp' }),
       isAdmin() ? h('a', { class: 'rl', href: '#/settings', 'aria-current': (location.hash.slice(2) || 'projects') === 'settings' ? 'page' : null, title: 'Beállítások', 'aria-label': 'Beállítások' }, ico('settings')) : null,
       h('button', { class: 'rl', title: 'Téma váltása', 'aria-label': 'Téma váltása', onclick: themeNext }, ico('moon')),
@@ -238,6 +239,7 @@
     if (route !== 'docs' && D.url) docsReset(); // az okmánykép nem marad meg a képernyő elhagyása után
     const live = NAV.find(n => n[0] === route && n[3]);
     const title = route === 'settings' ? 'Beállítások' : (NAV.find(n => n[0] === route) || NAV[0])[1];
+    document.title = title + ' – VehicleBuddy iroda';
     const body = route === 'leads' ? leadsView() : route === 'stock' ? stockView() : route === 'docs' ? docsView() : route === 'prep' ? prepView() : route === 'reports' ? reportsView() : route === 'settings' ? settingsView() : live || route === 'projects' ? projectsView() : placeholder(title);
     const searchBox = (get, set, ph) => h('div', { class: 'search' }, ico('search'), h('input', { type: 'search', placeholder: ph, 'aria-label': 'Keresés', value: get(), oninput: e => { set(e.target.value); const pos = e.target.selectionStart; renderBody(); const i = $('.search input'); i.focus(); i.setSelectionRange(pos, pos); } }));
     const controls = route === 'projects' ? [searchBox(() => S.q, v => { S.q = v; }, 'Keresés: rendszám, autó, eladó…'),
@@ -621,7 +623,7 @@
   }
   function settingsView() {
     if (!isAdmin()) return h('div', { class: 'card empty' }, h('h3', {}, 'Nincs jogosultság'), h('p', {}, 'A beállításokat csak az adminisztrátor éri el.'));
-    const card = (title, hint, ...kids) => h('div', { class: 'card', style: 'padding:16px;display:grid;gap:12px;align-content:start' }, h('div', {}, h('h3', { style: 'font-size:14px' }, title), hint ? h('small', { style: 'color:var(--ink-2)' }, hint) : null), ...kids);
+    const card = (title, hint, ...kids) => h('div', { class: 'card', style: 'padding:16px;display:grid;grid-template-columns:minmax(0,1fr);gap:12px;align-content:start' }, h('div', {}, h('h3', { style: 'font-size:14px' }, title), hint ? h('small', { style: 'color:var(--ink-2)' }, hint) : null), ...kids);
     const fld = (l, el) => h('div', { class: 'field' }, h('label', {}, l), el);
     // felhasználók
     if (S.users == null && !S.usersErr) loadUsers();
@@ -629,7 +631,7 @@
     const usersCard = card('Felhasználók és szerepkörök', 'Az új felhasználó e-mailben kap linket, amivel maga állítja be a jelszavát. A szerepkört itt bármikor módosíthatod.',
       h('div', { style: 'display:flex;justify-content:flex-end' }, h('button', { class: 'btn primary', onclick: inviteDialog }, ico('plus'), 'Új felhasználó')),
       S.usersErr ? h('div', { class: 'err', role: 'alert' }, 'A felhasználók listája nem tölthető be: ' + S.usersErr) : S.users == null ? h('p', { style: 'margin:0' }, 'Betöltés…') :
-      h('table', {}, h('thead', {}, h('tr', {}, h('th', {}, 'Felhasználó'), h('th', {}, 'Szerepkör'), h('th', {}, 'Állapot'), h('th', {}, ''))), h('tbody', {}, users.map(u => { const me = u.id === S.user.id, st = USER_STATUS[u.status] || ['plan', u.status];
+      h('div', { style: 'overflow-x:auto;min-width:0' }, h('table', {}, h('thead', {}, h('tr', {}, h('th', {}, 'Felhasználó'), h('th', {}, 'Szerepkör'), h('th', {}, 'Állapot'), h('th', {}, ''))), h('tbody', {}, users.map(u => { const me = u.id === S.user.id, st = USER_STATUS[u.status] || ['plan', u.status];
         return h('tr', {},
           h('td', {}, h('b', {}, u.name || 'Névtelen'), h('small', {}, u.email + (me ? ' · te vagy' : ''))),
           h('td', {}, h('select', { 'aria-label': 'Szerepkör: ' + (u.name || u.email), disabled: me, onchange: e => { const v = e.target.value; if (v !== u.role) setRole(u, v); } }, Object.entries(ROLE_NAME).map(([k, l]) => h('option', { value: k, selected: k === u.role }, l)))),
@@ -638,7 +640,7 @@
             u.status === 'invited' ? h('button', { class: 'btn sm', onclick: () => userAct(u, 'resend', 'Meghívó újraküldve') }, 'Újraküldés') : null,
             u.status !== 'disabled' ? h('button', { class: 'btn sm', title: 'Egyszer használható belépési link kézi továbbításra', onclick: () => userAct(u, 'link') }, 'Link másolása') : null,
             u.status === 'disabled' ? h('button', { class: 'btn sm', onclick: () => userAct(u, 'enable', 'Felhasználó engedélyezve') }, 'Engedélyezés') : h('button', { class: 'btn sm', onclick: () => userAct(u, 'disable', 'Felhasználó letiltva') }, 'Letiltás'))));
-      }))));
+      })))));
     // cégadatok
     const co = S.settings.company || {};
     const cf = Object.fromEntries([['name', 'Cégnév'], ['address', 'Székhely'], ['tax_no', 'Adószám'], ['phone', 'Telefon'], ['email', 'E-mail']].map(([k, l]) => [k, h('input', { value: co[k] || '', autocomplete: 'off', 'aria-label': l })]));
@@ -707,7 +709,7 @@
     const leads = (S.contacts || []).filter(c => inPeriod(c.created_at, d));
     const bySource = Object.entries(leads.reduce((m, c) => { const k = (c.source || '').trim() || 'nincs megadva'; m[k] = (m[k] || 0) + 1; return m; }, {})).sort((a, b) => b[1] - a[1]).slice(0, 8);
     const byStatus = Object.entries(leads.filter(c => c.kind === 'lead').reduce((m, c) => { const k = c.status || 'nincs állapot'; m[k] = (m[k] || 0) + 1; return m; }, {})).sort((a, b) => b[1] - a[1]);
-    const card = (title, hint, el) => h('div', { class: 'card', style: 'padding:16px;display:grid;gap:12px;align-content:start' }, h('div', {}, h('h3', { style: 'font-size:14px' }, title), hint ? h('small', { style: 'color:var(--ink-2)' }, hint) : null), el);
+    const card = (title, hint, el) => h('div', { class: 'card', style: 'padding:16px;display:grid;grid-template-columns:minmax(0,1fr);gap:12px;align-content:start' }, h('div', {}, h('h3', { style: 'font-size:14px' }, title), hint ? h('small', { style: 'color:var(--ink-2)' }, hint) : null), el);
     const grid = [card('Szakaszok (tölcsér)', 'Az aktív projektek szakasz szerint; a Lezárás az időszakban lezártak.', barList(funnel)),
       card('Készlet állásideje', `${stuck} autó ${STALE_DAYS} napnál régebbi`, barList([['0–15 nap', 15], ['16–30 nap', 30], ['31–45 nap', 45], [`${STALE_DAYS}+ nap`, Infinity]].map(([l, hi], i, a) => [l, stock.filter(p => { const x = stockDays(p), lo = i ? a[i - 1][1] : -1; return x > lo && x <= hi; }).length]))),
       card('Érdeklődők forrás szerint', `${leads.length} új ügyfél az időszakban`, barList(bySource)),

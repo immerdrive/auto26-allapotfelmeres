@@ -97,6 +97,7 @@ A séma a `supabase/migrations/*.sql`-ben van, időrendben; a modellt a `docs/SE
 Nincs tesztkeretrendszer; az ellenőrzés headless Chrome-mal megy, **kitalált adattal** (éles adatot a tesztbe ne tegyél, a minta autók, nevek, e-mailek nem kerülhetnek a repóba).
 
 - Irodai felület: a `window.__VB_FAKE` egy memóriás Supabase-klienst ad a valódi helyett (táblák, `select/eq/order/insert/update`, `rpc`, `auth`). Chrome DevTools-protokollon: oldal betöltés, kattintás, képernyőkép, adatellenőrzés. A tesztszkriptek és a Chrome-profil **ne a repó mappájában** keletkezzenek (ellenkező esetben a `git add -A` bevisz mindent; ez egyszer megtörtént, az `ow/` a `.gitignore`-ban van).
+- Irodai felület: szerepkörönként (admin / sales / inspector) × 1440 / 1024 / 820 / 390 px × világos / sötét végig kell járni minden képernyőt; keresd a vízszintes kilógást (`documentElement.scrollWidth`). Szűk képernyőn (≤ 640 px) a felső sáv törik, a táblák a kártyán belül görgethetők. A felmérő csak a Projektek és a Készlet menüt látja (`INSPECTOR_NAV`). Látható billentyűzetes fókusz (`:focus-visible`), az oldalcím képernyőnként változik.
 - Pilot: iPad vízszintes (először!), álló, telefon; világos és sötét; túlcsordulás-teszt 360–1032 px-en iframe-ekkel. A szinkront és a PDF-et minden átállás után újra ki kell próbálni.
 - Az OCR-t valódi forgalmin kell mérni (`forgalmi-teszt.html`).
 
