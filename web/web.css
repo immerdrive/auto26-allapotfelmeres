@@ -137,3 +137,18 @@ a.btn{text-decoration:none;color:inherit}
 .thumb{width:48px;height:36px;border-radius:var(--r-sm);background:var(--surface-2);display:grid;place-items:center;color:var(--ink-2)}
 .thumb .ico{width:20px;height:20px}
 @media(max-width:1100px){.stats{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+/* Okmányok */
+.split2{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:16px;align-items:start}
+.dropzone{border:2px dashed var(--line);border-radius:var(--r-md);min-height:320px;display:grid;place-content:center;justify-items:center;gap:8px;text-align:center;padding:24px;cursor:pointer;color:var(--ink-2)}
+.dropzone:hover,.dropzone.over,.dropzone:focus-visible{border-color:var(--tint-border);background:var(--tint)}
+.dropzone .ico{width:32px;height:32px}.dropzone b{color:var(--ink)}
+.docimg-bar{display:flex;align-items:center;gap:8px;margin-bottom:8px}
+.docimg-view{max-height:calc(100vh - 260px);overflow:auto;border:1px solid var(--line);border-radius:var(--r-sm);background:var(--surface-2)}
+.docimg-view img{display:block;max-width:none}
+.docs-busy{font-weight:600}
+.ocrrow{display:grid;grid-template-columns:24px minmax(110px,160px) minmax(0,1fr);gap:2px 10px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line);cursor:pointer}
+.ocrrow input{grid-row:span 2;width:20px;height:20px}.ocrrow .l{color:var(--ink-2);font-size:13px}.ocrrow .v{font-weight:600;overflow-wrap:anywhere}
+.ocrrow small{grid-column:2/4;color:var(--ink-2)}.ocrrow small.ask{color:var(--st-ask-fg)}.ocrrow small.ok{color:var(--st-ok-fg)}
+.card .actions{display:flex;gap:8px;justify-content:flex-end}
+@media(max-width:1100px){.split2{grid-template-columns:minmax(0,1fr)}}
