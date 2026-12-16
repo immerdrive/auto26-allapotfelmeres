@@ -257,3 +257,15 @@ dialog.dlg-wide{width:min(1180px,calc(100vw - 32px));max-height:calc(100vh - 32p
 .tpl-prev .paper{min-height:0;width:100%;padding:28px 32px;font-size:13px}
 .tpl-chk{display:grid;gap:6px}
 @media(max-width:900px){.tpl-grid{grid-template-columns:minmax(0,1fr)}.tpl-row{grid-template-columns:minmax(0,1fr) auto}}
+
+/* rendezhető fejléc, gyorsbillentyű-súgó */
+.thsort{all:unset;box-sizing:border-box;display:inline-flex;align-items:center;gap:4px;cursor:pointer;font:inherit;color:inherit;min-height:32px;border-radius:var(--r-sm)}
+.thsort:hover{color:var(--ink)}
+.thsort:focus-visible{outline:2px solid var(--action);outline-offset:2px}
+th[aria-sort=ascending] .thsort,th[aria-sort=descending] .thsort{color:var(--ink)}
+.thsort .arr{font-size:9px;min-width:9px}
+th.num .thsort{flex-direction:row-reverse}
+.iconbtn{min-width:var(--control-h);padding:0;font-weight:700;justify-content:center;align-items:center}
+.keys{display:grid;grid-template-columns:auto 1fr;gap:8px 16px;margin:0;align-items:center}
+.keys dt{margin:0}.keys dd{margin:0;color:var(--ink-2)}
+kbd{font:600 12px/1 ui-monospace,Menlo,monospace;background:var(--surface-2);border:1px solid var(--line);border-bottom-width:2px;border-radius:6px;padding:4px 7px;color:var(--ink)}

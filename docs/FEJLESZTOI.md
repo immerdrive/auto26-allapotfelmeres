@@ -130,6 +130,11 @@ Nincs tesztkeretrendszer; az ellenőrzés headless Chrome-mal megy, **kitalált 
 | Adatmodell | `docs/SEMA.md` |
 | Felhasználói leírás (az ügyfélnek) | `docs/FELHASZNALOI_KEZIKONYV.md` |
 
+### Rendezés, megjegyzett szűrők, gyorsbillentyűk (`web/web.js`)
+- `sortTh(nézet, kulcs, felirat, osztály)` rendezhető `<th>`-t ad (`aria-sort`, gomb); `sortRows(nézet, lista, getterek)` rendez (`PROJ_SORT`, `STOCK_SORT`; a `null` mindig a végére). Állapot: `S.sort` → `localStorage['vb-sort']`; harmadik kattintás törli (alapsorrend: Projektek a lekérdezés szerint, Készlet állásidő csökkenően).
+- A szűrők (`stage`, `kstage`, `cfilter`) a `renderBody()`-ban mentődnek (`vb-filters`), indításkor visszaállnak; a keresőszöveg szándékosan nem. A „Szűrők törlése” (`#clr`) a `filtersOn(route)` alapján jelenik meg.
+- Gyorsbillentyűk: egyetlen `document` `keydown`; nem fut beírás közben (input/textarea/select) és nyitott `dialog` alatt; `g` + betű (1,5 s) navigál (`GO`), `/`, `n` (a topbar első elsődleges gombja), `j`/`k` (a sorok `tabindex`-e), `?` súgó. Új útvonal esetén a `GO` és a súgó listáját is bővítsd.
+
 ### Jelszószabály (jelszó-beállító oldal)
 `web/web.js`: `pwCheck(jelszó, kontextus)` (≥ 12 karakter, kisbetű, nagybetű, szám, speciális karakter; tiltja a gyakori szavakat, sorozatokat, ismétlődő mintát, kevés különböző karaktert, az e-mail nevét) és `pwMeter` (élő checklist + 4 szegmenses sáv, `aria-live`). Az erősség-címke tájékoztató; a küldést a szabályok teljesülése engedi. A kliens megkerülhető, ezért a szerveroldali szabály a `supabase/config.toml`-ban van (`minimum_password_length = 12`, `password_requirements = "lower_upper_letters_digits_symbols"`), amely **csak `config push` után él** (előtte az élő beállításokkal vesd össze).
 
