@@ -109,7 +109,7 @@ Számítógép böngészőjében (min. 1280 px szélesség ajánlott). Bal oldal
 
 **Rendezés.** A Projektek és a Készlet táblázatában a fejléc nevére kattintva rendezhetsz (▲ növekvő, másodszor ▼ csökkenő, harmadszor vissza az alapsorrend). Az üres értékek (pl. nincs ár) mindig a lista végére kerülnek. A rendezést és a kijelölt szűrőt (szakasz-chip, érdeklődő-típus) a program megjegyzi: legközelebb is úgy nyílik meg. Ha szűrő vagy keresés él, a felső sávban megjelenik a **Szűrők törlése** gomb.
 
-**Gyorsbillentyűk** (a `?` gomb vagy a `?` billentyű megnyitja a listát): `/` keresés · `j` / `k` következő / előző sor, `Enter` megnyitás · `n` új projekt / érdeklődő · `g`, majd egy betű a váltáshoz: `p` Projektek, `l` Érdeklődők, `k` Készlet, `o` Okmányok, `s` Szerződések, `f` Felkészítés, `r` Riportok, `b` Beállítások. Beírás közben és megnyitott ablak alatt nem működnek. A súgó ablaka rövid leírást is ad a használatukról.
+**Gyorsbillentyűk** (a `?` gomb vagy a `?` billentyű megnyitja a listát): `/` keresés · `j` / `k` következő / előző sor, `Enter` megnyitás · `n` új projekt / érdeklődő · `g`, majd egy betű a váltáshoz: `p` Projektek, `l` Érdeklődők, `k` Készlet, `o` Okmányok, `s` Szerződések, `f` Felkészítés, `r` Riportok, `b` Beállítások. Beírás közben és megnyitott ablak alatt nem működnek. A súgó (rövid leírással) a `?` gombbal nyílik, és az oldalsáv alján a **monogramodra** kattintva is: ott a neved, a szerepköröd és az e-mail-címed mellett látod a billentyűk listáját.
 
 ### 4.1 Projektek
 Az autók listája és követése.

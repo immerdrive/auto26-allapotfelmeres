@@ -263,14 +263,21 @@
   const STOCK_SORT = { car: p => carName(p), year: p => p.vehicle && p.vehicle.year ? Number(p.vehicle.year) : null, km: p => p.vehicle && p.vehicle.km != null ? Number(p.vehicle.km) : null, price: p => p.list_price == null ? null : Number(p.list_price), stage: p => STAGES.findIndex(x => x[0] === p.stage), days: p => stockDays(p) };
   const GO = { p: 'projects', l: 'leads', k: 'stock', o: 'docs', s: 'contracts', f: 'prep', r: 'reports', b: 'settings' };
   let goPending = 0;
-  function helpDialog() {
+  function keysHelp() {
     const rows = [['/', 'Keresés'], ['j / k', 'Következő / előző sor a listában'], ['Enter', 'A kijelölt sor megnyitása'], ['Esc', 'Részletpanel bezárása'], ['n', 'Új (projekt / érdeklődő)'], ['g, majd p', 'Projektek'], ['g, majd l', 'Érdeklődők'], ['g, majd k', 'Készlet'], ['g, majd o', 'Okmányok'], ['g, majd s', 'Szerződések'], ['g, majd f', 'Felkészítés'], ['g, majd r', 'Riportok'], ['g, majd b', 'Beállítások (admin)'], ['?', 'Ez a súgó']];
-    const d = h('dialog', {}, h('form', { class: 'dlg', method: 'dialog' }, h('h2', {}, 'Gyorsbillentyűk'),
-      h('p', { class: 'keys-intro' }, 'A billentyűkkel egér nélkül is végig lehet menni a listákon. A „g” után másfél másodpercen belül nyomd meg a cél betűjét (pl. „g”, majd „k” = Készlet). A „j” és „k” a kijelölést lépteti a listában, az Enter megnyitja a sort. Beírás közben (keresőmező, űrlap) és megnyitott ablak alatt a billentyűk nem működnek, ott a gépelés megy.'),
-      h('dl', { class: 'keys' }, rows.flatMap(([k, t]) => [h('dt', {}, h('kbd', {}, k)), h('dd', {}, t)])),
-      h('div', { class: 'actions' }, h('button', { class: 'btn primary' }, 'Rendben'))));
+    return [h('p', { class: 'keys-intro' }, 'A billentyűkkel egér nélkül is végig lehet menni a listákon. A „g” után másfél másodpercen belül nyomd meg a cél betűjét (pl. „g”, majd „k” = Készlet). A „j” és „k” a kijelölést lépteti a listában, az Enter megnyitja a sort. Beírás közben (keresőmező, űrlap) és megnyitott ablak alatt a billentyűk nem működnek, ott a gépelés megy.'),
+      h('dl', { class: 'keys' }, rows.flatMap(([k, t]) => [h('dt', {}, h('kbd', {}, k)), h('dd', {}, t)]))];
+  }
+  function showDialog(kids) {
+    const d = h('dialog', {}, h('form', { class: 'dlg', method: 'dialog' }, ...kids, h('div', { class: 'actions' }, h('button', { class: 'btn primary' }, 'Rendben'))));
     d.addEventListener('close', () => d.remove()); document.body.append(d); d.showModal();
   }
+  const helpDialog = () => showDialog([h('h2', {}, 'Gyorsbillentyűk'), ...keysHelp()]);
+  // a monogramra kattintva: ki vagy, és a használati súgó
+  const profileDialog = () => showDialog([h('h2', {}, 'Profil és súgó'),
+    h('div', { class: 'prof' }, h('div', { class: 'avatar big', 'aria-hidden': 'true' }, initials(S.profile.name)),
+      h('div', { style: 'min-width:0' }, h('b', {}, S.profile.name || 'Névtelen'), h('small', { style: 'display:block;color:var(--ink-2)' }, [ROLE_NAME[S.profile.role] || S.profile.role, S.user && S.user.email].filter(Boolean).join(' · ')))),
+    h('h3', { class: 'keys-h' }, 'Gyorsbillentyűk'), ...keysHelp()]);
   document.addEventListener('keydown', e => {
     if (!S.profile || e.metaKey || e.ctrlKey || e.altKey) return;
     const t = e.target, typing = t && (/^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName) || t.isContentEditable);
@@ -300,7 +307,7 @@
       isAdmin() ? h('a', { class: 'rl', href: '#/settings', 'aria-current': (location.hash.slice(2) || 'projects') === 'settings' ? 'page' : null, title: 'Beállítások', 'aria-label': 'Beállítások' }, ico('settings')) : null,
       h('button', { class: 'rl', title: 'Téma váltása', 'aria-label': 'Téma váltása', onclick: themeNext }, ico('moon')),
       h('button', { class: 'rl', title: 'Kilépés', 'aria-label': 'Kilépés', onclick: signOut }, ico('out')),
-      h('div', { class: 'avatar', title: S.profile.name || '' }, initials(S.profile.name)));
+      h('button', { class: 'avatar', title: 'Profil és súgó', 'aria-label': 'Profil és súgó', onclick: profileDialog }, initials(S.profile.name)));
     const route = location.hash.slice(2) || 'projects';
     if (route !== 'docs' && D.url) docsReset(); // az okmánykép nem marad meg a képernyő elhagyása után
     const live = NAV.find(n => n[0] === route && n[3]);
