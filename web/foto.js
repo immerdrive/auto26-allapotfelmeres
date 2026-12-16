@@ -8,7 +8,7 @@
     ['temp', 'Színhőmérséklet', -1, 1, 0.02, v => v > 0.005 ? 'melegebb ' + Math.round(v * 100) : v < -0.005 ? 'hűvösebb ' + Math.round(-v * 100) : 'semleges'], ['sat', 'Telítettség', -1, 1, 0.02, pc]];
   function pc(v) { return (v > 0 ? '+' : '') + Math.round(v * 100) + ' %'; }
   const LS_LOOK = 'vb-look-v1', SRC_MAX = 1600, SMALL_MAX = 360;
-  const S = { photos: [], sel: new Set(), prim: null, anchor: null, looks: loadLooks(), auto: true, view: 'after', tab: 'look', filter: 'all', size: 1600, busy: false };
+  const S = { photos: [], sel: new Set(), prim: null, anchor: null, looks: loadLooks(), auto: true, view: 'after', tab: 'look', filter: 'all', size: 1600, busy: false, split: 50, loading: null };
   let seq = 0, toastT;
 
   // ---------- segédek ----------
@@ -63,18 +63,17 @@
   async function addFiles(files) {
     const list = [...files].filter(f => /^image\/(jpeg|png|webp|heic|heif)$/i.test(f.type) || /\.(jpe?g|png|webp|heic|heif)$/i.test(f.name));
     if (!list.length) return toast('Nem találtam képfájlt.');
-    S.busy = true; let ok = 0, fail = 0;
+    S.busy = true; let ok = 0, fail = 0; S.loading = { n: list.length, done: 0 }; ui();
     for (const [i, f] of list.entries()) {
-      toast(`Betöltés ${i + 1} / ${list.length}…`);
       try {
         const d = await decode(f, SRC_MAX), small = shrink(d.canvas, SMALL_MAX), st = FM.stats(small.getContext('2d').getImageData(0, 0, small.width, small.height).data), auto = FM.autoParams(st);
         const p = { id: ++seq, name: f.name, file: f, src: d.canvas, small, tc: document.createElement('canvas'), fw: d.fw, fh: d.fh, st, auto, group: 'ext', own: FM.emptyLook(), angle: 0 };
         S.photos.push(p); dirty.thumbs.add(p.id); ok++;
         if (S.prim == null) { S.prim = p.id; S.sel = new Set([p.id]); S.anchor = p.id; }
-        if (i % 4 === 3) { ui(); sched(); await new Promise(r => setTimeout(r)); }
       } catch (e) { fail++; }
+      S.loading.done = i + 1; ui(); sched(); await new Promise(r => setTimeout(r));
     }
-    S.busy = false; ui(); sched(); dirty.prev = true;
+    S.busy = false; S.loading = null; ui(); sched(); dirty.prev = true;
     toast(fail ? `${ok} kép betöltve, ${fail} nem nyitható (pl. HEIC Chrome-ban).` : `${ok} kép betöltve.`);
   }
 
@@ -98,9 +97,10 @@
   function paintPreview() {
     const p = prim(), c = $('#prev'); if (!p || !c) return;
     paintTo(c, p, p.src, p.src.width, p.src.height, S.view === 'before');
+    const cb = $('#prevB'); if (cb) paintTo(cb, p, p.src, p.src.width, p.src.height, true);
     const cap = $('#cap'); if (cap) cap.textContent = captionFor(p);
   }
-  const captionFor = p => S.view === 'before' ? 'Eredeti, érintetlen kép' : (S.auto ? 'Automatikus: ' + FM.describeAuto(p.auto) : 'Az automatikus javítás ki van kapcsolva');
+  const captionFor = p => S.view === 'before' ? 'Eredeti, érintetlen kép' : S.view === 'split' ? 'Bal: eredeti · jobb: szerkesztett (húzd az elválasztót)' : (S.auto ? 'Automatikus: ' + FM.describeAuto(p.auto) : 'Az automatikus javítás ki van kapcsolva');
 
   // ---------- felület ----------
   function ui() {
@@ -109,14 +109,15 @@
     const top = h('header', { class: 'fe-top' }, h('a', { class: 'back', href: 'index.html' }, '← Irodai felület'), h('h1', {}, 'Fotószerkesztő'),
       h('span', { class: 'fe-note' }, 'A képek nem hagyják el a böngészőt.'), h('div', { class: 'grow' }),
       n ? h('div', { class: 'seg', role: 'group', 'aria-label': 'Nézet' },
-        h('button', { 'aria-pressed': S.view === 'before', onclick: () => setView('before') }, 'Eredeti'), h('button', { 'aria-pressed': S.view === 'after', onclick: () => setView('after') }, 'Szerkesztett')) : null,
+        h('button', { 'aria-pressed': S.view === 'before', onclick: () => setView('before') }, 'Eredeti'), h('button', { 'aria-pressed': S.view === 'after', onclick: () => setView('after') }, 'Szerkesztett'), h('button', { 'aria-pressed': S.view === 'split', onclick: () => setView('split') }, 'Osztott')) : null,
       n ? h('button', { class: 'chip', 'aria-pressed': S.auto, title: 'Képenként: expozíció, fehéregyensúly, fekete pont', onclick: () => { S.auto = !S.auto; ui(); touchAll(); } }, 'Automatikus javítás') : null,
       h('button', { class: 'btn', onclick: () => $('#file').click() }, 'Képek hozzáadása'),
       n ? h('button', { class: 'btn primary', disabled: S.busy, onclick: downloadAll }, 'Mind letöltése') : null, file);
     let main;
-    if (!n) {
+    if (!n && S.loading) main = h('main', { class: 'fe-main' }, skeletonCard());
+    else if (!n) {
       const dz = h('div', { class: 'card dropzone fe-empty', tabindex: 0, role: 'button', 'aria-label': 'Képek kiválasztása', onclick: () => $('#file').click(), onkeydown: e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); $('#file').click(); } } },
-        h('b', {}, 'Húzd ide a fotókat, vagy kattints a kiválasztáshoz'), h('span', {}, 'Egyszerre akár 30 kép. Az első szerkesztése után a többi automatikusan követi (csoportonként).'), h('span', { class: 'fe-note' }, 'JPEG, PNG, WebP; Safari-ban HEIC is. A képek a böngészőben maradnak.'));
+        h('span', { class: 'fe-dzico', html: ICON_IMG }).firstChild, h('b', {}, 'Húzd ide a fotókat, vagy kattints a kiválasztáshoz'), h('span', {}, 'Egyszerre akár 30 kép. Az első szerkesztése után a többi automatikusan követi (csoportonként).'), h('span', { class: 'fe-note' }, 'JPEG, PNG, WebP; Safari-ban HEIC is. A képek a böngészőben maradnak.'));
       main = h('main', { class: 'fe-main' }, dz);
     } else main = h('main', { class: 'fe-main' }, sideCol(), stageCol(p), panelCol(p));
     root.replaceChildren(h('div', { class: 'fe' }, top, main));
@@ -124,17 +125,28 @@
     S.photos.forEach(q => { if (!q.tc.width) dirty.thumbs.add(q.id); });
     sched();
   }
+  const ICON_IMG = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect width="18" height="18" x="3" y="3" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21"/></svg>';
+  // Betöltés közbeni váz: ugyanolyan rács, mint a kész nézet, a még nem kész képek helyén szürke csempékkel
+  function skeletonCard() {
+    const L = S.loading;
+    return h('div', { class: 'card fe-empty fe-load', 'aria-busy': 'true' }, h('div', { class: 'fe-note', role: 'status' }, `Képek betöltése: ${L.done} / ${L.n}`),
+      h('div', { class: 'fe-grid fe-skel', 'aria-hidden': 'true' }, Array.from({ length: L.n }, (_, i) => h('span', { class: 'skeleton sk-th', style: i < L.done ? 'opacity:.35' : '' }))));
+  }
   function sideCol() {
     const chips = [['all', 'Mind', S.photos.length], ...GROUPS.map(([k, l]) => [k, l, S.photos.filter(p => p.group === k).length])];
     const list = visible();
     return h('div', { class: 'fe-col' }, h('div', { class: 'card fe-side' },
       h('div', { class: 'chips', style: 'margin:0' }, chips.map(([k, l, c]) => h('button', { class: 'chip', 'aria-pressed': S.filter === k, onclick: () => { S.filter = k; ui(); } }, l, ' ', h('span', { class: 'n' }, c)))),
       h('div', { class: 'fe-grid', role: 'group', 'aria-label': 'Képek' }, list.map(p => h('button', { class: 'th', 'aria-pressed': S.sel.has(p.id), 'aria-current': S.prim === p.id, title: p.name, 'aria-label': p.name + ' – ' + GROUPS.find(g => g[0] === p.group)[1], onclick: e => pick(p.id, e) },
-        p.tc, h('span', { class: 'g' }, GROUPS.find(g => g[0] === p.group)[1][0]), isManual(p) ? h('span', { class: 'm', title: 'Kézi módosítás' }) : null))),
+        p.tc, h('span', { class: 'g' }, GROUPS.find(g => g[0] === p.group)[1][0]), isManual(p) ? h('span', { class: 'm', title: 'Kézi módosítás' }) : null)),
+        S.loading ? Array.from({ length: Math.max(0, S.loading.n - S.loading.done) }, () => h('span', { class: 'skeleton sk-th', 'aria-hidden': 'true' })) : null),
       h('small', { class: 'fe-note' }, 'Kattintás: kiválasztás · Shift: sor · Ctrl/Cmd: hozzáadás · ← → léptetés')));
   }
   function stageCol(p) {
-    return h('div', { class: 'fe-col' }, h('div', { class: 'card fe-stage' }, h('canvas', { id: 'prev', role: 'img', 'aria-label': 'Előnézet: ' + p.name }), h('div', { class: 'cap', id: 'cap' }, captionFor(p)),
+    const sp = S.view === 'split', wrap = h('div', { class: 'split', style: `--x:${S.split}%` }, h('canvas', { id: 'prev', role: 'img', 'aria-label': 'Előnézet: ' + p.name }),
+      sp ? [h('canvas', { id: 'prevB', class: 'b', 'aria-hidden': 'true' }), h('span', { class: 'line', 'aria-hidden': 'true' }, h('i')), h('span', { class: 'lab l' }, 'Eredeti'), h('span', { class: 'lab r' }, 'Szerkesztett'),
+        h('input', { type: 'range', class: 'rng', min: 0, max: 100, step: 0.5, value: S.split, 'aria-label': 'Előtte / utána elválasztó', oninput: e => { S.split = +e.target.value; wrap.style.setProperty('--x', S.split + '%'); } })] : null);
+    return h('div', { class: 'fe-col' }, h('div', { class: 'card fe-stage' }, wrap, h('div', { class: 'cap', id: 'cap' }, captionFor(p)),
       h('div', { class: 'fe-note' }, p.name + ' · ' + p.fw + '×' + p.fh + ' px')));
   }
   function panelCol(p) {
@@ -151,6 +163,8 @@
       grp, ...rows,
       h('div', { class: 'acts' }, h('button', { class: 'btn sm', onclick: () => resetCurrent() }, 'Visszaállítás'),
         isLook ? h('button', { class: 'btn sm', title: 'Ez lesz a kezdő hangulat a következő megnyitáskor (ezen a gépen)', onclick: saveLooks }, 'Mentés alapértelmezettnek') : null),
+      isLook ? h('div', { class: 'acts' }, h('button', { class: 'btn sm', title: 'A három csoport hangulata fájlba (másik gépre, vagy mentésnek)', onclick: exportLooks }, 'Exportálás'),
+        h('button', { class: 'btn sm', onclick: () => $('#lookfile').click() }, 'Importálás'), h('input', { type: 'file', accept: 'application/json,.json', hidden: true, id: 'lookfile', onchange: e => { importLooks(e.target.files[0]); e.target.value = ''; } })) : null,
       h('div', { class: 'fe-row' }, h('div', { class: 'top' }, h('b', {}, 'Letöltés')), sizeSel),
       h('div', { class: 'acts' }, h('button', { class: 'btn', onclick: () => downloadOne(p) }, 'Ez a kép'), h('button', { class: 'btn', onclick: () => { S.photos = []; S.sel = new Set(); S.prim = null; ui(); } }, 'Új készlet'))));
   }
@@ -174,6 +188,15 @@
     const p = prim(); if (!p) return;
     if (S.tab === 'look') { S.looks[p.group] = FM.emptyLook(); touchGroup(p.group); } else { p.own = FM.emptyLook(); p.angle = 0; touchPhoto(p); }
     ui();
+  }
+  function exportLooks() { save(new Blob([JSON.stringify({ tipus: 'vehiclebuddy-hangulat', v: 1, looks: S.looks }, null, 2)], { type: 'application/json' }), 'hangulat.json'); }
+  async function importLooks(f) {
+    if (!f) return;
+    try {
+      const j = JSON.parse(await f.text()); if (!j || j.tipus !== 'vehiclebuddy-hangulat' || !j.looks) throw new Error('nem hangulat-fájl');
+      for (const [g] of GROUPS) S.looks[g] = FM.cleanLook(j.looks[g]);
+      touchAll(); ui(); toast('Hangulat betöltve.');
+    } catch (e) { toast('A fájl nem olvasható hangulatként: ' + e.message); }
   }
   function saveLooks() { try { localStorage.setItem(LS_LOOK, JSON.stringify(S.looks)); toast('Mentve: ez a hangulat az alapértelmezett ezen a gépen.'); } catch (e) { toast('A mentés nem sikerült.'); } }
   document.addEventListener('keydown', e => {
@@ -200,6 +223,6 @@
     S.busy = false; ui();
   }
 
-  window.__FOTO = { S, addFiles, paintTo, paramsFor, exportBlob }; // tesztekhez
+  window.__FOTO = { S, addFiles, paintTo, paramsFor, exportBlob, ui }; // tesztekhez
   ui();
 })();

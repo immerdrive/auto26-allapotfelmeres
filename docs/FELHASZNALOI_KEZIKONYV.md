@@ -159,7 +159,7 @@ Az eladásra előkészítés követése, a **munkalappal**.
 
 ### 4.7 Fotószerkesztő
 
-A fotókat a hirdetéshez itt hozhatod egységes kinézetre. Megnyitás: a böngészőben a `…/web/foto.html` cím (a Beállítások mellett később menüpont lesz). **A képek nem hagyják el a számítógépedet**, nincs feltöltés.
+A fotókat a hirdetéshez itt hozhatod egységes kinézetre. Megnyitás: az oldalsáv *Fotószerkesztő* menüpontja (képikon). **A képek nem hagyják el a számítógépedet**, nincs feltöltés.
 
 1. Húzd az ablakba a fotókat (akár egyszerre 30-at), vagy kattints a *Képek hozzáadása* gombra.
 2. A program **képenként automatikusan** kijavítja az expozíciót és a színeket (az *Automatikus javítás* gombbal ki lehet kapcsolni; a kép alatt látod, mit változtatott).

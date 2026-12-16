@@ -27,3 +27,30 @@
 .fe-panel .acts{display:flex;gap:8px;flex-wrap:wrap}
 .fe-empty{grid-column:1/-1}
 @media(max-width:1100px){.fe-main{grid-template-columns:minmax(0,1fr)}.fe-grid{max-height:none;grid-template-columns:repeat(auto-fill,minmax(80px,1fr))}.fe-stage canvas{max-height:70vh}.fe-top{padding:10px 14px}.fe-main{padding:12px 14px 28px}}
+
+/* osztott (előtte/utána) nézet */
+.split{position:relative;display:inline-block;line-height:0;max-width:100%;border-radius:var(--r-sm);overflow:hidden;box-shadow:var(--shadow-card)}
+.split canvas{display:block}
+.split canvas.b{position:absolute;inset:0;width:100%;height:100%;max-height:none;border-radius:0;clip-path:inset(0 calc(100% - var(--x)) 0 0)}
+.split .line{position:absolute;top:0;bottom:0;left:var(--x);width:2px;margin-left:-1px;background:var(--surface);box-shadow:0 0 0 1px rgba(0,0,0,.25);pointer-events:none}
+.split .line i{position:absolute;top:50%;left:50%;width:28px;height:28px;margin:-14px 0 0 -14px;border-radius:50%;background:var(--surface);box-shadow:var(--shadow-float)}
+.split .lab{position:absolute;top:8px;padding:3px 10px;border-radius:var(--r-pill);background:var(--surface);color:var(--ink);font:600 12px/1.4 var(--font-text);pointer-events:none}
+.split .lab.l{left:8px}.split .lab.r{right:8px}
+.split .rng{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:ew-resize}
+.split:focus-within .line{background:var(--action)}
+
+/* betöltés közbeni váz és üres állapot */
+.sk-th{aspect-ratio:3/2;border-radius:var(--r-sm)}
+.fe-load{padding:16px;display:grid;gap:12px}
+.fe-load .fe-grid{max-height:none;grid-template-columns:repeat(auto-fill,minmax(120px,1fr))}
+.fe-dzico svg{width:44px;height:44px;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round;color:var(--ink-2)}
+.fe-empty.dropzone{min-height:420px;transition:border-color .15s,background .15s}
+.fe-empty.dropzone b{font:700 18px var(--font-display)}
+
+/* csiszolás */
+.th{transition:transform .12s,box-shadow .12s}
+.th:hover{transform:translateY(-1px);box-shadow:var(--shadow-card)}
+.fe-stage{box-shadow:var(--shadow-card)}
+.fe-panel>.fe-row+.fe-row{padding-top:2px}
+.fe-top{backdrop-filter:blur(10px);background:color-mix(in srgb,var(--surface) 86%,transparent)}
+@media(prefers-reduced-motion:reduce){.th{transition:none}.th:hover{transform:none}}
