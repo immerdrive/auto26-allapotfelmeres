@@ -9,8 +9,9 @@ h1,h2,h3{font-family:var(--font-display);letter-spacing:-.2px;margin:0}
 .ico{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round;flex:none}
 
 /* keret */
-.shell{display:grid;grid-template-columns:72px minmax(0,1fr);min-height:100vh}
-.rail{background:var(--rail);color:var(--rail-ink);display:flex;flex-direction:column;align-items:center;padding:14px 0;gap:6px;position:sticky;top:0;height:100vh}
+/* A görgetés a `main`-ben van, nem a dokumentumon: így nincs ragadós (sticky) elem a képernyő szélén. iPadOS 26 / Safari 26 a szélen lévő rögzített elemek színéből tónusozza az állapotsávot (a piros gomb piros derengést adott). */
+.shell{display:grid;grid-template-columns:72px minmax(0,1fr);height:100vh;height:100dvh;overflow:hidden}
+.rail{background:var(--rail);color:var(--rail-ink);display:flex;flex-direction:column;align-items:center;padding:14px 0;gap:6px;height:100%;min-height:0;overflow-y:auto}
 .rail .logo-mark{font:800 13px var(--font-display);letter-spacing:.5px;margin:4px 0 14px;opacity:.95}
 .rail a,.rail button.rl{width:44px;height:44px;border-radius:var(--r-sm);display:grid;place-items:center;color:inherit;opacity:.65;background:none;border:0;cursor:pointer;text-decoration:none;position:relative}
 .rail a:hover,.rail button.rl:hover{opacity:1;background:color-mix(in srgb,var(--rail-ink) 10%,transparent)}
@@ -18,11 +19,11 @@ h1,h2,h3{font-family:var(--font-display);letter-spacing:-.2px;margin:0}
 .rail .sp{flex:1}
 .rail .ico{width:22px;height:22px}
 .avatar{width:36px;height:36px;border-radius:50%;display:grid;place-items:center;background:color-mix(in srgb,var(--rail-ink) 18%,transparent);font:700 12px var(--font-display);cursor:pointer;border:0;color:inherit}
-.work{min-width:0;display:flex;flex-direction:column}
-.topbar{height:64px;display:flex;align-items:center;gap:14px;padding:0 24px;position:sticky;top:0;z-index:5;border-bottom:1px solid var(--line);background:var(--surface)}
+.work{min-width:0;min-height:0;height:100%;display:flex;flex-direction:column;overflow:hidden}
+.topbar{height:64px;display:flex;align-items:center;gap:14px;padding:0 24px;flex:none;z-index:5;border-bottom:1px solid var(--line);background:var(--surface)}
 .topbar h1{font-size:20px;font-weight:700}
 .topbar .grow{flex:1}
-main{padding:20px 24px 40px;min-width:0}
+main{padding:20px 24px 40px;min-width:0;min-height:0;flex:1;overflow:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}
 
 /* vezérlők */
 .btn{height:var(--control-h);padding:0 16px;border-radius:var(--r-sm);border:1px solid var(--line);background:var(--surface);cursor:pointer;font-weight:600;display:inline-flex;align-items:center;gap:8px;white-space:nowrap}
@@ -120,7 +121,7 @@ dialog::backdrop{background:rgba(0,0,0,.35)}
 .crow b{font-weight:600}
 .mono{width:36px;height:36px;border-radius:50%;background:var(--surface-2);display:grid;place-items:center;font:700 12px var(--font-display);flex:none}
 .mono.big{width:44px;height:44px;font-size:14px;background:var(--tint);color:var(--tint-ink)}
-.cpanel{position:sticky;top:80px;max-height:calc(100vh - 100px);overflow-y:auto}
+.cpanel{position:sticky;top:0;max-height:calc(100dvh - 64px - 40px);overflow-y:auto}
 .chead{display:flex;align-items:center;gap:12px;padding:16px;border-bottom:1px solid var(--line)}
 .cbody{padding:16px;display:grid;gap:14px}
 .carlink{display:block;padding:8px 12px;border:1px solid var(--line);border-radius:var(--r-sm);margin-bottom:6px;text-decoration:none;color:inherit}
@@ -207,7 +208,7 @@ td select:disabled{opacity:.6}
 
 /* Szerződések: űrlap + A4 előnézet. A lap mindig világos (nyomtatás), ezért a tokenek helyben felülírva, mint a pilot #printdoc-jánál. */
 .csplit{display:grid;grid-template-columns:minmax(300px,360px) minmax(0,1fr);gap:16px;align-items:start}
-.cform{padding:16px;display:grid;gap:12px;position:sticky;top:80px;max-height:calc(100vh - 100px);overflow:auto}
+.cform{padding:16px;display:grid;gap:12px;position:sticky;top:0;max-height:calc(100dvh - 64px - 40px);overflow:auto}
 .cform .seg{justify-self:start}
 .cstatus{display:grid;gap:8px}
 .cmiss{margin:6px 0 0;padding-left:18px;color:var(--ink-2);font-size:13px}
@@ -233,7 +234,7 @@ td select:disabled{opacity:.6}
 @media print{
   @page{size:A4;margin:12mm}
   .rail,.topbar,.cform,.ct-bar,.toast,.drawer,.drawer-bg{display:none!important}
-  .shell{display:block}.work{display:block}main{padding:0!important}
+  .shell{display:block;height:auto;overflow:visible}.work{display:block;height:auto;overflow:visible}main{padding:0!important;overflow:visible!important}
   html,body{background:#fff!important}
   .csplit{display:block}.paper-wrap{overflow:visible}
   .paper{width:auto;min-height:0;margin:0;padding:0;box-shadow:none;-webkit-print-color-adjust:exact;print-color-adjust:exact}
@@ -284,3 +285,8 @@ dialog:has(.keys){max-height:calc(100vh - 32px);overflow:auto}
 /* iPad/iPhone Safari: a natív dátumválasztó alapból a saját (túl széles) méretét használja és kilóg; a megjelenés kikapcsolása után a mezőszélességet követi */
 input[type=date],input[type=time]{-webkit-appearance:none;appearance:none;display:block;width:100%;max-width:100%;min-width:0;box-sizing:border-box;text-align:left}
 input[type=date]::-webkit-date-and-time-value,input[type=time]::-webkit-date-and-time-value{text-align:left;min-height:1.2em}
+
+/* dátummező: a rács/rugalmas szülő ne tágítsa a mező természetes (iOS) szélességére */
+.field,.grid2>*,.cform>*{min-width:0}
+input[type=date],input[type=time]{height:var(--control-h)}
+input[type=date]::-webkit-datetime-edit,input[type=time]::-webkit-datetime-edit{padding:0}
