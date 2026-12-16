@@ -157,7 +157,19 @@ Az eladásra előkészítés követése, a **munkalappal**.
 - **Felkészítési költség típus szerint:** csak az adminisztrátornak.
 - **CSV-export:** a *Projektek exportja (CSV)* gomb táblázatba menti az autók és projektek adatait (Excelben megnyitható). **Személyes adat (név, telefon) nincs benne.**
 
-### 4.7 Beállítások (csak adminisztrátor)
+### 4.7 Fotószerkesztő
+
+A fotókat a hirdetéshez itt hozhatod egységes kinézetre. Megnyitás: a böngészőben a `…/web/foto.html` cím (a Beállítások mellett később menüpont lesz). **A képek nem hagyják el a számítógépedet**, nincs feltöltés.
+
+1. Húzd az ablakba a fotókat (akár egyszerre 30-at), vagy kattints a *Képek hozzáadása* gombra.
+2. A program **képenként automatikusan** kijavítja az expozíciót és a színeket (az *Automatikus javítás* gombbal ki lehet kapcsolni; a kép alatt látod, mit változtatott).
+3. A képeket **csoportokba** oszthatod: *Külső*, *Belső*, *Részlet*. Kattints a képre, majd a jobb oldalon válaszd a csoportot; több képet Shift- vagy Ctrl/Cmd-kattintással jelölhetsz ki.
+4. A **Hangulat** fülön állítsd be az első kép kinézetét (fényesség, kontraszt, színhőmérséklet, telítettség): **a csoport összes többi képe ugyanígy változik**, élőben. Ez nem ugyanazt az értéket másolja mindenre, hanem a képenkénti automatikus javítás fölé tesz egy eltolást, ezért a sötét belső és a napsütötte külső kép is jó marad.
+5. Ha egy kép eltér, az **Ez a kép** fülön külön módosíthatod, és itt tudod **kiegyenesíteni** is (a ferde horizontot). A módosított képen piros pont látszik.
+6. Az *Eredeti / Szerkesztett* váltóval összehasonlíthatod. A *Mentés alapértelmezettnek* gombbal a hangulat a következő megnyitáskor is megmarad ezen a gépen.
+7. Letöltés: *Ez a kép* vagy *Mind letöltése* (1600 px a hirdetéshez; az eredeti fájl nem változik). Ha a böngésző rákérdez a több letöltésre, engedélyezd.
+
+### 4.8 Beállítások (csak adminisztrátor)
 Az oldalsáv alján, a fogaskerék ikonnal.
 - **Felhasználók és szerepkörök:** a felhasználók listája e-mail-címmel, szerepkörrel és állapottal (*Aktív*, *Meghívva*, *Letiltva*).
   - **Új felhasználó:** az *Új felhasználó* gombbal add meg a nevét, az e-mail-címét és a szerepkörét (felmérő, értékesítő vagy adminisztrátor; a szerepkör mellett látod, mit lát majd). Az új felhasználó **e-mailben kap egy linket**, amelyen maga állítja be a jelszavát (legalább 12 karakter, kis- és nagybetű, szám és speciális karakter), és azonnal be is lép. A link **egyszer használható és rövid ideig érvényes**.
@@ -200,7 +212,7 @@ Az oldalsáv alján, a fogaskerék ikonnal.
 ## 7. Mi jön még
 
 - **Szerződések:** a bizományi és az adásvételi szerződés elkészítése az adatokból, élő előnézettel (a jóváhagyott szövegeket várjuk).
-- **Telepíthető iOS-alkalmazás** (TestFlight), irányított fotózással és automatikus fotókorrekcióval.
+- **Telepíthető iOS-alkalmazás** (TestFlight), irányított fotózással; a fotók a fotózás közben feltöltődnek, így az irodában már látszanak. A fotószerkesztő (4.7) ehhez fog csatlakozni.
 - **Integrációk:** számlázás (Billingo), Naptár és Gmail, VIN alapú gyári felszereltség, a Használtautó.hu kitöltése.
 - **Riportok:** elutasítási okok és árrés, ha az ehhez szükséges adatot is rögzítjük.
 
