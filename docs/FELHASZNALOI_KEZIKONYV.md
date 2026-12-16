@@ -194,6 +194,7 @@ Az oldalsáv alján, a fogaskerék ikonnal.
   - **Letiltás:** a *Letiltás* gomb megakadályozza a belépést (az adatok megmaradnak); az *Engedélyezés* visszaadja.
 - **Cégadatok:** cégnév, adószám, székhely, telefon, e-mail. A szerződések és számlák fejlécéhez használjuk majd.
 - **Listák:** a *Felkészítés* költségtípusai és az *Érdeklődők* állapotai soronként szerkeszthetők. A már rögzített tételek a lista módosítása után is megmaradnak. A költségtípusok végén az *Egyéb* mindig ott marad.
+- **Szerződéssablonok:** itt viszed be az Auto26 jóváhagyott szerződés-szövegét típusonként (bizományi, adásvételi, elszámolás). Az *Új verzió* / *Létrehozás* gomb megnyitja a szerkesztőt: balra a szöveg, jobbra az élő előnézet. A szövegben a *Mező beszúrása* listából választhatsz kitöltendő adatot (pl. az eladó neve, az ár), az üres sor új bekezdést kezd, a `# ` címsort, a `- ` felsorolást, a `---aláírás: Bal | Jobb` aláírássort jelent. Ismeretlen mezővel nem lehet menteni. **Minden mentés új verzió**; a korábbi megmarad a *verzió* listában, és onnan újra megnyitható. A már mentett szerződések nem változnak. A *Jóváhagyott szöveg* pipát csak akkor jelöld be, ha az Auto26 elfogadta a szöveget: ebből lehet majd véglegesíteni; pipa nélkül a szöveg MINTA marad.
 - **Funkciókapcsolók:** a felhős okmány-OCR állapotát mutatja (**ki van kapcsolva**). Bekapcsolni adatvédelmi okból csak a jogi egyeztetés után, a fejlesztőkkel lehet.
 
 ## 5. Adatvédelem: amit érdemes tudni

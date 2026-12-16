@@ -11,6 +11,9 @@
   const LABELS = { 'company.name': 'Cégnév', 'company.address': 'Cím (cégadat)', 'company.tax_no': 'Adószám (cégadat)', 'seller.name': 'Eladó / tulajdonos neve', 'seller.phone': 'Eladó telefonja', 'seller.email': 'Eladó e-mail-címe',
     'buyer.name': 'Vevő neve', 'buyer.phone': 'Vevő telefonja', 'buyer.email': 'Vevő e-mail-címe', 'car.make': 'Gyártmány', 'car.model': 'Típus', 'car.plate': 'Rendszám', 'car.vin': 'Alvázszám', 'car.year': 'Évjárat', 'car.km': 'Futásteljesítmény',
     'deal.price': 'Ár', 'deal.price_words': 'Ár betűvel', 'deal.deposit': 'Foglaló', 'deal.payment': 'Fizetési mód', 'deal.date': 'Dátum', 'deal.place': 'Helyszín', 'deal.note': 'Megjegyzés',
+    'seller.address': 'Eladó lakcíme (kézi)', 'seller.id_number': 'Eladó okmányszáma (kézi)', 'seller.mother_name': 'Eladó anyja neve (kézi)', 'seller.birth': 'Eladó születési adatai (kézi)', 'seller.bank': 'Eladó bankszámlaszáma (kézi)',
+    'buyer.address': 'Vevő lakcíme (kézi)', 'buyer.id_number': 'Vevő okmányszáma (kézi)', 'buyer.mother_name': 'Vevő anyja neve (kézi)', 'buyer.birth': 'Vevő születési adatai (kézi)',
+    'car.engine_no': 'Motorszám (kézi)', 'car.docs_no': 'Forgalmi száma (kézi)', 'car.keys': 'Kulcsok száma (kézi)',
     'consignment.start': 'Bizomány kezdete', 'consignment.until': 'Bizomány lejárata', 'consignment.commission': 'Jutalék', 'settlement.price': 'Eladási ár', 'settlement.commission': 'Jutalék', 'settlement.costs': 'Levonandó költségek', 'settlement.payout': 'Kifizetendő összeg' };
 
   // Magyar számnév (0 ≤ n < 1 milliárd). 2000 fölött a tagok kötőjellel (kétezer-ötszáz), alatta egybe (ezerötszáz).
@@ -74,10 +77,16 @@
     const line = parts => parts.map(x => x.t === 'text' ? x.v : x.t === 'blank' ? '………………' : '[' + x.label + ']').join('');
     return [r.title, ''].concat(r.blocks.map(b => b.h ? '\n' + line(b.h) : b.li ? '- ' + line(b.li) : b.sig ? '\n' + b.sig.map(line).join('        ') : line(b.p))).join('\n').replace(/\n{3,}/g, '\n\n').trim();
   }
+  // A blokkok vissza szövegformátumba (kiindulás a szerkesztőhöz a MINTA sablonból): a `parseBody` fordítottja.
+  function toBody(blocks) {
+    return (blocks || []).map(b => b.h != null ? '# ' + b.h : b.li != null ? '- ' + b.li : b.sig ? '---aláírás: ' + b.sig.join(' | ') : b.p).join('\n\n').replace(/\n\n(- )/g, '\n$1').replace(/(- [^\n]*)\n\n(?=- )/g, '$1\n');
+  }
+  // A szövegben használt {{kulcsok}}; az ismeretlenek (nincs a LABELS-ben) sablonhibák.
+  function keysIn(text) { const out = [], re = /\{\{\s*([\w.]+)\s*\}\}/g; let m; while ((m = re.exec(String(text || '')))) if (!out.includes(m[1])) out.push(m[1]); return out; }
   const digits = v => { const n = parseInt(String(v == null ? '' : v).replace(/\D/g, ''), 10); return isNaN(n) ? null : n; };
   const money = n => n == null ? '' : new Intl.NumberFormat('hu-HU').format(n).replace(/ | /g, ' ') + ' Ft';
   const moneyWords = n => n == null ? '' : huNumber(n) + ' forint';
 
-  const api = { parseBody, toText, huNumber, render, fill, digits, money, moneyWords, MANUAL, OPTIONAL, LABELS };
+  const api = { toBody, keysIn, parseBody, toText, huNumber, render, fill, digits, money, moneyWords, MANUAL, OPTIONAL, LABELS };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.Szerzodes = api;
 })(typeof window !== 'undefined' ? window : globalThis);

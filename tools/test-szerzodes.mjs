@@ -34,4 +34,9 @@ t('szöveges példány: hiányzó [címke], kézi mező pontozott', () => {
   const x = M.toText(r);
   assert.match(x, /^Cím/); assert.match(x, /A: Teszt Eladó ……………… \[Rendszám\]/); assert.match(x, /- pont/); assert.match(x, /Bal +Jobb/);
 });
+t('toBody ↔ parseBody körbejárás; keysIn', () => {
+  const blocks = [{ h: '1. Felek' }, { p: 'Eladó: {{seller.name}}.' }, { li: 'első' }, { li: 'második' }, { p: 'Záró.' }, { sig: ['Bal', 'Jobb'] }];
+  assert.deepEqual(M.parseBody(M.toBody(blocks)), blocks);
+  assert.deepEqual(M.keysIn('{{a.b}} és {{ c.d }} és {{a.b}}'), ['a.b', 'c.d']); assert.deepEqual(M.keysIn(null), []);
+});
 console.log(fails ? `\n${fails} hiba` : '\nminden teszt rendben'); process.exit(fails ? 1 : 0);
