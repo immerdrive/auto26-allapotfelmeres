@@ -35,7 +35,8 @@ Háromféle szerepkör van. Ki melyiket kapja, azt az adminisztrátor állítja 
 
 ## 2. Belépés és telepítés
 
-- **Belépés:** e-mail-cím és jelszó. Regisztrálni nem lehet; a fiókot az adminisztrátor veszi fel. Ha elfelejtetted a jelszót, kérd az adminisztrátort.
+- **Belépés:** e-mail-cím és jelszó. Regisztrálni nem lehet: a fiókot az adminisztrátor veszi fel, és **e-mailben kapsz egy meghívó linket**, amelyen beállítod a jelszavadat (legalább 10 karakter). A link egyszer használható és rövid ideig érvényes; ha lejárt, kérj újat az adminisztrátortól.
+- **Elfelejtett jelszó:** a belépő oldalon írd be az e-mail-címedet, és kattints az *Elfelejtettem a jelszavam* gombra; e-mailben kapsz egy linket az új jelszó beállításához.
 - **Első belépéskor** az alkalmazás megkérdezi a **teljes nevedet**; ez kerül a felmérők „Felmérő” mezőjébe. Később a jobb felső monogramra koppintva módosíthatod.
 - **Telepítés iPadre / iPhone-ra:** nyisd meg az alkalmazás címét Safariban, koppints a *Megosztás* gombra, majd a *Főképernyőhöz adás*-ra. Ezután külön ikonról indul, és internet nélkül is megnyílik.
 - **Világos / sötét mód:** a monogram menüjében, a *Téma* pontnál (világos, sötét vagy automatikus a rendszer beállítása szerint).
@@ -157,7 +158,11 @@ Az eladásra előkészítés követése, a **munkalappal**.
 
 ### 4.7 Beállítások (csak adminisztrátor)
 Az oldalsáv alján, a fogaskerék ikonnal.
-- **Felhasználók és szerepkörök:** a felhasználók listája, a szerepkör (felmérő, értékesítő, adminisztrátor) legördülő listából állítható. **A saját szerepkörödet nem módosíthatod** (hogy ne zárd ki magad). Új felhasználót egyelőre a fejlesztők vesznek fel; az új felhasználó alapból *felmérő*, utána itt adhatsz neki más szerepkört.
+- **Felhasználók és szerepkörök:** a felhasználók listája e-mail-címmel, szerepkörrel és állapottal (*Aktív*, *Meghívva*, *Letiltva*).
+  - **Új felhasználó:** az *Új felhasználó* gombbal add meg a nevét, az e-mail-címét és a szerepkörét (felmérő, értékesítő vagy adminisztrátor; a szerepkör mellett látod, mit lát majd). Az új felhasználó **e-mailben kap egy linket**, amelyen maga állítja be a jelszavát (legalább 10 karakter), és azonnal be is lép. A link **egyszer használható és rövid ideig érvényes**.
+  - **Ha a link lejárt vagy nem érkezett meg:** a *Meghívva* állapotú sorban az *Újraküldés* új levelet küld; a *Link másolása* egy egyszer használható linket másol a vágólapra, amelyet más csatornán (pl. üzenetben) is továbbíthatsz.
+  - **Szerepkör módosítása:** a legördülő listából, bármikor. **A saját szerepkörödet nem módosíthatod**, és saját magadat nem tilthatod le (hogy ne zárd ki magad).
+  - **Letiltás:** a *Letiltás* gomb megakadályozza a belépést (az adatok megmaradnak); az *Engedélyezés* visszaadja.
 - **Cégadatok:** cégnév, adószám, székhely, telefon, e-mail. A szerződések és számlák fejlécéhez használjuk majd.
 - **Listák:** a *Felkészítés* költségtípusai és az *Érdeklődők* állapotai soronként szerkeszthetők. A már rögzített tételek a lista módosítása után is megmaradnak. A költségtípusok végén az *Egyéb* mindig ott marad.
 - **Funkciókapcsolók:** a felhős okmány-OCR állapotát mutatja (**ki van kapcsolva**). Bekapcsolni adatvédelmi okból csak a jogi egyeztetés után, a fejlesztőkkel lehet.
