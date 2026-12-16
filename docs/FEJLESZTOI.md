@@ -146,6 +146,11 @@ A kliens oldala az R2-höz, a háttér nélkül kész és tesztelt; **még sehol
 - **Transport-szerződés** (a Worker/R2 ide kapcsolódik): `transport.upload({ key, blob, contentType, meta })` (hiba esetén dobjon; a kulcsra újrafeltöltés felülír), opcionálisan `transport.ready()` (hamis = nincs belépve/beállítva: a sor vár, a próbaszám nem nő). A Worker a Supabase JWT-t ellenőrzi és aláírt URL-t ad; a `project_photos` migráció előtt SQL-jóváhagyás kell.
 - Teszt: `node tools/test-foto-feltoltes.mjs` (sor, újrapróbálás, kulcs, sha1); a vászon és az IndexedDB headless Chrome-ban is kipróbálva (EXIF nélküli kimenet, a sor újratöltés után is megvan).
 
+### Meghívás és jelszó: két belépési út (`web/web.js`)
+- **Saját sablon** (`supabase/templates/invite.html`, `recovery.html`; csak `config push` után él): a link `?token_hash=…&type=…`, a `renderSetPassword(tokenHash, type)` a gombnyomásra `verifyOtp` + `updateUser`.
+- **Supabase alapértelmezett levele** (amíg a sablonok nincsenek élesítve): a link a hash-ben (`#access_token=…&type=invite`) **jelszó nélkül belépteti** a felhasználót. A `HASH_AUTH` a modul elején eltárolja a típust (a kliens elfogyasztja a hash-t), a `boot` ilyenkor a belépett felhasználónak a jelszó-beállító oldalt mutatja (`renderSetPassword(null, típus)`: `verifyOtp` nélkül, csak `updateUser`).
+- Belépve bármikor: monogram → „Profil és súgó” → „Jelszó beállítása / módosítása” (`renderSetPassword(null, 'change')`, Mégse gombbal).
+
 ### Munkamenet (`web/web.js`)
 - `startIdleWatch` (a belépés után indul): az utolsó mozdulat ideje a `localStorage['vb-last-active']`-ben van (több lapnál is közös), `IDLE_MS` = 30 perc (tesztben a `window.__VB_IDLE_MS` felülírja); lejáratkor `signOut(üzenet)`. A `clearSession` minden megnyitott személyes adatot (okmány, előzmények, panel, ablakok) eldob.
 - `signOutEverywhere`: `auth.signOut({ scope: 'global' })`: minden munkamenet frissítő tokenjét érvényteleníti; a már kiadott hozzáférési token legfeljebb a lejáratáig él. A letiltott felhasználóra lásd a `docs/TODO.md`-t.

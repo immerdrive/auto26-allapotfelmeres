@@ -2,6 +2,8 @@
 // Build nélküli, vanilla JS. A hozzáférést az adatbázis RLS-szabályai védik, a felület csak a szerepkörhöz igazodik.
 (() => {
   'use strict';
+  // a Supabase alapértelmezett meghívó/helyreállító levele a hash-ben (#access_token=…&type=invite) lépteti be a felhasználót, jelszó nélkül; a kliens ezt elfogyasztja, ezért előbb eltesszük
+  const HASH_AUTH = (() => { try { const hp = new URLSearchParams(location.hash.replace(/^#/, '')); return hp.get('access_token') && ['invite', 'recovery'].includes(hp.get('type')) ? hp.get('type') : ''; } catch (e) { return ''; } })();
   const cfg = window.AUTO26_CFG || {};
   const brand = window.VB_BRAND || { name: '', logo: '' };
   // a teszthez (és a jövőbeli egységtesztekhez) lecserélhető kliens
@@ -120,6 +122,7 @@
     const { data } = await sb.auth.getSession();
     S.user = data && data.session ? data.session.user : null;
     if (!S.user) return renderLogin();
+    if (HASH_AUTH) { history.replaceState(null, '', location.pathname + location.search + '#/projects'); return renderSetPassword(null, HASH_AUTH); }
     await enter();
   }
   async function enter() {
@@ -190,7 +193,7 @@
       if (!c.ok) return (msg.textContent = c.bad || 'A jelszó még nem felel meg minden szabálynak.');
       if (p1.value !== p2.value) return (msg.textContent = 'A két jelszó nem egyezik.');
       btn.disabled = true;
-      const v = await sb.auth.verifyOtp({ token_hash: tokenHash, type });
+      const v = tokenHash ? await sb.auth.verifyOtp({ token_hash: tokenHash, type }) : { data: { user: S.user } };
       if (v.error) { btn.disabled = false; return (msg.textContent = 'A link lejárt vagy már felhasználták. ' + (type === 'invite' ? 'Kérj új meghívót az adminisztrátortól.' : 'Kérj újat a belépő oldalon az „Elfelejtettem a jelszavam” gombbal.')); }
       const u = await sb.auth.updateUser({ password: p1.value });
       if (u.error) { btn.disabled = false; return (msg.textContent = 'A jelszót nem sikerült beállítani: ' + u.error.message); }
@@ -198,9 +201,10 @@
       S.user = (v.data && (v.data.user || (v.data.session && v.data.session.user))) || u.data.user; toast('Jelszó beállítva'); await enter();
     };
     $('#app').replaceChildren(h('div', { class: 'login' }, h('form', { class: 'card', onsubmit: go },
-      brand.logo ? h('img', { src: brand.logo, alt: brand.name }) : null, h('h1', { style: 'font-size:20px' }, type === 'invite' ? 'Üdvözlünk! Állíts be jelszót' : 'Új jelszó'),
+      brand.logo ? h('img', { src: brand.logo, alt: brand.name }) : null, h('h1', { style: 'font-size:20px' }, type === 'invite' ? 'Üdvözlünk! Állíts be jelszót' : type === 'change' ? 'Jelszó beállítása' : 'Új jelszó'),
       h('p', { style: 'margin:0;color:var(--ink-2)' }, 'Válassz hosszú, egyedi jelszót (akár egy mondatot). A beállítás után azonnal belépsz.'),
-      h('div', { class: 'field' }, h('label', {}, 'Új jelszó'), p1), meter.box, h('div', { class: 'field' }, h('label', {}, 'Jelszó újra'), p2), show, msg, btn)));
+      h('div', { class: 'field' }, h('label', {}, 'Új jelszó'), p1), meter.box, h('div', { class: 'field' }, h('label', {}, 'Jelszó újra'), p2), show, msg, btn,
+      type === 'change' ? h('button', { type: 'button', class: 'btn', style: 'justify-content:center', onclick: () => render() }, 'Mégse') : null)));
     p1.focus();
   }
   function renderMessage(title, text) {
@@ -296,6 +300,7 @@
     h('div', { class: 'prof' }, h('div', { class: 'avatar big', 'aria-hidden': 'true' }, initials(S.profile.name)),
       h('div', { style: 'min-width:0' }, h('b', {}, S.profile.name || 'Névtelen'), h('small', { style: 'display:block;color:var(--ink-2)' }, [ROLE_NAME[S.profile.role] || S.profile.role, S.user && S.user.email].filter(Boolean).join(' · ')))),
     h('h3', { class: 'keys-h' }, 'Biztonság'),
+    h('button', { class: 'btn', type: 'button', style: 'margin-bottom:10px', onclick: () => { document.querySelectorAll('dialog[open]').forEach(d => d.close()); renderSetPassword(null, 'change'); } }, 'Jelszó beállítása / módosítása'),
     h('p', { class: 'keys-intro' }, 'Ha 30 percig nem használod az oldalt, magától kilépteti a fiókodat. Ha elvesztetted valamelyik eszközödet, vagy másik gépen bejelentkezve hagytad, innen minden eszközről kiléphetsz.'),
     (() => { const b = h('button', { class: 'btn', type: 'button', onclick: () => { if (b.dataset.arm) return signOutEverywhere(); b.dataset.arm = '1'; b.textContent = 'Biztosan? Kilépés minden eszközről'; setTimeout(() => { if (b.isConnected) { delete b.dataset.arm; b.textContent = 'Kilépés minden eszközről'; } }, 4000); } }, 'Kilépés minden eszközről'); return b; })(),
     h('h3', { class: 'keys-h', style: 'margin-top:18px' }, 'Gyorsbillentyűk'), ...keysHelp()]);
