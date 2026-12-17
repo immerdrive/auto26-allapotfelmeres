@@ -86,7 +86,7 @@ Az **Összegzés** oldalon a *Felszereltségi szint* kártyán a *Javaslat kér�
 ### 3.5 Telepi felmérés
 A lépésen három rész van: **Jelölések** (ábra), **Gumik** és **Állapot** (tisztaság, műszaki állapot és szerviz). A gumiknál rögzítsd, milyen abroncs van az autón.
 
-**Jelölések.** A lapfül tetején váltasz **Külső** és **Belső** között. Belül a kiterített autóbelsőn (műszerfal, kormány, váltó, ülések, ajtókárpitok, mennyezet, csomagtér…) jelölhetsz sérülést, kopást, szakadást.
+**Jelölések.** A lapfül tetején váltasz **Külső** és **Belső** között. Belül hét nézet közül választasz: **Műszerfal, Konzol, Első ülés, Hátsó ülés, Ajtók, Tető, Padló/csomagtér**. A kiválasztott rajzon arra az alkatrészre koppints (kormány, váltógomb, háttámla, kilincs, karfa…), ahol a sérülés, kopás vagy szakadás van. Az első ülésnél a jelölés ablakában választod ki, hogy a bal vagy a jobb ülésről van szó. A nézet gombján szám jelzi, hány jelölés van rajta.
 Külsőn a **Rétegvastagság** az alapértelmezett (ezt mérik először), a **Sérülés** gombbal válthatsz. A sérülések számozása **mindig 1-ről indul**, a rétegvastagság-méréseké külön.
 Egy sérülésnél **több típus is kijelölhető** (pl. horpadás és karc ugyanazon a sárvédőn). A rétegvastagságnál a számot **diktálhatod**: koppints a mikrofon gombra, és mondd, pl. „százöt” (105 µm). Hozzá a Safari mikrofon- és diktálás-engedélye kell; a hangfelismerést az Apple végzi (csak a kimondott szám megy át, fotó, rendszám nem). Ha nem érti, a szám beírható.
 

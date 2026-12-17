@@ -104,6 +104,7 @@ let page = 0;
 let dmgZoom = 1;
 let dmgType = 'paint';     // a telepi felmérés először rétegvastagságot mér
 let dmgArea = 'ext';       // 'ext' = külső ábra, 'int' = belső tér
+let dmgView = 'muszerfal'; // a belső tér aktív képe (INT_VIEWS)
 let telepiTab = 'jelol';   // a telepi felmérés aktív része (TELEPI_TABS)
 let equipTab = 'muszaki';  // a felszereltség aktív része (EQUIP_TABS)
 let lastGroup = null;      // melyik almenü volt kint (a kicsúszó animáció csak váltáskor fusson)
@@ -184,12 +185,27 @@ function migratePins(r) {
       p.subs = p.sub ? [p.sub] : []; changed = true;   // több típus is jelölhető (p.sub = a régi, összefűzött alak)
     }
     if (!p.area) { p.area = 'ext'; changed = true; }
+    if (p.area === 'int' && !p.iview) { migrateIntPin(p); changed = true; }
     if (p.area === 'int' || p.layout === LAYOUT) return;
     const c = p.panel && ZONE_C[p.panel];
     if (c) { const k = seen[p.panel] = (seen[p.panel] || 0) + 1; p.x = +(c.x + (k - 1) * 0.02).toFixed(4); p.y = +(c.y + (k - 1) * 0.012).toFixed(4); }
     p.layout = LAYOUT; changed = true;
   });
   return changed;
+}
+// a korábbi, kiterített belső rajz zónái → az új képes nézetek zónái (a jelölés a zóna közepére kerül)
+const INT_OLD = { 'Mennyezet': ['tetokarpit', 'Mennyezet'], 'Padló / szőnyeg': ['padlo', 'Utastér padló'], 'Műszerfal': ['muszerfal', 'Műszerfal'], 'Kijelző / rádió': ['muszerfal', 'Kijelző / rádió'],
+  'Kesztyűtartó': ['muszerfal', 'Kesztyűtartó'], 'Kormány': ['muszerfal', 'Kormány'], 'Középkonzol': ['konzol', 'Középkonzol'], 'Váltó / váltógomb': ['konzol', 'Váltó / váltógomb'],
+  'Bal első ülés (ülőlap)': ['ulesek-elol', 'Ülőlap (elölnézet)', 'Bal'], 'Bal első ülés (háttámla)': ['ulesek-elol', 'Háttámla (elölnézet)', 'Bal'],
+  'Jobb első ülés (ülőlap)': ['ulesek-elol', 'Ülőlap (elölnézet)', 'Jobb'], 'Jobb első ülés (háttámla)': ['ulesek-elol', 'Háttámla (elölnézet)', 'Jobb'],
+  'Hátsó ülés (ülőlap)': ['ulesek-hatul', 'Ülőlap (közép)'], 'Hátsó ülés (háttámla)': ['ulesek-hatul', 'Háttámla (bal)'],
+  'Bal első ajtókárpit': ['ajtok', 'Bal első ajtó – kárpit'], 'Bal hátsó ajtókárpit': ['ajtok', 'Bal hátsó ajtó – kárpit'],
+  'Jobb első ajtókárpit': ['ajtok', 'Jobb első ajtó – kárpit'], 'Jobb hátsó ajtókárpit': ['ajtok', 'Jobb hátsó ajtó – kárpit'], 'Csomagtér': ['padlo', 'Csomagtér padló'] };
+function migrateIntPin(p) {
+  const [vid, zone, side] = INT_OLD[p.panel] || ['muszerfal', ''];
+  const v = INT_VIEWS.find(x => x.id === vid), z = v.zones.find(x => x[0] === zone);
+  p.iview = vid; p.panel = zone; if (side) p.side = side;
+  p.x = z ? +(z[2] / v.w).toFixed(4) : .5; p.y = z ? +(z[3] / v.h).toFixed(4) : .5; p.layout = LAYOUT;
 }
 // csak az autó sziluettjére lehet jelölést tenni (± pár egység tűréssel)
 const hitOf = art => { try { return { ctx: document.createElement('canvas').getContext('2d'), paths: art.hit.map(d => new Path2D(d)) }; } catch { return null; } };
@@ -202,9 +218,11 @@ const onArt = (art, fx, fy) => {
     if (HIT.paths.some(p => HIT.ctx.isPointInPath(p, X + dx, Y + dy))) return true;
   return false;
 };
-// a belső tér rajza: ugyanolyan szerkezet, mint a CAR
-const INT = { w: INT_ART.w, h: INT_ART.h, hit: INT_ART.hit, svg: INT_ART.fill + '<g>' + INT_ART.zones.map(([n, d]) => P(n, d)).join('') + '</g>' + INT_ART.lines };
-const artOf = area => area === 'int' ? INT : CAR;
+// a belső tér képes nézetei (belso-nezetek.js): a kép + a koppintható zónák, ugyanolyan szerkezetben, mint a CAR
+const INTS = {};
+const intArt = id => INTS[id] || (INTS[id] = (v => ({ w: v.w, h: v.h, hit: v.hit, id: v.id, img: v.img,
+  svg: `<image href="${v.img}" width="${v.w}" height="${v.h}" pointer-events="none"/><g>${v.zones.map(([n, d]) => P(n, d)).join('')}</g>` }))(INT_VIEWS.find(x => x.id === id) || INT_VIEWS[0]));
+const artOf = (area, view) => area === 'int' ? intArt(view || dmgView) : CAR;
 CAR.hit = CAR_ART.hit;
 // a jelölés sorszáma típusonként 1-től (a külső jelölések előbb, aztán a belsők); 0-alapú
 const pidx = (pins, p) => pins.filter(x => x.type === p.type).sort((a, b) => (a.area === 'int') - (b.area === 'int')).indexOf(p);
@@ -736,6 +754,7 @@ const PAGE_RENDER = {
 function renderDamage(m) {
   cur.pins = cur.pins.filter(p => p.view === 'all'); // régi, nézetenkénti jelölések eldobása
   if (migratePins(cur)) touch();
+  if (!INT_VIEWS.some(v => v.id === dmgView)) dmgView = INT_VIEWS[0].id;
   const area = dmgArea, V = artOf(area), L = layoutOf(cur);
   const type = area === 'int' ? 'damage' : dmgType;   // belül csak sérülés / kopás jelölhető
   const areaSeg = h('div', { class: 'seg', style: 'margin-bottom:12px' },
@@ -744,13 +763,17 @@ function renderDamage(m) {
   const typeSeg = area === 'int' ? null : h('div', { class: 'seg', style: 'margin-bottom:12px' },
     h('button', { 'aria-pressed': dmgType === 'paint', onclick: () => { dmgType = 'paint'; renderEditor(); } }, '■ Rétegvastagság'),
     h('button', { 'aria-pressed': dmgType === 'damage', onclick: () => { dmgType = 'damage'; renderEditor(); } }, '● Sérülés'));
+  const viewSeg = area !== 'int' ? null : h('div', { class: 'viewtabs int-views', role: 'tablist' }, INT_VIEWS.map(v => {
+    const n = cur.pins.filter(p => p.area === 'int' && p.iview === v.id).length;
+    return h('button', { role: 'tab', 'aria-pressed': dmgView === v.id, onclick: () => { dmgView = v.id; dmgSel = null; renderEditor(); } }, v.title, n ? h('span', { class: 'b' }, n) : null);
+  }));
   const zoom = h('div', { class: 'viewtabs' }, [['1×', 1], ['1,5×', 1.5], ['2×', 2]].map(([l, z]) =>
     h('button', { 'aria-pressed': dmgZoom === z, onclick: () => { dmgZoom = z; renderEditor(); } }, ico('zoom'), h('span', {}, l))));
   const canvas = h('div', { class: 'canvas' + (dmgZoom === 1 ? ' fit' : ''), style: `aspect-ratio:${V.w}/${V.h};--ar:${V.w / V.h};width:${dmgZoom * 100}%` });
-  canvas.innerHTML = `<svg viewBox="0 0 ${V.w} ${V.h}" role="img" aria-label="${area === 'int' ? 'Az autó belseje kiterítve' : 'Autó kihajtott nézete'}">${V.svg}</svg>`;
+  canvas.innerHTML = `<svg viewBox="0 0 ${V.w} ${V.h}" role="img" aria-label="${area === 'int' ? 'Az autó belseje: ' + (INT_VIEWS.find(v => v.id === dmgView) || {}).title : 'Autó kihajtott nézete'}">${V.svg}</svg>`;
   const drawPins = () => {
     canvas.querySelectorAll('.pin').forEach(p => p.remove());
-    cur.pins.filter(p => p.area === area).forEach(p => {
+    cur.pins.filter(p => p.area === area && (area !== 'int' || p.iview === dmgView)).forEach(p => {
       const i = pidx(cur.pins, p);
       canvas.append(pinMark('button', p, i, { style: `left:${p.x * 100}%;top:${p.y * 100}%`, 'aria-label': `Jelölés ${i + 1}`,
         onclick: e => { e.stopPropagation(); openPin(p); } }));
@@ -759,8 +782,8 @@ function renderDamage(m) {
   canvas.addEventListener('click', e => {
     const r = canvas.getBoundingClientRect();
     const pn = e.target.closest && e.target.closest('[data-p]');
-    if (!onArt(V, (e.clientX - r.left) / r.width, (e.clientY - r.top) / r.height)) { toast(area === 'int' ? 'Csak a belső térre tehetsz jelölést' : 'Csak az autóra tehetsz jelölést'); return; }
-    const p = { id: uid(), panel: pn ? pn.dataset.p : '', view: 'all', area, layout: L, x: +((e.clientX - r.left) / r.width).toFixed(4), y: +((e.clientY - r.top) / r.height).toFixed(4), type, sub: '', subs: [], size: '', thick: '', note: '', photos: [] };
+    if (!onArt(V, (e.clientX - r.left) / r.width, (e.clientY - r.top) / r.height)) { toast(area === 'int' ? 'Koppints az autó egy részére' : 'Csak az autóra tehetsz jelölést'); return; }
+    const p = { id: uid(), panel: pn ? pn.dataset.p : '', view: 'all', area, iview: area === 'int' ? dmgView : undefined, side: '', layout: L, x: +((e.clientX - r.left) / r.width).toFixed(4), y: +((e.clientY - r.top) / r.height).toFixed(4), type, sub: '', subs: [], size: '', thick: '', note: '', photos: [] };
     cur.pins.push(p); touch(); drawPins(); openPin(p, true);
   });
   drawPins();
@@ -769,9 +792,9 @@ function renderDamage(m) {
     const items = cur.pins.filter(p => p.type === type).sort((a, b) => (a.area === 'int') - (b.area === 'int'));
     return h('details', { class: 'acc', open: dmgOpen[type], ontoggle: e => { dmgOpen[type] = e.target.open; } },
       h('summary', {}, h('span', { class: 'pin' + (type === 'paint' ? ' paint' : '') }, items.length), h('b', {}, title), h('span', { class: 'chev', 'aria-hidden': 'true' }, '›')),
-      h('div', { class: 'acc-body' }, items.length ? items.map(p => h('div', { class: 'pinrow', onclick: () => { if (p.area !== dmgArea) { dmgArea = p.area; } openPin(p); } },
+      h('div', { class: 'acc-body' }, items.length ? items.map(p => h('div', { class: 'pinrow', onclick: () => { dmgArea = p.area; if (p.iview) dmgView = p.iview; openPin(p); } },
         pinEl('span', p, pidx(cur.pins, p)),
-        h('div', { class: 'info' }, h('b', {}, pinTitle(p)), h('span', {}, [p.area === 'int' ? 'Belső' : '', p.panel || (p.area === 'int' ? 'Belső tér' : 'Karosszéria'), p.note].filter(Boolean).join(' · '))),
+        h('div', { class: 'info' }, h('b', {}, pinTitle(p)), h('span', {}, [pinPlace(p), p.note].filter(Boolean).join(' · '))),
         p.photos[0] ? h('button', { class: 'pr-thumb', 'aria-label': 'Fotók megnyitása', onclick: e => { e.stopPropagation(); openViewer(p, 0, renderEditor); } },
           h('img', { src: p.photos[0], alt: '' }), p.photos.length > 1 ? h('span', {}, p.photos.length) : null) : null))
         : h('div', { class: 'acc-empty' }, 'Nincs ilyen jelölés.')));
@@ -785,9 +808,9 @@ function renderDamage(m) {
     pinForm(sel, panel, close, close);
   }
   m.append(h('div', { class: 'dmg-wrap' + (wideDmg() ? ' wide' : '') },
-    h('div', { class: 'dmg-tools' }, areaSeg, typeSeg, zoom),
-    h('div', { class: 'canvas-card zoomwrap' }, canvas),
-    h('div', { class: 'hint' }, area === 'int' ? 'Koppints a belső tér ábrájára a jelöléshez (ülés, váltó, ajtókárpit…) · koppints egy jelölésre a szerkesztéséhez'
+    h('div', { class: 'dmg-tools' }, areaSeg, typeSeg, zoom, viewSeg),
+    h('div', { class: 'canvas-card zoomwrap' + (area === 'int' ? ' photo' : '') }, canvas),
+    h('div', { class: 'hint' }, area === 'int' ? 'Válassz nézetet fent (műszerfal, konzol, ülések, ajtók…), és koppints arra az alkatrészre, ahol a hiba van · koppints egy jelölésre a szerkesztéséhez'
       : dmgType === 'paint' ? 'Rétegvastagság-mérés: koppints oda, ahol mérsz · a „Sérülés” gombbal sérülést jelölhetsz' : 'Sérülés: koppints az ábrára · a „Rétegvastagság” gombbal mérést jelölhetsz'),
     h('div', { class: 'dmg-side' }, panel,
       h('h2', { style: 'margin-top:0' }, `Jelölések (${cur.pins.length})`),
@@ -810,13 +833,17 @@ const X_SVG = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 3l10 10M1
 const pinMark = (tag, p, i, attrs = {}) => {
   const el = p.type === 'paint' ? h(tag, { ...attrs, class: 'pin mark', html: X_SVG }) : pinEl(tag, p, i, attrs);
   if (p.type === 'paint' && tag !== 'button') el.append(h('span', { class: 'mk-v' }, p.thick ? dig(p.thick) : String(i + 1)));
-  if (tag === 'button') el.append(h('span', { class: 'pin-tip', 'aria-hidden': 'true' }, `${i + 1}. ${pinTitle(p)}`, h('small', {}, [p.panel || (p.area === 'int' ? 'Belső tér' : 'Karosszéria'), p.note].filter(Boolean).join(' · '))));
+  if (tag === 'button') el.append(h('span', { class: 'pin-tip', 'aria-hidden': 'true' }, `${i + 1}. ${pinTitle(p)}`, h('small', {}, [pinPlace(p), p.note].filter(Boolean).join(' · '))));
   return el;
 };
 const pinTitle = p => p.type === 'paint' ? `Rétegvastagság${p.thick ? ' · ' + p.thick + ' µm' : ''}` : `Sérülés${[subsText(p), p.size].filter(Boolean).map(x => ' · ' + x).join('')}`;
 // a jelölés megnevezése a táblázatban / nyomtatásban
 const pinDesc = p => p.type === 'paint' ? `Rétegvastagság${p.thick ? ': ' + p.thick + ' µm' : ''}` : `Sérülés${[subsText(p), p.size && p.size.toLowerCase()].filter(Boolean).length ? ': ' + [subsText(p), p.size && p.size.toLowerCase()].filter(Boolean).join(', ') : ''}`;
-const pinPlace = p => (p.area === 'int' ? 'Belső – ' : '') + (p.panel || (p.area === 'int' ? 'belső tér' : 'Karosszéria'));
+const pinPlace = p => {
+  if (p.area !== 'int') return p.panel || 'Karosszéria';
+  const v = INT_VIEWS.find(x => x.id === p.iview);
+  return 'Belső – ' + [v && v.sided && p.side ? p.side + ' első ülés' : '', p.panel || (v && v.title) || 'belső tér'].filter(Boolean).join(' – ');
+};
 
 function openPin(p, isNew) {
   // iPad vízszintesen (≥ 1024 px) a jobb oldali panelben szerkeszthető, ablak helyett
@@ -855,6 +882,9 @@ function pinForm(p, host, done, del) {
     const typeSeg = p.area === 'int' ? null : h('div', { class: 'seg' },
       h('button', { 'aria-pressed': p.type === 'paint', onclick: () => { p.type = 'paint'; touch(); draw(); } }, '■ Rétegvastagság'),
       h('button', { 'aria-pressed': p.type === 'damage', onclick: () => { p.type = 'damage'; touch(); draw(); } }, '● Sérülés'));
+    const iv = p.area === 'int' && INT_VIEWS.find(x => x.id === p.iview);
+    const sideSeg = iv && iv.sided ? h('div', { style: 'margin-top:14px' }, h('label', { class: 'lbl', style: 'display:block;margin-bottom:6px;font-size:13px;font-weight:600;color:var(--ink-2)' }, 'Melyik ülés?'),
+      h('div', { class: 'seg' }, ['Bal', 'Jobb'].map(sd => h('button', { type: 'button', 'aria-pressed': p.side === sd, onclick: () => { p.side = p.side === sd ? '' : sd; touch(); draw(); } }, sd + ' első')))) : null;
     const subs = p.type === 'damage'
       ? h('div', {}, h('label', { class: 'lbl', style: 'display:block;margin:14px 0 6px;font-size:13px;font-weight:600;color:var(--ink-2)' }, 'Sérülés típusa (több is választható)'),
           h('div', { class: 'chips' }, (p.area === 'int' ? DAMAGE_SUBS_INT : DAMAGE_SUBS).map(s => h('button', { 'aria-pressed': subsOf(p).includes(s), onclick: () => {
@@ -881,8 +911,8 @@ function pinForm(p, host, done, del) {
 ),
       p.photos.length ? h('div', { class: 'gl-hint' }, 'Koppints a fotóra a nagyításhoz, cseréhez vagy törléshez.') : null);
     dlg.append(h('div', { class: 'sheet' },
-      h('h3', {}, `${p.type === 'paint' ? 'Rétegvastagság' : 'Sérülés'} #${pidx(cur.pins, p) + 1} · ${p.panel || (p.area === 'int' ? 'Belső tér' : 'Karosszéria')}`),
-      typeSeg, subs,
+      h('h3', {}, `${p.type === 'paint' ? 'Rétegvastagság' : 'Sérülés'} #${pidx(cur.pins, p) + 1} · ${pinPlace(p)}`),
+      typeSeg, sideSeg, subs,
       h('div', { class: 'field', style: 'margin-top:14px' }, h('label', { class: 'lbl', style: 'display:block;margin-bottom:6px;font-size:13px;font-weight:600;color:var(--ink-2)' }, 'Megjegyzés'),
         h('textarea', { rows: 3, oninput: e => { p.note = e.target.value; touch(); } }, p.note)),
       h('div', { style: 'margin-top:14px' }, h('label', { class: 'lbl', style: 'display:block;margin-bottom:6px;font-size:13px;font-weight:600;color:var(--ink-2)' }, `Fotók (${p.photos.length})`), photos),
@@ -911,7 +941,7 @@ function openViewer(p, i, after) {
     i = Math.max(0, Math.min(i, n() - 1));
     v.replaceChildren(
       h('div', { class: 'vw-top' },
-        h('div', { class: 'vw-t' }, h('b', {}, `${p.type === 'paint' ? 'Rétegvastagság' : 'Sérülés'} #${pidx(cur.pins, p) + 1}`), ' · ', p.panel || (p.area === 'int' ? 'Belső tér' : 'Karosszéria')),
+        h('div', { class: 'vw-t' }, h('b', {}, `${p.type === 'paint' ? 'Rétegvastagság' : 'Sérülés'} #${pidx(cur.pins, p) + 1}`), ' · ', pinPlace(p)),
         h('span', { class: 'vw-n' }, `${i + 1} / ${n()}`),
         h('button', { class: 'vw-x', 'aria-label': 'Bezárás', onclick: () => v.close() }, '✕')),
       h('div', { class: 'vw-stage' },
@@ -1089,10 +1119,10 @@ function buildPrint(r) {
     egyeb('tire_other')));
   // 8. sérülések: az ábra a jelölésekkel + lista
   migratePins(r);
-  const artEl = area => {
-    const V = artOf(area), el = h('div', { class: 'canvas pp-car', style: `aspect-ratio:${V.w}/${V.h}` });
-    el.innerHTML = `<svg viewBox="0 0 ${V.w} ${V.h}">${V.svg}</svg>`;
-    r.pins.filter(p => p.area === area).forEach(p => el.append(pinMark('span', p, pidx(r.pins, p), { style: `left:${p.x * 100}%;top:${p.y * 100}%` })));
+  const artEl = (area, view) => {
+    const V = artOf(area, view), el = h('div', { class: 'canvas pp-car' + (area === 'int' ? ' pp-photo' : ''), style: `aspect-ratio:${V.w}/${V.h}` });
+    if (area === 'int') el.append(h('img', { src: V.img, alt: '' })); else el.innerHTML = `<svg viewBox="0 0 ${V.w} ${V.h}">${V.svg}</svg>`;   // a képet nem SVG-ben, hogy a PDF-ben is betöltsön
+    r.pins.filter(p => p.area === area && (area !== 'int' || p.iview === view)).forEach(p => el.append(pinMark('span', p, pidx(r.pins, p), { style: `left:${p.x * 100}%;top:${p.y * 100}%` })));
     return el;
   };
   const sortedPins = r.pins.slice().sort((a, b) => (a.type === 'paint' ? 0 : 1) - (b.type === 'paint' ? 0 : 1));
@@ -1108,7 +1138,9 @@ function buildPrint(r) {
         h('td', {}, p.note || ''), h('td', {}, p.photos.length ? p.photos.length + ' db' : '–')))))
       : h('div', { class: 'pp-l', style: 'margin-top:3mm' }, 'Nincs jelölés.')));
   // a belső tér ábrája, ha van belső jelölés
-  if (r.pins.some(p => p.area === 'int')) doc.append(page(h('h2', {}, 'Belső tér – sérülések, kopások'), artEl('int')));
+  const intViews = INT_VIEWS.filter(v => r.pins.some(p => p.area === 'int' && p.iview === v.id));
+  for (let k = 0; k < intViews.length; k += 2) doc.append(page(h('h2', {}, 'Belső tér – sérülések, kopások'),
+    ...intViews.slice(k, k + 2).flatMap(v => [h('div', { class: 'pp-l', style: 'margin:3mm 0 1mm' }, v.title), artEl('int', v.id)])));
   // melléklet: fotók jelölésenként, lapokra bontva (laponként legfeljebb 4 képsor), hogy a képek ne vágódjanak el
   const withPh = sortedPins.map(p => [p, pidx(r.pins, p)]).filter(([p]) => p.photos.length), phPages = [];
   let pg = null, left = 0;
