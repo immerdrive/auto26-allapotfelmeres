@@ -204,7 +204,7 @@ window.PAGES = [
 ];
 // a felszereltség részei (a hasznaltauto.hu rovatai)
 window.EQUIP_TABS = [['muszaki', 'Műszaki'], ['kenyelmi', 'Kényelmi'], ['biztonsagi', 'Biztonsági'], ['multimedia', 'HiFi'], ['egyeb', 'Egyéb']];
-window.TELEPI_TABS = [['jelol', 'Jelölések'], ['gumi', 'Gumik'], ['allapot', 'Állapot'], ['szerviz', 'Szerviz']];
+window.TELEPI_TABS = [['jelol', 'Jelölések'], ['gumi', 'Gumik'], ['allapot', 'Állapot']];
 // a lépések almenüi: az aktív lépés alatt „kicsúszó” gombsor
 window.SUBS = { telepi: window.TELEPI_TABS, felszereltseg: window.EQUIP_TABS };
 

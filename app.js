@@ -121,7 +121,7 @@ function subStat(pid, k) {
     return n ? String(n) : '';
   }
   if (k === 'jelol') return cur.pins.length ? String(cur.pins.length) : '';
-  const ids = { gumi: ['gumi'], allapot: ['tisztasag', 'muszakiallapot'], szerviz: ['szerviz'] }[k] || [];
+  const ids = { gumi: ['gumi'], allapot: ['tisztasag', 'muszakiallapot', 'szerviz'] }[k] || [];
   return ids.some(id => FORMS[id].some(d => { const x = cur.f[d.k]; return x || x === 0; })) ? '✓' : '';
 }
 let dmgSel = null;   // iPad vízszintesen a jobb panelben szerkesztett jelölés azonosítója
@@ -725,7 +725,7 @@ const PAGE_RENDER = {
     if (telepiTab === 'jelol') return renderDamage(m);
     // iPad vízszintesen a két kártya egymás mellett (.cols2), különben egymás alatt
     const w = h('div', { class: 'cols2' }); m.append(w);
-    const blocks = { gumi: [['Gumiabroncsok és felnik', 'gumi']], allapot: [['Tisztasági állapot', 'tisztasag'], ['Műszaki állapot', 'muszakiallapot']], szerviz: [['Szerviz', 'szerviz']] }[telepiTab];
+    const blocks = { gumi: [['Gumiabroncsok és felnik', 'gumi']], allapot: [['Tisztasági állapot', 'tisztasag'], ['Műszaki állapot', 'muszakiallapot'], ['Szerviz', 'szerviz']] }[telepiTab];
     blocks.forEach(([t, k]) => { w.append(card(h('h2', { style: 'margin-top:0' }, t))); fieldsBlock(FORMS[k], w.lastChild); });
   },
   osszegzes: renderSummary
@@ -949,7 +949,7 @@ function renderSummary(m) {
     h('button', { class: 'ghost-btn', onclick: () => download(cur) }, ico('download'), 'Mentés JSON-ként')));
   // hiányzó kötelező alapadatok – koppintásra odaugrik
   const FORM_PAGE = { azonosito: 'alap', dokumentumok: 'alap', tisztasag: 'telepi', muszakiallapot: 'telepi', szerviz: 'telepi', gumi: 'telepi' };
-  const FORM_TAB = { tisztasag: 'allapot', muszakiallapot: 'allapot', szerviz: 'szerviz', gumi: 'gumi' };
+  const FORM_TAB = { tisztasag: 'allapot', muszakiallapot: 'allapot', szerviz: 'allapot', gumi: 'gumi' };
   const where = k => { const [fk, defs] = Object.entries(FORMS).find(([, ds]) => ds.some(d => d.k === k)) || []; return { label: (defs || []).find(d => d.k === k)?.label || k, tab: FORM_TAB[fk], page: Math.max(0, PAGES.findIndex(p => p.id === FORM_PAGE[fk])) }; };
   const missing = REQUIRED.filter(k => !f[k] && f[k] !== 0), bad = badFields(f);
   const probs = [...missing.map(k => [k, '']), ...bad.map(k => [k, ' (hibás)'])];

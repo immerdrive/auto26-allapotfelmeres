@@ -56,7 +56,7 @@ Itt látod az összes felmérést. Egy kártyán: rendszám, típus, dátum, a f
 - A fejléc szinkron-jelzőjére koppintva azonnal elindul a szinkronizálás.
 
 ### 3.2 A felmérés 4 lépése
-A felmérést fent látható léptető vezeti végig. A **Telepi** és a **Felszereltség** lépés alatt, a részei a lépés mellett „kinyílnak” (a Telepinél: Jelölések, Gumik, Állapot, Szerviz; a Felszereltségnél: Műszaki, Kényelmi, Biztonsági, HiFi, Egyéb). Az Összegzésnél a részek eltűnnek. A részek gombján szám / pipa jelzi, mennyi van már kitöltve. Az *Előző / Következő* gombok a részeken is végigvezetnek (11 állomás), lapozhatsz ujjal elhúzva is (a Jelölések ábráján nem).
+A felmérést fent látható léptető vezeti végig. A **Telepi** és a **Felszereltség** lépés alatt, a részei a lépés mellett „kinyílnak” (a Telepinél: Jelölések, Gumik, Állapot; a Felszereltségnél: Műszaki, Kényelmi, Biztonsági, HiFi, Egyéb). Az Összegzésnél a részek eltűnnek. A részek gombján szám / pipa jelzi, mennyi van már kitöltve. Az *Előző / Következő* gombok a részeken is végigvezetnek (10 állomás), lapozhatsz ujjal elhúzva is (a Jelölések ábráján nem).
 
 | # | Lépés | Mit rögzítesz |
 |---|---|---|
@@ -84,7 +84,7 @@ Az **Összegzés** oldalon a *Felszereltségi szint* kártyán a *Javaslat kér�
 - Az így bejelölt extrák **sárga, szaggatott kerettel és „MI” címkével** látszanak, amíg át nem nézed őket (*Mind ellenőrizve* gomb, vagy az elem megérintése). A nyomtatásban „(MI)” jelöli őket. **A javaslat becslés; az utolsó szó a felmérőé.**
 
 ### 3.5 Telepi felmérés
-A lépésen négy lapfül van: **Jelölések** (ábra), **Gumik**, **Állapot** (tisztaság, műszaki állapot) és **Szerviz**. A gumiknál rögzítsd, milyen abroncs van az autón.
+A lépésen három rész van: **Jelölések** (ábra), **Gumik** és **Állapot** (tisztaság, műszaki állapot és szerviz). A gumiknál rögzítsd, milyen abroncs van az autón.
 
 **Jelölések.** A lapfül tetején váltasz **Külső** és **Belső** között. Belül a kiterített autóbelsőn (műszerfal, kormány, váltó, ülések, ajtókárpitok, mennyezet, csomagtér…) jelölhetsz sérülést, kopást, szakadást.
 Külsőn a **Rétegvastagság** az alapértelmezett (ezt mérik először), a **Sérülés** gombbal válthatsz. A sérülések számozása **mindig 1-ről indul**, a rétegvastagság-méréseké külön.
