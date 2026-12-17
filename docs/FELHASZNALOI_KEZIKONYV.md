@@ -55,16 +55,16 @@ Itt látod az összes felmérést. Egy kártyán: rendszám, típus, dátum, a f
 - **⋯ gomb:** megnyitás, JSON-mentés, törlés.
 - A fejléc szinkron-jelzőjére koppintva azonnal elindul a szinkronizálás.
 
-### 3.2 A felmérés 8 lépése
-A felmérést fent látható léptető vezeti végig; lapozhatsz a gombokkal vagy ujjal elhúzva.
+### 3.2 A felmérés 4 lépése
+A felmérést fent látható léptető vezeti végig. A **Telepi** és a **Felszereltség** lépés alatt, a részei a lépés mellett „kinyílnak” (a Telepinél: Jelölések, Gumik, Állapot; a Felszereltségnél: Műszaki, Kényelmi, Biztonsági, HiFi, Egyéb). Az Összegzésnél a részek eltűnnek. A részek gombján szám / pipa jelzi, mennyi van már kitöltve. Az *Előző / Következő* gombok a részeken is végigvezetnek (10 állomás), lapozhatsz ujjal elhúzva is (a Jelölések ábráján nem).
 
 | # | Lépés | Mit rögzítesz |
 |---|---|---|
 | 1 | **Alapadatok** | rendszám, alvázszám, márka, típus, évjárat, üzemanyag, teljesítmény, futás, dokumentumok |
 | 2 | **Telepi felmérés** | az autó átvételekor a telepen: rétegvastagság és sérülések jelölése (külső és belső), gumik, állapot, szerviz – lásd 3.5 |
-| 3–6 | **Műszaki, Kényelmi, Biztonsági, HiFi** | felszereltség: nagy, koppintható jelölőnégyzetek, kereső a lista tetején; a rovatok és a feliratok a hasznaltauto.hu hirdetésfeladó űrlapját követik, így a hirdetésbe egy az egyben átvihetők |
-| 7 | **Egyéb** | két rovat egy oldalon: Kiegészítő felszereltség (pl. pótkerék, töltőkábel) és Egyéb információk (pl. garanciális, törzskönyv, vezetett szervizkönyv) |
-| 8 | **Összegzés** | ellenőrzés, hiánylista, nyomtatás/PDF |
+| 3 | **Felszereltség** – Műszaki, Kényelmi, Biztonsági, HiFi | felszereltség: nagy, koppintható jelölőnégyzetek, kereső a lista tetején; a rovatok és a feliratok a hasznaltauto.hu hirdetésfeladó űrlapját követik, így a hirdetésbe egy az egyben átvihetők |
+|  | *(Felszereltség, folytatás)* **Egyéb** | két rovat egy oldalon: Kiegészítő felszereltség (pl. pótkerék, töltőkábel) és Egyéb információk (pl. garanciális, törzskönyv, vezetett szervizkönyv) |
+| 4 | **Összegzés** | ellenőrzés, hiánylista, nyomtatás/PDF |
 
 A mentés **automatikus**; nem kell külön elmenteni.
 
@@ -84,7 +84,7 @@ Az **Összegzés** oldalon a *Felszereltségi szint* kártyán a *Javaslat kér�
 - Az így bejelölt extrák **sárga, szaggatott kerettel és „MI” címkével** látszanak, amíg át nem nézed őket (*Mind ellenőrizve* gomb, vagy az elem megérintése). A nyomtatásban „(MI)” jelöli őket. **A javaslat becslés; az utolsó szó a felmérőé.**
 
 ### 3.5 Telepi felmérés
-A lépésen négy lapfül van: **Jelölések** (ábra), **Gumik**, **Állapot** (tisztaság, műszaki állapot) és **Szerviz**. A gumiknál rögzítsd, milyen abroncs van az autón.
+A lépésen három rész van: **Jelölések** (ábra), **Gumik** és **Állapot** (tisztaság, műszaki állapot és szerviz). A gumiknál rögzítsd, milyen abroncs van az autón.
 
 **Jelölések.** A lapfül tetején váltasz **Külső** és **Belső** között. Belül a kiterített autóbelsőn (műszerfal, kormány, váltó, ülések, ajtókárpitok, mennyezet, csomagtér…) jelölhetsz sérülést, kopást, szakadást.
 Külsőn a **Rétegvastagság** az alapértelmezett (ezt mérik először), a **Sérülés** gombbal válthatsz. A sérülések számozása **mindig 1-ről indul**, a rétegvastagság-méréseké külön.

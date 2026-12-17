@@ -199,15 +199,14 @@ window.DAMAGE_SUB_MAP = { 'Lepattogzás': 'Festékhiba', 'Törés / repedés': '
 window.PAGES = [
   { id: 'alap', title: 'Alapadatok', short: 'Alap' },
   { id: 'telepi', title: 'Telepi felmérés', short: 'Telepi' },
-  { id: 'muszaki', title: 'Műszaki felszereltség', short: 'Műszaki' },
-  { id: 'kenyelmi', title: 'Kényelmi felszereltség', short: 'Kényelmi' },
-  { id: 'biztonsagi', title: 'Biztonsági felszereltség', short: 'Biztonsági' },
-  { id: 'multimedia', title: 'HiFi és multimédia', short: 'HiFi' },
-  { id: 'egyeb', title: 'Kiegészítő felszereltség és egyéb információk', short: 'Egyéb' },
+  { id: 'felszereltseg', title: 'Felszereltség', short: 'Felszereltség' },
   { id: 'osszegzes', title: 'Összegzés', short: 'Összegzés' }
 ];
-// a telepi felmérés lapfülei: jelölések (rétegvastagság / sérülés, külső / belső), gumik, állapot, szerviz
-window.TELEPI_TABS = [['jelol', 'Jelölések'], ['gumi', 'Gumik'], ['allapot', 'Állapot'], ['szerviz', 'Szerviz']];
+// a felszereltség részei (a hasznaltauto.hu rovatai)
+window.EQUIP_TABS = [['muszaki', 'Műszaki'], ['kenyelmi', 'Kényelmi'], ['biztonsagi', 'Biztonsági'], ['multimedia', 'HiFi'], ['egyeb', 'Egyéb']];
+window.TELEPI_TABS = [['jelol', 'Jelölések'], ['gumi', 'Gumik'], ['allapot', 'Állapot']];
+// a lépések almenüi: az aktív lépés alatt „kicsúszó” gombsor
+window.SUBS = { telepi: window.TELEPI_TABS, felszereltseg: window.EQUIP_TABS };
 
 // ---- diktált szám: „százöt” → 105 (a hangfelismerés számjegyet vagy szót ad) ----
 window.huNumber = text => {
