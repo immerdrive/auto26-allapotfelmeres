@@ -61,8 +61,8 @@ A felmérést fent látható léptető vezeti végig; lapozhatsz a gombokkal vag
 | # | Lépés | Mit rögzítesz |
 |---|---|---|
 | 1 | **Alapadatok** | rendszám, alvázszám, márka, típus, évjárat, üzemanyag, teljesítmény, futás, dokumentumok |
-| 2–5 | **Műszaki, Kényelmi, Biztonsági, Multimédia** | felszereltség: nagy, koppintható jelölőnégyzetek, kereső a lista tetején |
-| 6 | **Egyéb** | további információk |
+| 2–5 | **Műszaki, Kényelmi, Biztonsági, HiFi** | felszereltség: nagy, koppintható jelölőnégyzetek, kereső a lista tetején; a rovatok és a feliratok a hasznaltauto.hu hirdetésfeladó űrlapját követik, így a hirdetésbe egy az egyben átvihetők |
+| 6 | **Egyéb** | két rovat egy oldalon: Kiegészítő felszereltség (pl. pótkerék, töltőkábel) és Egyéb információk (pl. garanciális, törzskönyv, vezetett szervizkönyv) |
 | 7 | **Állapot** | tisztaság és műszaki állapot |
 | 8 | **Szerviz** | szerviztörténet és gumiabroncsok |
 | 9 | **Sérülések** | sérülés- és rétegvastagság-jelölés az autó ábráján |

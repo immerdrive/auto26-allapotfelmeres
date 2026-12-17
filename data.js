@@ -1,38 +1,40 @@
 // Az Auto26 gépjármű állapotfelmérő lap tartalma (a papír lap alapján).
 // A felszereltségi listák duplikátumai (a papíron többször szerepeltek) egyszer szerepelnek.
 
+// A listák és a sorrend a hasznaltauto.hu admin teljes felszereltség-listáját követik (oszlopokon lefelé olvasva),
+// a feliratok betűre egyeznek vele (a Chrome-bővítmény ezek alapján jelöli ki a mezőket). Az elírásokat is átvettük.
 window.SECTIONS = {
   muszaki: {
     title: 'Műszaki felszereltség',
     groups: [
-      { items: [
-        'állítható felfüggesztés','állítható kormány','centrálzár','elektromos ablak elöl','elektromos ablak hátul',
-        'elektromos tükör','fűthető tükör','kormányváltó','fedélzeti komputer','HUD / Head-Up Display',
-        'HUD / Head-Up Display kiterjesztett valóság funkcióval','kerámia féktárcsák','kétoldali tolóajtó',
-        'könnyűfém felni','króm felni','pót üzemanyagtartály','részecskeszűrő','start-stop/motormegállító rendszer',
-        'színezett üveg','riasztó','sebességfüggő szervokormány','sperr differenciálmű','sportfutómű','sportülések',
-        'szervokormány','tolóajtó','tolótető - elektromos','tolótető (napfénytető)','vonóhorog',
-        'vonóhorog - elektromosan kihajtható','vonóhorog - levehető fejjel','4WS (összkerékkormányzás)',
-        'automatikus hengerlekapcsolás','chiptuning','EDC (elektronikus lengéscsillapítás vezérlés)'
-      ]},
       { name: 'Klíma', radio: true, key: 'klima', items: [
         'nincs','manuális klíma','automata klíma','digitális klíma','digitális kétzónás klíma',
         'digitális többzónás klíma','hőszivattyús klíma'
+      ]},
+      { items: [
+        '4WS (összkerékkormányzás)','állítható felfüggesztés','állítható kormány','automatikus hengerlekapcsolás','centrálzár',
+        'chiptuning','EDC (elektronikus lengéscsillapítás vezérlés)',
+        'elektromos ablak elöl','elektromos ablak hátul','elektromos tükör','fedélzeti komputer','fűthető tükör',
+        'HUD / Head-Up Display','HUD / Head-Up Display kiterjesztett valóság funkcióval','kerámia féktárcsák','kétoldali tolóajtó',
+        'kormányváltó','könnyűfém felni','króm felni','pót üzemanyagtartály','részecskeszűrő',
+        'riasztó','sebességfüggő szervokormány','sperr differenciálmű','sportfutómű','sportülések',
+        'start-stop/motormegállító rendszer','szervokormány','színezett üveg','tolóajtó','tolótető - elektromos',
+        'tolótető (napfénytető)','vonóhorog','vonóhorog - elektromosan kihajtható','vonóhorog - levehető fejjel'
       ]}
     ]
   },
   kenyelmi: {
     title: 'Kényelmi felszereltség',
     groups: [{ items: [
-      '360 fokos kamerarendszer','230 V csatlakozó hátul','ajtószervó','Alcantara kárpit','állítható combtámasz',
+      '230 V csatlakozó hátul','360 fokos kamerarendszer','ajtószervó','Alcantara kárpit','állítható combtámasz',
       'állítható hátsó ülések','álló helyzeti klíma','állófűtés','automatikusan sötétedő belső tükör',
       'automatikusan sötétedő külső tükör','bőr belső','bőr-szövet huzat','bőrkormány','deréktámasz',
       'digitális műszeregység','dönthető utasülések','elektromos csomagtérajtó-mozgatás',
-      'elektromos ülésállítás vezetőoldal','elektromos ülésállítás utasoldal','elektromosan állítható fejtámlák',
+      'elektromos ülésállítás utasoldal','elektromos ülésállítás vezetőoldal','elektromosan állítható fejtámlák',
       'elektromosan behajtható külső tükrök','elektronikus futómű hangolás','első-hátsó parkolóradar','faberakás',
       'full extra','fűthető ablakmosó fúvókák','fűthető első és hátsó ülések','fűthető első ülés','fűthető kormány',
       'fűtőszálas szélvédő','garázsajtó távirányító','gesztusvezérlés','hangvezérlés','hűthető kartámasz',
-      'hűthető kesztyűtartó','középső kartámasz','kulcsnélküli nyitórendszer','kulcs nélküli indítás',
+      'hűthető kesztyűtartó','középső kartámasz','kulcs nélküli indítás','kulcsnélküli nyitórendszer',
       'masszírozós ülés','memóriás utasülés','memóriás vezetőülés','multifunkciós kormánykerék','műbőr-kárpit',
       'plüss kárpit','távirányítással ledönthető hátsó üléstámla','távolsági fényszóró asszisztens','tolatókamera',
       'tolatóradar','üléshűtés/szellőztetés','ülésmagasság állítás','velúr kárpit'
@@ -45,46 +47,64 @@ window.SECTIONS = {
       'automata fényszórókapcsolás','automata távfény','automatikus segélyhívó','beépített gyerekülés',
       'bekanyarodási asszisztens','bekanyarodási segédfény','bi-xenon fényszóró','bukócső','bukólámpa','csomag rögzítő',
       'defekttűrő abroncsok','EBD/EBV (elektronikus fékerő-elosztó)','EDS (elektronikus differenciálzár)',
-      'éjjellátó asszisztens','elektronikus rögzítőfék','esőszenzor','ESP (menetstabilizátor)','fékasszisztens',
-      'fényszóró magasságállítás','fényszórómosó','függönylégzsák','GPS nyomkövető','gumiabroncsnyomás-ellenőrző rendszer',
-      'gyalogos légzsák','hátsó fejtámlák','hátsó keresztirányú forgalomra figyelmeztetés','hátsó oldal légzsák',
-      'holttér-figyelő rendszer','indításgátló (immobiliser)','ISOFIX rendszer','kanyarkövető fényszóró',
+      'éjjellátó asszisztens','elektronikus rögzítőfék','esőszenzor','ESP (menetstabilizátor)',
+      'fáradtságérzékelő','fékasszisztens','fényszóró magasságállítás','fényszórómosó','függönylégzsák','GPS nyomkövető',
+      'guminyomás-ellenőrző rendszer','gyalogos légzsák','hátsó fejtámlák','hátsó keresztirányú forgalomra figyelmeztetés',
+      'hátsó oldal légzsák','holttér-figyelő rendszer','indításgátló (immobiliser)','ISOFIX rendszer','kanyarkövető fényszóró',
       'kiegészítő fényszóró','kikapcsolható légzsák','koccanásgátló','ködlámpa','középső légzsák elöl','LED fényszóró',
-      'LED mátrix fényszóró','lejtmenet asszisztens','menetfény','fáradtságérzékelő','MSR (motorféknyomaték szabályzás)',
+      'LED mátrix fényszóró','lejtmenet asszisztens','menetfény','MSR (motorféknyomaték szabályzás)',
       'oldallégzsák','parkolóasszisztens','rablásgátló','radaros fékasszisztens','sávtartó rendszer','sávváltó asszisztens',
       'sebességváltó zár','tábla-felismerő funkció','távolságtartó tempomat','tempomat','térdlégzsák','utasoldali légzsák',
       'ütközés veszélyre felkészítő rendszer','vészfék asszisztens','vezetőoldali légzsák','visszagurulás-gátló','xenon fényszóró'
     ]}]
   },
   multimedia: {
-    title: 'HiFi, multimédia és kiegészítők',
-    groups: [
-      { name: 'HiFi és multimédia', items: [
-        'Android Auto','Apple CarPlay','bluetooth-os kihangosító','1 DIN','2 DIN','2 hangszóró','4 hangszóró','5 hangszóró',
-        '6 hangszóró','7 hangszóró','8 hangszóró','9 hangszóró','10 hangszóró','11 hangszóró','12 hangszóró',
-        'analóg TV tuner','autótelefon','AUX csatlakozó','CD tár','CD-s autórádió','DVB tuner','DVB-T tuner','DVD',
-        'érintőkijelző','erősítő','erősítő kimenet','fejtámlamonitor','FM transzmitter','GPS (navigáció)','gyári erősítő',
-        'HDMI bemenet','Hi-Fi','iPhone/iPod csatlakozó','kihangosító','kormányra szerelhető távirányító',
-        'kormányról vezérelhető hifi','mélynyomó','memóriakártya-olvasó','merevlemez','mikrofon bemenet','MP3 lejátszás',
-        'MP4 lejátszás','multifunkciós kijelző','rádió','rádiós magnó','távirányító','tetőmonitor','tolatókamera bemenet',
-        'TV','USB csatlakozó','vezeték nélküli telefontöltés','WiFi Hotspot','WMA lejátszás'
-      ]},
-      { name: 'Kiegészítő felszereltség', items: [
-        'defektjavító készlet','otthoni hálózati töltő','pótkerék','tetőcsomagtartó','tetőre szerelhető kerékpártartó',
-        'Type2 töltőkábel','vonóhorgos kerékpártartó'
-      ]}
-    ]
+    title: 'HiFi és multimédia',
+    groups: [{ items: [
+      '1 DIN','2 DIN','2 hangszóró','4 hangszóró','5 hangszóró','6 hangszóró','7 hangszóró','8 hangszóró','9 hangszóró',
+      '10 hangszóró','11 hangszóró','12 hangszóró','analóg TV tuner','Android Auto','Apple CarPlay','autótelefon',
+      'AUX csatlakozó','bluetooth-os kihangosító',
+      'CD tár','CD-s autórádió','DVB tuner','DVB-T tuner','DVD','érintőkijelző','erősítő','erősítő kimenet',
+      'fejtámlamonitor','FM transzmitter','GPS (navigáció)','gyári erősítő','HDMI bemenet','Hi-Fi',
+      'iPhone/iPod csatlakozó','kihangosító','kormányra szerelhető távirányító','kormányról vezérelhető hifi',
+      'mélynyomó','memóriakártya-olvasó','merevlemez','mikrofon bemenet','MP3 lejátszás','MP4 lejátszás',
+      'multifunkcionális kijelző','rádió','rádiós magnó','távirányító','tetőmonitor','tolatókamera bemenet','TV',
+      'USB csatlakozó','vezeték nélküli telefontöltés','WiFi Hotspot','WMA lejátszás'
+    ]}]
+  },
+  kiegeszito: {
+    title: 'Kiegészítő felszereltség',
+    groups: [{ items: [
+      'defektjavító készlet','otthoni hálózati töltő','pótkerék','tetőcsomagtartó','tetőre szerelhető kerékpártartó',
+      'Type2 töltőkábel','vonóhorgos kerékpártartó'
+    ]}]
   },
   egyeb: {
     title: 'Egyéb információk',
     groups: [{ items: [
-      'ÁFA visszaigényelhető','azonnal elvihető','frissen szervizelt','amerikai modell','autóbeszámítás lehetséges',
-      'bemutató jármű','első forgalomba helyezés Magyarországon','első tulajdonostól','garanciális','garantált km futás',
-      'nem dohányzó','garázsban tartott','hölgy tulajdonostól','jobbkormányos','keveset futott','második tulajdonostól',
-      'motorbeszámítás lehetséges','rendszeresen karbantartott','mozgássérült','rendelhető','taxi','törzskönyv',
+      'ÁFA visszaigényelhető','amerikai modell','autóbeszámítás lehetséges','azonnal elvihető','bemutató jármű',
+      'első forgalomba helyezés Magyarországon','első tulajdonostól','frissen szervizelt',
+      'garanciális','garantált km futás','garázsban tartott','hölgy tulajdonostól','jobbkormányos','keveset futtott',
+      'második tulajdonostól','motorbeszámítás lehetséges',
+      'mozgássérült','nem dohányzó','rendelhető','rendszeresen karbantartott','taxi','törzskönyv',
       'végig vezetett szervizkönyv','vezetett szervizkönyv'
     ]}]
   }
+};
+// az „Egyéb” lépés két rovatot mutat egy oldalon (a tárolás rovatonként külön marad)
+window.PAGE_SECTIONS = { egyeb: ['kiegeszito', 'egyeb'] };
+window.pageSecs = id => window.PAGE_SECTIONS[id] || (window.SECTIONS[id] ? [id] : []);
+// a régi tárolás átvétele: a pilotban a kiegészítő felszereltség a „multimedia” rovatban volt; néhány felirat is változott
+// (a jelölések azonosítója a felirat szövegéből készül, ezért az átnevezett elemeket át kell kötni)
+// régi azonosító → új (rovat/azonosító); a migrateChecks (app.js) használja
+window.CHECK_REMAP = {
+  'multimedia/defektjavito_keszlet': 'kiegeszito/defektjavito_keszlet', 'multimedia/otthoni_halozati_tolto': 'kiegeszito/otthoni_halozati_tolto',
+  'multimedia/potkerek': 'kiegeszito/potkerek', 'multimedia/tetocsomagtarto': 'kiegeszito/tetocsomagtarto',
+  'multimedia/tetore_szerelheto_kerekpartarto': 'kiegeszito/tetore_szerelheto_kerekpartarto',
+  'multimedia/type2_toltokabel': 'kiegeszito/type2_toltokabel', 'multimedia/vonohorgos_kerekpartarto': 'kiegeszito/vonohorgos_kerekpartarto',
+  'multimedia/multifunkcios_kijelzo': 'multimedia/multifunkcionalis_kijelzo',
+  'biztonsagi/gumiabroncsnyomas_ellenorzo_rendszer': 'biztonsagi/guminyomas_ellenorzo_rendszer',
+  'egyeb/keveset_futott': 'egyeb/keveset_futtott'
 };
 
 const YN = (a, b) => [a, b];
@@ -180,8 +200,8 @@ window.PAGES = [
   { id: 'muszaki', title: 'Műszaki felszereltség', short: 'Műszaki' },
   { id: 'kenyelmi', title: 'Kényelmi felszereltség', short: 'Kényelmi' },
   { id: 'biztonsagi', title: 'Biztonsági felszereltség', short: 'Biztonsági' },
-  { id: 'multimedia', title: 'HiFi, multimédia és kiegészítők', short: 'Multimédia' },
-  { id: 'egyeb', title: 'Egyéb információk', short: 'Egyéb' },
+  { id: 'multimedia', title: 'HiFi és multimédia', short: 'HiFi' },
+  { id: 'egyeb', title: 'Kiegészítő felszereltség és egyéb információk', short: 'Egyéb' },
   { id: 'allapot', title: 'Tisztasági és műszaki állapot', short: 'Állapot' },
   { id: 'szerviz', title: 'Szerviz és gumiabroncsok', short: 'Szerviz' },
   { id: 'serules', title: 'Sérülések és rétegvastagság', short: 'Sérülések' },
