@@ -983,7 +983,7 @@
         h('button', { class: 'btn sm', onclick: () => { S.users = null; S.usersErr = ''; renderBody(); } }, 'Újra')) : S.users == null ? skelRows(4, 40) :
       h('div', { style: 'overflow-x:auto;min-width:0' }, h('table', {}, h('thead', {}, h('tr', {}, h('th', {}, 'Felhasználó'), h('th', {}, 'Szerepkör'), h('th', {}, 'Állapot'), h('th', {}, ''))), h('tbody', {}, users.map(u => { const me = u.id === S.user.id, st = USER_STATUS[u.status] || ['plan', u.status];
         return h('tr', {},
-          h('td', {}, h('b', {}, u.name || 'Névtelen'), h('small', {}, u.email + (me ? ' · te vagy' : ''))),
+          h('td', {}, h('b', {}, u.name || 'Névtelen'), h('small', {}, u.email + (me ? ' · Én' : ''))),
           h('td', {}, h('select', { 'aria-label': 'Szerepkör: ' + (u.name || u.email), disabled: me, onchange: e => { const v = e.target.value; if (v !== u.role) setRole(u, v); } }, Object.entries(ROLE_NAME).map(([k, l]) => h('option', { value: k, selected: k === u.role }, l)))),
           h('td', {}, h('span', { class: 'pill ' + st[0] }, st[1]), u.last_sign_in_at ? h('small', {}, 'utoljára: ' + fmtDT(u.last_sign_in_at)) : null),
           h('td', { style: 'text-align:right' }, me ? null : h('div', { class: 'row-btns' },
