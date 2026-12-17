@@ -76,6 +76,7 @@ A mentés **automatikus**; nem kell külön elmenteni.
 - **Kitöltés forgalmiból:** az Alapadatok tetején a *Fotózás* vagy *Kép* gombbal a forgalmi engedélyből az alkalmazás kiolvassa a járműadatokat (alvázszám, rendszám, évjárat, márka, típus, hengerűrtartalom, teljesítmény, üzemanyag). **A kép nem hagyja el a készüléket, és nem tárolódik.** Az első használatkor az olvasóprogram letöltődik (kb. 10 MB, utána gyors).
   - A kiolvasás után egy **ellenőrző ablak** mutatja az adatokat; **mindig vesd össze a forgalmival**, főleg az alvázszámot karakterenként. Csak a bepipált mezők kerülnek be. A bizonytalan olvasat alapból nincs bepipálva, a gyanús karakter ki van emelve.
   - A *műszaki érvényességet* kézzel kell beírni (a forgalmin kézírásos), ez kötelező mező.
+- **VIN lekérdezés:** ha az alvázszám érvényes (17 karakter, I/O/Q nélkül) és jóváhagytad (az ellenőrző ablakban vagy kézzel beírva), az alvázszám mezője alatt a *VIN lekérdezés* gombbal kérheted a gyári adatokat és a gyári felszereltséget (VINdata.io). **Díjköteles**, ezért a gomb előtt még egyszer rákérdez, és az alvázszámot ellenőrizned kell. Csak az alvázszám megy ki, a név, a rendszám és a fotók nem. Az eredmény a felmérésben marad: ugyanarra az alvázszámra nem kérdez újra (a gomb ilyenkor *Gyári adatok megnyitása*). A felszereltség a gyártói lista angolul; a hiány nem bizonyítja, hogy nincs meg. Bejelentkezés és internet kell hozzá.
 - A kötelező adatok hiányáról a mező alatti jegyzet, és az Összegzés *hiánylistája* szól.
 
 ### 3.4 Felszereltségi szint javaslata (MI)

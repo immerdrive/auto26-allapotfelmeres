@@ -507,6 +507,7 @@ function yearMonth(d, id) {
 const ymText = f => f.year ? f.year + (f.year_m ? '/' + f.year_m : '') : '';
 function fieldsBlock(defs, host) {
   const box = h('div', { class: 'fields' });
+  let vinRef = null;   // a VIN-lekérdező doboz frissítője (a VIN gépelésekor)
   const draw = () => {
     box.innerHTML = '';
     defs.forEach(d => {
@@ -532,7 +533,7 @@ function fieldsBlock(defs, host) {
           value: m && m.show ? m.show(cur.f[d.k], d) : cur.f[d.k] ?? '',
           oninput: e => {
             const v = m ? remask(e.target, m, d, cur.f[d.k]) : e.target.value;
-            cur.f[d.k] = m ? (v || undefined) : v; if (d.k === 'plate') refreshPlate(); upd(); touch();
+            cur.f[d.k] = m ? (v || undefined) : v; if (d.k === 'plate') refreshPlate(); if (d.k === 'vin' && vinRef) vinRef(); upd(); touch();
           } });
         if (d.type === 'plate') extra = h('label', { class: 'fcheck' }, h('input', { type: 'checkbox', checked: !!cur.f.plate_custom, onchange: e => {
           cur.f.plate_custom = e.target.checked || undefined;
@@ -540,6 +541,7 @@ function fieldsBlock(defs, host) {
           if (!e.target.checked && cur.f.plate) { const v = MASKS.plate.fmt(cur.f.plate).v; cur.f.plate = v || undefined; inp.value = v; refreshPlate(); }
           upd(); touch();
         } }), 'Egyedi / külföldi rendszám');
+        if (d.type === 'vin') { const vb = vinBox(); extra = vb; vinRef = vb.refresh; }
         if (d.unit) inp = h('div', { class: 'unit' }, inp, h('span', {}, d.unit));
       }
       upd();
@@ -1125,6 +1127,65 @@ function trimSheet() {
     h('div', { class: 'trim-list' }, cands,
       t.note ? h('p', { class: 'trim-note' }, t.note) : null,
       t.sources.length ? h('div', { class: 'trim-src' }, h('b', {}, 'Források'), t.sources.map(s => h('a', { href: s.url, target: '_blank', rel: 'noopener noreferrer' }, s.title || s.url))) : null),
+    h('div', { class: 'row-actions' }, h('button', { class: 'ghost-btn', onclick: () => dlg.close() }, 'Bezárás'))));
+  dlg.showModal();
+}
+
+// ---------- VIN-lekérdezés (VINdata.io, Edge Function `vindata`): gyári adatok és felszereltség ----------
+// Csak érvényes, formailag ellenőrzött alvázszámra, külön jóváhagyás után megy ki a kérés (díjköteles); a választ a felmérés
+// tárolja (`cur.vd`), ugyanarra a VIN-re nem kérdezünk újra. Személyes adat nem megy ki, csak az alvázszám.
+const vinOk = v => { const c = vinCheck(v); return c.valid && (!c.checkRequired || c.checkOk); };
+function vinBox() {
+  const btn = h('button', { type: 'button', class: 'ghost-btn vin-btn', onclick: () => vinLookup() }), note = h('div', { class: 'fnote' });
+  const refresh = () => {
+    const v = cur.f.vin || '', ok = vinOk(v), have = cur.vd && cur.vd.vin === v;
+    btn.replaceChildren(ico('search'), have ? 'Gyári adatok megnyitása' : 'VIN lekérdezés');
+    btn.disabled = !ok;
+    note.textContent = !ok ? 'A lekérdezéshez érvényes, 17 karakteres alvázszám kell.'
+      : have ? 'Lekérdezve: ' + new Date(cur.vd.at).toLocaleString('hu-HU', { dateStyle: 'short', timeStyle: 'short' })
+      : 'Gyári adatok és felszereltség a VINdata.io-ból. Díjköteles, a kérés előtt még egyszer jóváhagyatjuk.';
+  };
+  refresh();
+  return Object.assign(h('div', { class: 'vin-box' }, btn, note), { refresh });
+}
+async function vinLookup() {
+  const rec = cur, vin = rec.f.vin || '';
+  if (!vinOk(vin)) return ask('Alvázszám', 'A lekérdezéshez érvényes, 17 karakteres alvázszám kell.', 'Rendben');
+  if (rec.vd && rec.vd.vin === vin) return vinSheet();
+  if (!Sync.user) return ask('Bejelentkezés szükséges', 'A VIN-lekérdezéshez be kell jelentkezni.', 'Rendben');
+  if (!navigator.onLine) return ask('Nincs internet', 'A VIN-lekérdezéshez internetkapcsolat kell.', 'Rendben');
+  if (!(await ask('VIN lekérdezése', `Az alvázszám (${vin}) a VINdata.io szolgáltatóhoz kerül, hogy megkapjuk a gyári adatokat és felszereltséget. Díjköteles lekérdezés. Helyes az alvázszám?`, 'Lekérdezem'))) return;
+  const dlg = $('#dlg'), bar = h('div', { class: 'ocr-prog busy' }, h('i'));
+  if (dlg.open) dlg.close();
+  dlg.dataset.lock = '1'; dlg.onclose = null; dlg.innerHTML = '';
+  dlg.append(h('div', { class: 'sheet menu-sheet' }, h('h3', {}, 'Gyári adatok lekérdezése…'), bar, h('div', { class: 'menu-sub' }, vin)));
+  dlg.oncancel = e => e.preventDefault(); dlg.showModal();
+  let res;
+  try { res = await Sync.invoke('vindata', { vin }, 70000); }
+  catch (e) { console.error(e); delete dlg.dataset.lock; dlg.oncancel = null; dlg.close(); return ask('Nem sikerült a lekérdezés', String(e.message || e), 'Rendben'); }
+  delete dlg.dataset.lock; dlg.oncancel = null; dlg.close();
+  rec.vd = { ...res, vin, at: Date.now() }; touch();
+  if (cur !== rec) return;
+  renderEditor(); vinSheet();
+}
+const VIN_CATS = { safety: 'Biztonság', driver_assistance: 'Vezetést segítő', comfort: 'Kényelem', multimedia: 'Multimédia', lighting: 'Világítás', exterior: 'Külső', interior: 'Belső' };
+const VIN_SPEC = [['variant', 'Változat'], ['series', 'Széria'], ['generation', 'Generáció'], ['body_type', 'Kivitel'], ['fuel_type', 'Üzemanyag'], ['engine_description', 'Motor'],
+  ['displacement', 'Lökettérfogat (l)'], ['system_power_kw', 'Teljesítmény (kW)'], ['transmission_type', 'Váltó'], ['drive_type', 'Hajtás'], ['exterior_color', 'Külső szín'],
+  ['interior_color', 'Belső'], ['production_date', 'Gyártás'], ['steering_side', 'Kormány']];
+function vinSheet() {
+  const d = cur.vd; if (!d) return;
+  const dlg = $('#dlg'); delete dlg.dataset.lock; dlg.onclose = null; dlg.innerHTML = '';
+  const v = d.vehicle || {}, specs = VIN_SPEC.filter(([k]) => v[k] != null && v[k] !== '');
+  const feats = d.features ? Object.entries(d.features).filter(([, a]) => a.length) : [];
+  dlg.append(h('div', { class: 'sheet trim-sheet vin-sheet' },
+    h('h3', {}, 'Gyári adatok (VIN)'),
+    h('p', { class: 'menu-sub' }, `${[v.make, v.model, v.year].filter(Boolean).join(' ') || d.vin} · ${d.vin} · ${new Date(d.at).toLocaleString('hu-HU', { dateStyle: 'short', timeStyle: 'short' })}. A felszereltség a gyártói lista, angolul; a hiány nem bizonyítja, hogy nincs meg.`),
+    h('div', { class: 'trim-list' },
+      specs.length ? h('div', { class: 'trim-cand' }, h('dl', { class: 'vin-dl' }, specs.flatMap(([k, l]) => [h('dt', {}, l), h('dd', {}, String(v[k]))]))) : null,
+      feats.map(([c, a]) => h('div', { class: 'trim-cand' }, h('b', {}, `${VIN_CATS[c] || c} (${a.length})`), h('p', {}, a.map(x => x.name).join(' · ')))),
+      d.options && d.options.length ? h('details', { class: 'trim-cand vin-raw' }, h('summary', {}, `Teljes gyári lista (${d.options.length} tétel)`),
+        h('ul', {}, d.options.map(o => h('li', {}, o.code ? h('code', {}, o.code) : null, ' ', o.description || '')))) : null,
+      !specs.length && !feats.length && !(d.options && d.options.length) ? h('p', { class: 'trim-note' }, 'A szolgáltató ehhez az alvázszámhoz nem adott adatot. A felszereltséget kézzel töltsd ki.') : null),
     h('div', { class: 'row-actions' }, h('button', { class: 'ghost-btn', onclick: () => dlg.close() }, 'Bezárás'))));
   dlg.showModal();
 }

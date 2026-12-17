@@ -429,3 +429,7 @@ verify_jwt = false
 # Felhasználókezelés (csak admin). A JWT-t és a szerepkört maga a függvény ellenőrzi.
 [functions.felhasznalok]
 verify_jwt = false
+
+# VIN-lekérdezés (VINdata). A JWT-t maga a függvény ellenőrzi.
+[functions.vindata]
+verify_jwt = false
