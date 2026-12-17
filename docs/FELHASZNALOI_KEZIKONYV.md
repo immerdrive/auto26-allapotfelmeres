@@ -50,23 +50,21 @@ Az iPaden érdemes **fekvő** tájolásban dolgozni: itt a legkényelmesebb, a v
 ### 3.1 A lista képernyő
 Itt látod az összes felmérést. Egy kártyán: rendszám, típus, dátum, a felmérő neve, és hogy **kész-e** (*Kész ✓*), vagy hány adat hiányzik még. A kártyán a felhő jelzi a mentést: ☁ feltöltve, ⏳ feltöltésre vár.
 
-- **Új felmérés:** az alsó, fix sávon.
+- **Új felmérés:** az alsó, fix sávon. Előbb csak a **rendszámot** kéri egy kis ablakban (hogy a helyszínen ne kelljen az ügyfél előtt forgalmit olvasni); a többi adat később, az adatlapon tölthető ki. Ha már van ilyen rendszámú felmérés, rákérdez.
 - **Megnyitás:** koppints a kártya bármely pontjára.
 - **⋯ gomb:** megnyitás, JSON-mentés, törlés.
 - A fejléc szinkron-jelzőjére koppintva azonnal elindul a szinkronizálás.
 
-### 3.2 A felmérés 10 lépése
+### 3.2 A felmérés 8 lépése
 A felmérést fent látható léptető vezeti végig; lapozhatsz a gombokkal vagy ujjal elhúzva.
 
 | # | Lépés | Mit rögzítesz |
 |---|---|---|
 | 1 | **Alapadatok** | rendszám, alvázszám, márka, típus, évjárat, üzemanyag, teljesítmény, futás, dokumentumok |
-| 2–5 | **Műszaki, Kényelmi, Biztonsági, HiFi** | felszereltség: nagy, koppintható jelölőnégyzetek, kereső a lista tetején; a rovatok és a feliratok a hasznaltauto.hu hirdetésfeladó űrlapját követik, így a hirdetésbe egy az egyben átvihetők |
-| 6 | **Egyéb** | két rovat egy oldalon: Kiegészítő felszereltség (pl. pótkerék, töltőkábel) és Egyéb információk (pl. garanciális, törzskönyv, vezetett szervizkönyv) |
-| 7 | **Állapot** | tisztaság és műszaki állapot |
-| 8 | **Szerviz** | szerviztörténet és gumiabroncsok |
-| 9 | **Sérülések** | sérülés- és rétegvastagság-jelölés az autó ábráján |
-| 10 | **Összegzés** | ellenőrzés, hiánylista, nyomtatás/PDF |
+| 2 | **Telepi felmérés** | az autó átvételekor a telepen: rétegvastagság és sérülések jelölése (külső és belső), gumik, állapot, szerviz – lásd 3.5 |
+| 3–6 | **Műszaki, Kényelmi, Biztonsági, HiFi** | felszereltség: nagy, koppintható jelölőnégyzetek, kereső a lista tetején; a rovatok és a feliratok a hasznaltauto.hu hirdetésfeladó űrlapját követik, így a hirdetésbe egy az egyben átvihetők |
+| 7 | **Egyéb** | két rovat egy oldalon: Kiegészítő felszereltség (pl. pótkerék, töltőkábel) és Egyéb információk (pl. garanciális, törzskönyv, vezetett szervizkönyv) |
+| 8 | **Összegzés** | ellenőrzés, hiánylista, nyomtatás/PDF |
 
 A mentés **automatikus**; nem kell külön elmenteni.
 
@@ -85,11 +83,17 @@ Az **Összegzés** oldalon a *Felszereltségi szint* kártyán a *Javaslat kér�
 - Az *Ezt választom* gombbal a szint bekerül az Alapadatok közé, és a „széria, de nincs bejelölve” extrák közül a kiválasztottak bejelölődnek.
 - Az így bejelölt extrák **sárga, szaggatott kerettel és „MI” címkével** látszanak, amíg át nem nézed őket (*Mind ellenőrizve* gomb, vagy az elem megérintése). A nyomtatásban „(MI)” jelöli őket. **A javaslat becslés; az utolsó szó a felmérőé.**
 
-### 3.5 Sérülések és rétegvastagság
-A Sérülések lépésen egy „kiterített” autót látsz, mint a papír lapon: középen felülnézet, mellette a két oldal, fent az eleje, lent a hátulja. A kép bal fele mindenhol az autó **bal oldala**.
+### 3.5 Telepi felmérés
+A lépésen négy lapfül van: **Jelölések** (ábra), **Gumik**, **Állapot** (tisztaság, műszaki állapot) és **Szerviz**. A gumiknál rögzítsd, milyen abroncs van az autón.
+
+**Jelölések.** A lapfül tetején váltasz **Külső** és **Belső** között. Belül a kiterített autóbelsőn (műszerfal, kormány, váltó, ülések, ajtókárpitok, mennyezet, csomagtér…) jelölhetsz sérülést, kopást, szakadást.
+Külsőn a **Rétegvastagság** az alapértelmezett (ezt mérik először), a **Sérülés** gombbal válthatsz. A sérülések számozása **mindig 1-ről indul**, a rétegvastagság-méréseké külön.
+Egy sérülésnél **több típus is kijelölhető** (pl. horpadás és karc ugyanazon a sárvédőn). A rétegvastagságnál a számot **diktálhatod**: koppints a mikrofon gombra, és mondd, pl. „százöt” (105 µm). Hozzá a Safari mikrofon- és diktálás-engedélye kell; a hangfelismerést az Apple végzi (csak a kimondott szám megy át, fotó, rendszám nem). Ha nem érti, a szám beírható.
+
+A külső ábra: egy „kiterített” autót látsz, mint a papír lapon: középen felülnézet, mellette a két oldal, fent az eleje, lent a hátulja. A kép bal fele mindenhol az autó **bal oldala**.
 1. **Koppints az autóra** oda, ahol a sérülés vagy a mérés van. Az autón kívülre nem lehet pontot tenni.
 2. A felugró ablakban válaszd ki: **Sérülés** (piros számozott pötty) vagy **Rétegvastagság** (sárga X).
-3. *Sérülésnél:* típus (karc, horpadás, festékhiba, rozsda, repedés/törés, egyéb), méret (kicsi / közepes / nagy), megjegyzés, fotó. Az *Egyéb* típusnál mindenképp írd le megjegyzésben, mi a sérülés (az alkalmazás ezt egyelőre nem kényszeríti ki).
+3. *Sérülésnél:* típus(ok) (külsőn: karc, horpadás, festékhiba, rozsda, repedés/törés, egyéb; belül: szakadt, kopott, folt, karc, törött, hiányzik, égésnyom, egyéb), méret (kicsi / közepes / nagy), megjegyzés, fotó. Az *Egyéb* típusnál mindenképp írd le megjegyzésben, mi a sérülés (az alkalmazás ezt egyelőre nem kényszeríti ki).
 4. *Rétegvastagságnál:* a mért érték mikrométerben (µm), megjegyzés, fotó. Ugyanarra a panelre több mérés is rakható.
 5. A fotózáshoz telefonon/táblagépen a **Fotózás** gomb a hátsó kamerát nyitja, a **Feltöltés** a galériából tölt be (több képet is). A kép koppintásra teljes képernyős nézetben nyílik (lapozás, csere, törlés).
 6. A **Kész** gombbal zárod az ablakot. A törlés a kis kuka ikonnal van, szándékosan nem a nagy gomb mellett.
