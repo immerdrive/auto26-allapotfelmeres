@@ -2,7 +2,7 @@
 // A felszereltségi listák duplikátumai (a papíron többször szerepeltek) egyszer szerepelnek.
 
 // A listák és a sorrend a hasznaltauto.hu admin teljes felszereltség-listáját követik (oszlopokon lefelé olvasva),
-// a feliratok betűre egyeznek vele (a Chrome-bővítmény ezek alapján jelöli ki a mezőket). Az elírásokat is átvettük.
+// a feliratok egyeznek vele, a nyelvtani hibát kivéve („keveset futott” helyesen; a hasznaltauto.hu-n „futtott”: ezt a Chrome-bővítmény kezeli le a háttérben).
 window.SECTIONS = {
   muszaki: {
     title: 'Műszaki felszereltség',
@@ -84,7 +84,7 @@ window.SECTIONS = {
     groups: [{ items: [
       'ÁFA visszaigényelhető','amerikai modell','autóbeszámítás lehetséges','azonnal elvihető','bemutató jármű',
       'első forgalomba helyezés Magyarországon','első tulajdonostól','frissen szervizelt',
-      'garanciális','garantált km futás','garázsban tartott','hölgy tulajdonostól','jobbkormányos','keveset futtott',
+      'garanciális','garantált km futás','garázsban tartott','hölgy tulajdonostól','jobbkormányos','keveset futott',
       'második tulajdonostól','motorbeszámítás lehetséges',
       'mozgássérült','nem dohányzó','rendelhető','rendszeresen karbantartott','taxi','törzskönyv',
       'végig vezetett szervizkönyv','vezetett szervizkönyv'
@@ -103,8 +103,7 @@ window.CHECK_REMAP = {
   'multimedia/tetore_szerelheto_kerekpartarto': 'kiegeszito/tetore_szerelheto_kerekpartarto',
   'multimedia/type2_toltokabel': 'kiegeszito/type2_toltokabel', 'multimedia/vonohorgos_kerekpartarto': 'kiegeszito/vonohorgos_kerekpartarto',
   'multimedia/multifunkcios_kijelzo': 'multimedia/multifunkcionalis_kijelzo',
-  'biztonsagi/gumiabroncsnyomas_ellenorzo_rendszer': 'biztonsagi/guminyomas_ellenorzo_rendszer',
-  'egyeb/keveset_futott': 'egyeb/keveset_futtott'
+  'biztonsagi/gumiabroncsnyomas_ellenorzo_rendszer': 'biztonsagi/guminyomas_ellenorzo_rendszer'
 };
 
 const YN = (a, b) => [a, b];
