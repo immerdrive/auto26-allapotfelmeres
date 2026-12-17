@@ -384,12 +384,13 @@ function renderEditor() {
       h('img', { class: 'logo', src: 'logo.png', alt: 'AUTO26.HU', onclick: () => go('#/'), style: 'cursor:pointer' }),
       h('div', { class: 'saved-box' }, h('div', { class: 'saved' }, 'Mentve ✓'), syncChip()),
       h('div', { class: 'plate-chip' + (plate ? '' : ' empty'), id: 'platechip' }, plate || 'RENDSZÁM')),
-    h('nav', { class: 'stepper' }, PAGES.map((p, i) => h('button', { class: 'step' + (i === page ? ' cur' : '') + (i < page ? ' done' : '') + (SUBS[p.id] ? ' has-sub' : ''), onclick: () => go(`#/e/${cur.id}/${i}`), 'aria-current': i === page ? 'step' : null, 'aria-expanded': SUBS[p.id] ? String(i === page) : null }, h('span', { class: 'n' }, i + 1), p.short))),
-    // az aktív lépés részei „kicsúsznak” mögüle (más színnel); az Összegzésnél eltűnnek
-    SUBS[P.id] ? h('nav', { class: 'substeps' + (lastGroup !== P.id ? ' in' : ''), 'aria-label': P.title + ' részei' }, SUBS[P.id].map(([k, l]) => {
-      const st = subStat(P.id, k);
-      return h('button', { class: 'sub' + (k === subKey(P.id) ? ' cur' : ''), onclick: () => goFlow({ page, sub: k }), 'aria-current': k === subKey(P.id) ? 'step' : null }, l, st ? h('span', { class: 'b' }, st) : null);
-    })) : null);
+    // a részek közvetlenül az aktív lépés mellett „nyílnak ki” (más színnel); az Összegzésnél eltűnnek
+    h('nav', { class: 'stepper' }, PAGES.flatMap((p, i) => [
+      h('button', { class: 'step' + (i === page ? ' cur' : '') + (i < page ? ' done' : '') + (SUBS[p.id] ? ' has-sub' : ''), onclick: () => go(`#/e/${cur.id}/${i}`), 'aria-current': i === page ? 'step' : null, 'aria-expanded': SUBS[p.id] ? String(i === page) : null }, h('span', { class: 'n' }, i + 1), p.short),
+      i === page && SUBS[p.id] ? h('div', { class: 'subgroup' + (lastGroup !== p.id ? ' in' : ''), role: 'group', 'aria-label': p.title + ' részei' }, SUBS[p.id].map(([k, l]) => {
+        const st = subStat(p.id, k);
+        return h('button', { class: 'sub' + (k === subKey(p.id) ? ' cur' : ''), onclick: () => goFlow({ page, sub: k }), 'aria-current': k === subKey(p.id) ? 'step' : null }, l, st ? h('span', { class: 'b' }, st) : null);
+      })) : null])));
   lastGroup = SUBS[P.id] ? P.id : null;
   const subName = SUBS[P.id] ? subLabel(P.id, subKey(P.id)) : '';
   const title = `${page + 1}. ${P.title}${subName ? ' · ' + subName : ''}`;

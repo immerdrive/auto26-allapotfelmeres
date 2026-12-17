@@ -56,7 +56,7 @@ Itt látod az összes felmérést. Egy kártyán: rendszám, típus, dátum, a f
 - A fejléc szinkron-jelzőjére koppintva azonnal elindul a szinkronizálás.
 
 ### 3.2 A felmérés 4 lépése
-A felmérést fent látható léptető vezeti végig. A **Telepi** és a **Felszereltség** lépés alatt, külön színű sávban „kicsúsznak” a részei (a Telepinél: Jelölések, Gumik, Állapot, Szerviz; a Felszereltségnél: Műszaki, Kényelmi, Biztonsági, HiFi, Egyéb). Az Összegzésnél ez a sáv eltűnik. A részek gombján szám / pipa jelzi, mennyi van már kitöltve. Az *Előző / Következő* gombok a részeken is végigvezetnek (11 állomás), lapozhatsz ujjal elhúzva is (a Jelölések ábráján nem).
+A felmérést fent látható léptető vezeti végig. A **Telepi** és a **Felszereltség** lépés alatt, a részei a lépés mellett „kinyílnak” (a Telepinél: Jelölések, Gumik, Állapot, Szerviz; a Felszereltségnél: Műszaki, Kényelmi, Biztonsági, HiFi, Egyéb). Az Összegzésnél a részek eltűnnek. A részek gombján szám / pipa jelzi, mennyi van már kitöltve. Az *Előző / Következő* gombok a részeken is végigvezetnek (11 állomás), lapozhatsz ujjal elhúzva is (a Jelölések ábráján nem).
 
 | # | Lépés | Mit rögzítesz |
 |---|---|---|
