@@ -55,16 +55,16 @@ Itt látod az összes felmérést. Egy kártyán: rendszám, típus, dátum, a f
 - **⋯ gomb:** megnyitás, JSON-mentés, törlés.
 - A fejléc szinkron-jelzőjére koppintva azonnal elindul a szinkronizálás.
 
-### 3.2 A felmérés 8 lépése
-A felmérést fent látható léptető vezeti végig; lapozhatsz a gombokkal vagy ujjal elhúzva.
+### 3.2 A felmérés 4 lépése
+A felmérést fent látható léptető vezeti végig. A **Telepi** és a **Felszereltség** lépés alatt, külön színű sávban „kicsúsznak” a részei (a Telepinél: Jelölések, Gumik, Állapot, Szerviz; a Felszereltségnél: Műszaki, Kényelmi, Biztonsági, HiFi, Egyéb). Az Összegzésnél ez a sáv eltűnik. A részek gombján szám / pipa jelzi, mennyi van már kitöltve. Az *Előző / Következő* gombok a részeken is végigvezetnek (11 állomás), lapozhatsz ujjal elhúzva is (a Jelölések ábráján nem).
 
 | # | Lépés | Mit rögzítesz |
 |---|---|---|
 | 1 | **Alapadatok** | rendszám, alvázszám, márka, típus, évjárat, üzemanyag, teljesítmény, futás, dokumentumok |
 | 2 | **Telepi felmérés** | az autó átvételekor a telepen: rétegvastagság és sérülések jelölése (külső és belső), gumik, állapot, szerviz – lásd 3.5 |
-| 3–6 | **Műszaki, Kényelmi, Biztonsági, HiFi** | felszereltség: nagy, koppintható jelölőnégyzetek, kereső a lista tetején; a rovatok és a feliratok a hasznaltauto.hu hirdetésfeladó űrlapját követik, így a hirdetésbe egy az egyben átvihetők |
-| 7 | **Egyéb** | két rovat egy oldalon: Kiegészítő felszereltség (pl. pótkerék, töltőkábel) és Egyéb információk (pl. garanciális, törzskönyv, vezetett szervizkönyv) |
-| 8 | **Összegzés** | ellenőrzés, hiánylista, nyomtatás/PDF |
+| 3 | **Felszereltség** – Műszaki, Kényelmi, Biztonsági, HiFi | felszereltség: nagy, koppintható jelölőnégyzetek, kereső a lista tetején; a rovatok és a feliratok a hasznaltauto.hu hirdetésfeladó űrlapját követik, így a hirdetésbe egy az egyben átvihetők |
+|  | *(Felszereltség, folytatás)* **Egyéb** | két rovat egy oldalon: Kiegészítő felszereltség (pl. pótkerék, töltőkábel) és Egyéb információk (pl. garanciális, törzskönyv, vezetett szervizkönyv) |
+| 4 | **Összegzés** | ellenőrzés, hiánylista, nyomtatás/PDF |
 
 A mentés **automatikus**; nem kell külön elmenteni.
 

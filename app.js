@@ -104,7 +104,26 @@ let page = 0;
 let dmgZoom = 1;
 let dmgType = 'paint';     // a telepi felmérés először rétegvastagságot mér
 let dmgArea = 'ext';       // 'ext' = külső ábra, 'int' = belső tér
-let telepiTab = 'jelol';   // a telepi felmérés lapfüle (TELEPI_TABS)
+let telepiTab = 'jelol';   // a telepi felmérés aktív része (TELEPI_TABS)
+let equipTab = 'muszaki';  // a felszereltség aktív része (EQUIP_TABS)
+let lastGroup = null;      // melyik almenü volt kint (a kicsúszó animáció csak váltáskor fusson)
+const subKey = pid => pid === 'telepi' ? telepiTab : pid === 'felszereltseg' ? equipTab : null;
+const setSub = (pid, k) => { if (pid === 'telepi') telepiTab = k; else if (pid === 'felszereltseg') equipTab = k; };
+// a teljes lépéssor almenükkel együtt: az Előző / Következő ezen megy végig
+const FLOW = () => PAGES.flatMap((P, i) => SUBS[P.id] ? SUBS[P.id].map(([k]) => ({ page: i, sub: k })) : [{ page: i, sub: null }]);
+const flowIdx = () => FLOW().findIndex(s => s.page === page && s.sub === subKey(PAGES[page].id));
+const goFlow = s => go(`#/e/${cur.id}/${s.page}${s.sub ? '/' + s.sub : ''}`);
+const subLabel = (pid, k) => (SUBS[pid].find(x => x[0] === k) || [])[1] || '';
+// az almenü gombjának jelzése: hány jelölés / kész-e (az oldalra lépéskor frissül)
+function subStat(pid, k) {
+  if (pid === 'felszereltseg') {
+    const n = pageSecs(k).reduce((a, s) => a + (cur.checks[s] || []).length, 0) + (k === 'muszaki' ? (cur.checks.klima || []).length : 0);
+    return n ? String(n) : '';
+  }
+  if (k === 'jelol') return cur.pins.length ? String(cur.pins.length) : '';
+  const ids = { gumi: ['gumi'], allapot: ['tisztasag', 'muszakiallapot'], szerviz: ['szerviz'] }[k] || [];
+  return ids.some(id => FORMS[id].some(d => { const x = cur.f[d.k]; return x || x === 0; })) ? '✓' : '';
+}
 let dmgSel = null;   // iPad vízszintesen a jobb panelben szerkesztett jelölés azonosítója
 const wideDmg = () => matchMedia('(min-width:1024px)').matches;
 const dmgOpen = { damage: false, paint: false };   // jelöléslista-csoportok nyitott állapota
@@ -225,10 +244,11 @@ async function withSkeleton(kind, job) {
 // ---------- útvonalak ----------
 function go(hash) { location.hash = hash; }
 async function route() {
-  const m = location.hash.match(/^#\/e\/([^/]+)\/(\d+)/);
+  const m = location.hash.match(/^#\/e\/([^/]+)\/(\d+)(?:\/([a-z]+))?/);
   if (!m) { cur = null; return renderList(); }
   if (!cur || cur.id !== m[1]) { cur = await withSkeleton('editor', () => DB.get(m[1])); if (!cur) return go('#/'); if (migrateChecks(cur)) touch(); }
   page = Math.min(+m[2], PAGES.length - 1);
+  if (m[3] && (SUBS[PAGES[page].id] || []).some(([k]) => k === m[3])) setSub(PAGES[page].id, m[3]);
   renderEditor();
   window.scrollTo(0, 0);
   if (focusField) {
@@ -364,14 +384,23 @@ function renderEditor() {
       h('img', { class: 'logo', src: 'logo.png', alt: 'AUTO26.HU', onclick: () => go('#/'), style: 'cursor:pointer' }),
       h('div', { class: 'saved-box' }, h('div', { class: 'saved' }, 'Mentve ✓'), syncChip()),
       h('div', { class: 'plate-chip' + (plate ? '' : ' empty'), id: 'platechip' }, plate || 'RENDSZÁM')),
-    h('nav', { class: 'stepper' }, PAGES.map((p, i) => h('button', { class: 'step' + (i === page ? ' cur' : '') + (i < page ? ' done' : ''), onclick: () => go(`#/e/${cur.id}/${i}`), 'aria-current': i === page ? 'step' : null }, h('span', { class: 'n' }, i + 1), p.short))));
-  const main = h('main', {}, h('h1', {}, `${page + 1}. ${P.title}`));
+    h('nav', { class: 'stepper' }, PAGES.map((p, i) => h('button', { class: 'step' + (i === page ? ' cur' : '') + (i < page ? ' done' : '') + (SUBS[p.id] ? ' has-sub' : ''), onclick: () => go(`#/e/${cur.id}/${i}`), 'aria-current': i === page ? 'step' : null, 'aria-expanded': SUBS[p.id] ? String(i === page) : null }, h('span', { class: 'n' }, i + 1), p.short))),
+    // az aktív lépés részei „kicsúsznak” mögüle (más színnel); az Összegzésnél eltűnnek
+    SUBS[P.id] ? h('nav', { class: 'substeps' + (lastGroup !== P.id ? ' in' : ''), 'aria-label': P.title + ' részei' }, SUBS[P.id].map(([k, l]) => {
+      const st = subStat(P.id, k);
+      return h('button', { class: 'sub' + (k === subKey(P.id) ? ' cur' : ''), onclick: () => goFlow({ page, sub: k }), 'aria-current': k === subKey(P.id) ? 'step' : null }, l, st ? h('span', { class: 'b' }, st) : null);
+    })) : null);
+  lastGroup = SUBS[P.id] ? P.id : null;
+  const subName = SUBS[P.id] ? subLabel(P.id, subKey(P.id)) : '';
+  const title = `${page + 1}. ${P.title}${subName ? ' · ' + subName : ''}`;
+  const main = h('main', {}, h('h1', {}, title));
   PAGE_RENDER[P.id](main);
+  const fl = FLOW(), fi = flowIdx(), prev = fl[fi - 1], next = fl[fi + 1];
   const nav = h('div', { class: 'nav' },
-    h('div', { class: 'nav-title' }, h('b', {}, `${page + 1}. ${P.title}`), h('small', {}, plate || 'rendszám nélkül')),
-    h('button', { disabled: page === 0, onclick: () => go(`#/e/${cur.id}/${page - 1}`) }, '‹ Előző'),
-    h('div', { class: 'pg' }, `${page + 1} / ${PAGES.length}`),
-    page < PAGES.length - 1 ? h('button', { class: 'primary', onclick: () => go(`#/e/${cur.id}/${page + 1}`) }, 'Következő ›')
+    h('div', { class: 'nav-title' }, h('b', {}, title), h('small', {}, plate || 'rendszám nélkül')),
+    h('button', { disabled: !prev, onclick: () => prev && goFlow(prev) }, '‹ Előző'),
+    h('div', { class: 'pg' }, `${fi + 1} / ${fl.length}`),
+    next ? h('button', { class: 'primary', onclick: () => goFlow(next) }, 'Következő ›')
       : h('button', { class: 'primary', onclick: () => go('#/') }, 'Kész ✓'));
   app.append(top, main, nav);
   // aktív lépés a látótérbe
@@ -388,7 +417,7 @@ document.addEventListener('touchend', e => {
   if (!cur || (PAGES[page].id === 'telepi' && telepiTab === 'jelol') || $('dialog[open]') || e.target.closest('input,textarea,.stepper')) return;
   const dx = e.changedTouches[0].clientX - sx, dy = e.changedTouches[0].clientY - sy;
   if (Math.abs(dx) > 110 && Math.abs(dx) > Math.abs(dy) * 2.2) {
-    const n = page + (dx < 0 ? 1 : -1); if (n >= 0 && n < PAGES.length) go(`#/e/${cur.id}/${n}`);
+    const fl = FLOW(), t = fl[flowIdx() + (dx < 0 ? 1 : -1)]; if (t) goFlow(t);
   }
 }, { passive: true });
 
@@ -685,15 +714,13 @@ const PAGE_RENDER = {
     m.append(card(h('h2', { style: 'margin-top:0' }, 'Dokumentumok')));
     fieldsBlock(FORMS.dokumentumok, m.lastChild);
   },
-  muszaki: m => checkPage(m, 'muszaki'),
-  kenyelmi: m => checkPage(m, 'kenyelmi'),
-  biztonsagi: m => checkPage(m, 'biztonsagi'),
-  multimedia: m => checkPage(m, 'multimedia'),
-  egyeb: m => checkPage(m, pageSecs('egyeb')),
-  // telepi felmérés: lapfülek – jelölések (ábra), gumik, állapot, szerviz
+  // felszereltség: a hasznaltauto.hu rovatai, az almenü a fejlécben
+  felszereltseg(m) {
+    const k = equipTab;
+    checkPage(m, pageSecs(k));
+  },
+  // telepi felmérés: jelölések (ábra), gumik, állapot, szerviz (az almenü a fejlécben)
   telepi(m) {
-    m.append(h('div', { class: 'viewtabs telepi-tabs', role: 'tablist' }, TELEPI_TABS.map(([k, l]) =>
-      h('button', { role: 'tab', 'aria-pressed': telepiTab === k, onclick: () => { telepiTab = k; renderEditor(); } }, l))));
     if (telepiTab === 'jelol') return renderDamage(m);
     // iPad vízszintesen a két kártya egymás mellett (.cols2), különben egymás alatt
     const w = h('div', { class: 'cols2' }); m.append(w);
@@ -934,8 +961,8 @@ function renderSummary(m) {
   const formFilled = ids => ids.some(id => FORMS[id].some(d => { const x = f[d.k]; return x || x === 0; }));
   const stepInfo = PAGES.slice(0, -1).map((P, i) => {
     if (probPage[i]) return { st: 'miss', t: `${probPage[i]} hiányzó` };
-    if (pageSecs(P.id).length) {
-      const n = pageSecs(P.id).reduce((a, k) => a + (cur.checks[k] || []).length, 0) + (P.id === 'muszaki' ? (cur.checks.klima || []).length : 0);
+    if (P.id === 'felszereltseg') {
+      const n = EQUIP_TABS.reduce((a, [k]) => a + (+subStat('felszereltseg', k) || 0), 0);
       return n ? { st: 'ok', t: `${n} kijelölve` } : { st: 'none', t: 'nincs jelölve' };
     }
     if (P.id === 'telepi') return cur.pins.length || formFilled(['tisztasag', 'muszakiallapot', 'szerviz', 'gumi']) ? { st: 'ok', t: `${cur.pins.length} jelölés` } : { st: 'none', t: 'nincs jelölés' };
@@ -1041,7 +1068,7 @@ function buildPrint(r) {
       h('div', {}, h('span', { class: 'pp-l' }, 'Felmérés kezdete: '), h('b', {}, new Date(r.created).toLocaleString('hu-HU', { dateStyle: 'short', timeStyle: 'short' }))))));
   // 2–6. felszereltség (a papír sorrendjében)
   const aiFoot = () => aiPre(r).length ? h('p', { class: 'pp-foot' }, '(MI) = a felszereltségi szint alapján az MI jelölte be, a felmérő még nem ellenőrizte.') : null;
-  PAGES.forEach(P => { const ks = pageSecs(P.id); if (ks.length) doc.append(page(...ks.flatMap(secPage), aiFoot())); });
+  EQUIP_TABS.forEach(([id]) => { const ks = pageSecs(id); if (ks.length) doc.append(page(...ks.flatMap(secPage), aiFoot())); });
   // 7. állapot, szerviztörténet, gumiabroncsok
   doc.append(tight(
     h('h2', {}, 'Tisztasági állapot'),
