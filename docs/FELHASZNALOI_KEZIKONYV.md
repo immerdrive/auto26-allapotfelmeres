@@ -113,6 +113,8 @@ Számítógép böngészőjében (min. 1280 px szélesség ajánlott). Bal oldal
 
 **Biztonság.** Ha 30 percig nem használod az irodai felületet, a program magától kilépteti a fiókodat, és a megnyitott személyes adatot is eldobja; újra be kell jelentkezned. Ha elvesztettél egy eszközt, vagy máshol bejelentkezve hagytad magad, kattints az oldalsáv alján a monogramodra, és válaszd a **Kilépés minden eszközről** gombot (megerősítést kér).
 
+**Jelszó.** Az első belépéskor (meghívó linkjével) az oldal jelszót kér; ha ez valamiért kimaradt, vagy később cserélnéd, kattints az oldalsáv alján a monogramodra, és válaszd a **Jelszó beállítása / módosítása** gombot. A jelszó legalább 12 karakter, kisbetű, nagybetű, szám és speciális karakter; az oldal élőben mutatja, mi hiányzik.
+
 ### 4.1 Projektek
 Az autók listája és követése.
 - **Lista vagy Kanban:** a *Lista / Kanban* kapcsolóval. A Kanban nyolc oszlopa a nyolc szakasz; **egy kártyát átfogva szakaszt váltasz** (csak értékesítő és admin).
