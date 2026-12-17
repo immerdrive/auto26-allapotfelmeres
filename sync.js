@@ -50,7 +50,7 @@ const Sync = (() => {
       }
       pins.push({ ...p, photos: paths });
     }
-    const data = { created: rec.created, f: rec.f, checks: rec.checks, pins, prior: rec.prior || '', layout: rec.layout, ai: rec.ai || null };
+    const data = { created: rec.created, f: rec.f, checks: rec.checks, pins, prior: rec.prior || '', layout: rec.layout, ai: rec.ai || null, vd: rec.vd || null };
     const { error } = await sb.from('inspections').upsert({ id: rec.id, plate: rec.f?.plate || null, data, updated: rec.updated, deleted: false });
     if (error) throw error;
     // csak akkor jelöljük szinkronizáltnak, ha közben nem módosult
@@ -77,7 +77,7 @@ const Sync = (() => {
       pins.push({ ...p, photos });
     }
     await DB.put({ id: full.id, created: d.created || full.updated, updated: full.updated, synced: full.updated,
-      f: d.f || {}, checks: d.checks || {}, pins, prior: d.prior || '', layout: d.layout, ai: d.ai || null, up });
+      f: d.f || {}, checks: d.checks || {}, pins, prior: d.prior || '', layout: d.layout, ai: d.ai || null, vd: d.vd || null, up });
   }
 
   // ---------- teljes szinkron ----------

@@ -5,3 +5,6 @@ supabase/.temp/
 # teszt-kimenetek és böngészőprofilok soha ne kerüljenek a repóba
 ow/
 */profile0*/
+
+# függvény-titkok (VINdata API-kulcs): soha ne kerüljön commitba
+supabase/functions/.env

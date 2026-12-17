@@ -534,3 +534,13 @@ dialog.ask::backdrop{background:rgba(0,0,0,.55)}
   .nav button{flex:0 0 auto;min-width:130px;min-height:44px;font-size:15px;border-radius:12px;padding:0 20px}
   main>h1:first-child{display:none}
 }
+
+/* VIN-lekérdezés (VINdata) */
+.vin-box{display:grid;gap:4px;margin-top:6px}
+.vin-btn{justify-self:start}
+.vin-btn:disabled{opacity:.5}
+.vin-dl{display:grid;grid-template-columns:minmax(110px,max-content) 1fr;gap:4px 14px;margin:0;font-size:14px}
+.vin-dl dt{color:var(--ink-2)}.vin-dl dd{margin:0;overflow-wrap:anywhere}
+.vin-raw summary{cursor:pointer;font-weight:700}
+.vin-raw ul{margin:8px 0 0;padding-left:18px;font-size:13px;display:grid;gap:2px}
+.vin-raw code{font-size:12px;color:var(--ink-2)}

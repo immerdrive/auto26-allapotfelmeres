@@ -3,6 +3,7 @@
 Nyitott tételek; amit elvégeztünk, törölni kell innen. A „nyitott döntések” az `ARCHITEKTURA.md` 7. pontjában vannak.
 
 ## Élesítés (a felhasználók meghívásához; mind külön jóváhagyás)
+- [ ] **VIN-lekérdezés (VINdata)**: a VINdata API-kulcs beírása a `supabase/functions/.env` fájlba (gitignore-olt), majd `supabase secrets set --env-file supabase/functions/.env` és `supabase functions deploy vindata --no-verify-jwt --use-api` (külön jóváhagyás). Addig a függvény nincs telepítve, a gomb érthető hibát ad. **Adatvédelem:** az alvázszám a VINdata.io-hoz (Párizs) kerül; a jogi egyeztetés (Art. 28 DPA) a kulcs bekötése előtt. A válasz valódi szerkezetét (`equipment_features`, `options`) az első valódi hívás után ellenőrizni, majd a felszereltség-leképezés (VINdata → a felmérő checkboxai, `MI`-jelöléssel) következik.
 - [ ] **Resend SMTP** bekötése (Auth → SMTP); **a felhasználó kérése: 2026-12-17-re emlékeztetni.** Kell hozzá az Auto26 küldő domainje, SPF/DKIM/DMARC DNS-bejegyzésekkel; a beépített levélküldő csak a csapattagoknak küld. Addig a meghívó linkjét kézzel továbbítjuk (a `link` művelet, Beállítások → Felhasználók).
 - [ ] `config.toml` auth-részének élesítése `config push`-sal: sablonok, `additional_redirect_urls`, jelszószabály (`minimum_password_length = 12`, `lower_upper_letters_digits_symbols`). **Előtte vesd össze az élő beállításokkal** (a `config push` az „n” válasz ellenére is élesít).
 - [ ] `otp_expiry = 3600` (1 óra, döntés: 2026-12-16) élesítése ugyanitt.
