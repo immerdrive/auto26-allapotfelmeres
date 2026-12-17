@@ -189,6 +189,8 @@ window.FORMS = {
 };
 
 window.DAMAGE_SUBS = ['Karc', 'Horpadás', 'Festékhiba', 'Rozsda', 'Repedés / törés', 'Egyéb'];
+// belső tér (kopás, szakadás…): a telepi felmérés „Belső” nézetén
+window.DAMAGE_SUBS_INT = ['Szakadt', 'Kopott', 'Folt', 'Karc', 'Törött', 'Hiányzik', 'Égésnyom', 'Egyéb'];
 // a sérülés mérete (nem cm-pontos; q19)
 window.DAMAGE_SIZES = ['Kicsi', 'Közepes', 'Nagy'];
 // a pilot régi típusnevei → az új lista (q20); a „Hiányzik” az Egyéb lesz, a megjegyzésben megmarad
@@ -196,16 +198,39 @@ window.DAMAGE_SUB_MAP = { 'Lepattogzás': 'Festékhiba', 'Törés / repedés': '
 
 window.PAGES = [
   { id: 'alap', title: 'Alapadatok', short: 'Alap' },
+  { id: 'telepi', title: 'Telepi felmérés', short: 'Telepi' },
   { id: 'muszaki', title: 'Műszaki felszereltség', short: 'Műszaki' },
   { id: 'kenyelmi', title: 'Kényelmi felszereltség', short: 'Kényelmi' },
   { id: 'biztonsagi', title: 'Biztonsági felszereltség', short: 'Biztonsági' },
   { id: 'multimedia', title: 'HiFi és multimédia', short: 'HiFi' },
   { id: 'egyeb', title: 'Kiegészítő felszereltség és egyéb információk', short: 'Egyéb' },
-  { id: 'allapot', title: 'Tisztasági és műszaki állapot', short: 'Állapot' },
-  { id: 'szerviz', title: 'Szerviz és gumiabroncsok', short: 'Szerviz' },
-  { id: 'serules', title: 'Sérülések és rétegvastagság', short: 'Sérülések' },
   { id: 'osszegzes', title: 'Összegzés', short: 'Összegzés' }
 ];
+// a telepi felmérés lapfülei: jelölések (rétegvastagság / sérülés, külső / belső), gumik, állapot, szerviz
+window.TELEPI_TABS = [['jelol', 'Jelölések'], ['gumi', 'Gumik'], ['allapot', 'Állapot'], ['szerviz', 'Szerviz']];
+
+// ---- diktált szám: „százöt” → 105 (a hangfelismerés számjegyet vagy szót ad) ----
+window.huNumber = text => {
+  const t = String(text || '').toLowerCase();
+  const ds = t.match(/\d+/g); if (ds) return +ds.join('');
+  const s = t.replace(/[^a-záéíóöőúüű]/g, '');
+  const U = { egy: 1, egyet: 1, kettő: 2, két: 2, három: 3, négy: 4, öt: 5, hat: 6, hét: 7, nyolc: 8, kilenc: 9 };
+  const T = { tizen: 10, tíz: 10, huszon: 20, húsz: 20, harminc: 30, negyven: 40, ötven: 50, hatvan: 60, hetven: 70, nyolcvan: 80, kilencven: 90 };
+  const Tk = Object.keys(T).sort((a, b) => b.length - a.length);
+  const below = x => {                     // 0–999 szóból; null, ha nem értjük
+    let n = 0; const m = x.match(/^(egy|két|kettő|három|négy|öt|hat|hét|nyolc|kilenc)?száz/);
+    if (m) { n = (m[1] ? U[m[1]] : 1) * 100; x = x.slice(m[0].length); }
+    const k = Tk.find(k => x.startsWith(k)); if (k) { n += T[k]; x = x.slice(k.length); }
+    if (!x) return n;
+    return x in U ? n + U[x] : null;
+  };
+  if (!s) return null;
+  const i = s.indexOf('ezer');
+  if (i < 0) { const n = below(s); return n || null; }
+  const head = s.slice(0, i), rest = s.slice(i + 4);
+  const a = head ? below(head) : 1, b = rest ? below(rest) : 0;
+  return a == null || b == null ? null : a * 1000 + b;
+};
 
 // ---- alvázszám (VIN) ellenőrzése: ISO 3779 ----
 // 17 karakter: nagybetű és szám, de I, O, Q nem lehet. 1–3: gyártó (WMI), 4–9: jármű jellemzői (a 9. az
