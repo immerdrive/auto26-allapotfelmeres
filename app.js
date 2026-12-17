@@ -847,12 +847,25 @@ const pinPlace = p => {
 
 function openPin(p, isNew) {
   // iPad vízszintesen (≥ 1024 px) a jobb oldali panelben szerkeszthető, ablak helyett
-  if (wideDmg() && PAGES[page].id === 'telepi' && telepiTab === 'jelol') { dmgSel = p.id; renderEditor(); return; }
+  if (wideDmg() && PAGES[page].id === 'telepi' && telepiTab === 'jelol') {
+    // az előzőleg kijelölt, üresen hagyott jelölés nem mentődik
+    const prev = dmgSel && dmgSel !== p.id && cur.pins.find(x => x.id === dmgSel);
+    if (prev && !pinHasData(prev)) { cur.pins = cur.pins.filter(x => x !== prev); touch(); }
+    dmgSel = p.id; renderEditor(); return;
+  }
   const dlg = $('#dlg');
   pinForm(p, dlg, () => dlg.close(), () => { dlg.close(); renderEditor(); });
-  dlg.onclose = () => { dlg.onclose = null; if (cur) renderEditor(); };
+  // kívülre koppintás / Esc: üres jelölést eldob (nem mentődik a pötty), kitöltöttnél nem zár, hanem jelzi a teendőt
+  dlg.dataset.pinGuard = '1';
+  const guard = () => {
+    if (!pinHasData(p)) { cur.pins = cur.pins.filter(x => x !== p); touch(); dlg.close(); return; }
+    toast('Nyomd meg a „Kész” gombot a mentéshez, vagy a kukát a törléshez');
+  };
+  dlg._guard = guard; dlg.oncancel = e => { e.preventDefault(); guard(); };
+  dlg.onclose = () => { dlg.onclose = null; dlg.oncancel = null; dlg._guard = null; delete dlg.dataset.pinGuard; if (cur) renderEditor(); };
   dlg.showModal();
 }
+const pinHasData = p => !!(p.photos.length || p.note || subsOf(p).length || p.size || p.thick);
 // diktálás: „százöt” → 105 (Web Speech API; iPad Safari támogatja, a hangot az Apple szervere ismeri fel: csak egy szám hangzik el)
 const SPEECH = window.SpeechRecognition || window.webkitSpeechRecognition;
 function micBtn(apply) {
@@ -918,14 +931,14 @@ function pinForm(p, host, done, del) {
       h('div', { style: 'margin-top:14px' }, h('label', { class: 'lbl', style: 'display:block;margin-bottom:6px;font-size:13px;font-weight:600;color:var(--ink-2)' }, `Fotók (${p.photos.length})`), photos),
       h('div', { class: 'row-actions' },
         h('button', { class: 'ghost-btn danger icon-btn', 'aria-label': 'Jelölés törlése', title: 'Jelölés törlése', onclick: async () => {
-          if ((p.photos.length || p.note || subsOf(p).length || p.size || p.thick) && !(await ask('Törlöd a jelölést?', `A jelölés${p.photos.length ? ` és a ${p.photos.length} fotója` : ''} törlődik.`, 'Törlés', true))) return;
+          if (pinHasData(p) && !(await ask('Törlöd a jelölést?', `A jelölés${p.photos.length ? ` és a ${p.photos.length} fotója` : ''} törlődik.`, 'Törlés', true))) return;
           cur.pins = cur.pins.filter(x => x !== p); touch(); del();
         } }, ico('trash')),
         h('button', { class: 'primary-btn', onclick: () => done() }, 'Kész'))));
   };
   draw();
 }
-$('#dlg').addEventListener('click', e => { if (e.target.id === 'dlg' && !e.target.dataset.lock) e.target.close(); });
+$('#dlg').addEventListener('click', e => { if (e.target.id !== 'dlg' || e.target.dataset.lock) return; if (e.target.dataset.pinGuard && e.target._guard) e.target._guard(); else e.target.close(); });
 
 // ---------- teljes képernyős fotónézegető (jelölés fotói) ----------
 // p: a jelölés (a p.photos tömböt módosítja); after: módosítás után hívódik (pl. az alatta lévő nézet frissítése)

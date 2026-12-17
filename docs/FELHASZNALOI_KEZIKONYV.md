@@ -96,7 +96,7 @@ A külső ábra: egy „kiterített” autót látsz, mint a papír lapon: köz�
 3. *Sérülésnél:* típus(ok) (külsőn: karc, horpadás, festékhiba, rozsda, repedés/törés, egyéb; belül: szakadt, kopott, folt, karc, törött, hiányzik, égésnyom, egyéb), méret (kicsi / közepes / nagy), megjegyzés, fotó. Az *Egyéb* típusnál mindenképp írd le megjegyzésben, mi a sérülés (az alkalmazás ezt egyelőre nem kényszeríti ki).
 4. *Rétegvastagságnál:* a mért érték mikrométerben (µm), megjegyzés, fotó. Ugyanarra a panelre több mérés is rakható.
 5. A fotózáshoz telefonon/táblagépen a **Fotózás** gomb a hátsó kamerát nyitja, a **Feltöltés** a galériából tölt be (több képet is). A kép koppintásra teljes képernyős nézetben nyílik (lapozás, csere, törlés).
-6. A **Kész** gombbal zárod az ablakot. A törlés a kis kuka ikonnal van, szándékosan nem a nagy gomb mellett.
+6. A **Kész** gombbal zárod az ablakot. A törlés a kis kuka ikonnal van, szándékosan nem a nagy gomb mellett. Ha az ablakon kívülre koppintasz, és még nem írtál be semmit, a pötty **nem mentődik**. Ha már van benne adat, az ablak nem záródik be, hanem jelzi: a **Kész** menti, a kuka törli.
 A rajz 1×, 1,5× vagy 2× nagyítással nézhető. A jelölések az ábrán csak a pöttyöt mutatják; az adatok rámutatásra (gépen) vagy a jelölés megnyitásakor látszanak.
 
 ### 3.6 Összegzés, nyomtatás, mentés
