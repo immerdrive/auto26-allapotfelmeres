@@ -134,6 +134,22 @@ const CAR = {
 const LAYOUT = 'v5', layoutOf = () => LAYOUT;
 // panelenként a legnagyobb azonos nevű zóna egy biztosan belső pontja (gen-car.py: anchors)
 const ZONE_C = Object.fromEntries(Object.entries(CAR_ART.anchors || {}).map(([n, [x, y]]) => [n, { x, y }]));
+// régi felszereltség-azonosítók átvétele (kiegészítő felszereltség külön rovat, átnevezett feliratok); true, ha változott
+function migrateChecks(r) {
+  let changed = false; const c = r.checks || (r.checks = {});
+  Object.entries(c).forEach(([sec, ids]) => { if (Array.isArray(ids)) ids.slice().forEach(id => {
+    const to = CHECK_REMAP[`${sec}/${id}`]; if (!to) return;
+    const [ns, nid] = to.split('/'); c[sec] = c[sec].filter(x => x !== id);
+    c[ns] = c[ns] || []; if (!c[ns].includes(nid)) c[ns].push(nid); changed = true;
+  }); });
+  const map = x => CHECK_REMAP[x] || x, ai = r.ai;
+  if (ai) {
+    if (ai.pre && ai.pre.some(x => CHECK_REMAP[x])) { ai.pre = [...new Set(ai.pre.map(map))]; changed = true; }
+    ((ai.trim && ai.trim.candidates) || []).forEach(k => ['matching', 'optional', 'typical_missing'].forEach(f => {
+      if (k[f] && k[f].some(x => CHECK_REMAP[x])) { k[f] = k[f].map(map); changed = true; } }));
+  }
+  return changed;
+}
 // régi elrendezésű jelölések: a panel neve alapján az új rajz azonos nevű elemének közepére kerülnek
 // (azonos panelen több jelölés kicsit eltolva, hogy ne takarják egymást). true, ha változott valami.
 function migratePins(r) {
@@ -194,7 +210,7 @@ function go(hash) { location.hash = hash; }
 async function route() {
   const m = location.hash.match(/^#\/e\/([^/]+)\/(\d+)/);
   if (!m) { cur = null; return renderList(); }
-  if (!cur || cur.id !== m[1]) { cur = await withSkeleton('editor', () => DB.get(m[1])); if (!cur) return go('#/'); }
+  if (!cur || cur.id !== m[1]) { cur = await withSkeleton('editor', () => DB.get(m[1])); if (!cur) return go('#/'); if (migrateChecks(cur)) touch(); }
   page = Math.min(+m[2], PAGES.length - 1);
   renderEditor();
   window.scrollTo(0, 0);
@@ -535,15 +551,16 @@ function fieldsBlock(defs, host) {
 const card = (...k) => h('div', { class: 'card' }, ...k);
 
 // ---------- checkbox oldalak ----------
-function checkPage(host, key) {
-  const S = SECTIONS[key];
-  cur.checks[key] = cur.checks[key] || [];
-  const sel = new Set(cur.checks[key]);
+function checkPage(host, pageKey) {
+  const keys = [].concat(pageKey), multi = keys.length > 1, key0 = keys[0];
+  const sels = {};
+  keys.forEach(k => { cur.checks[k] = cur.checks[k] || []; sels[k] = new Set(cur.checks[k]); });
   const countEl = h('span', { class: 'count' });
   // az MI által előjelölt, még nem ellenőrzött extrák ezen az oldalon
-  const pageRefs = new Set(S.groups.flatMap(g => g.items.map(l => `${g.radio ? g.key : key}/${slug(l)}`)));
+  const pageRefs = new Set(keys.flatMap(k => SECTIONS[k].groups.flatMap(g => g.items.map(l => `${g.radio ? g.key : k}/${slug(l)}`))));
   const aiHere = () => aiPre().filter(r => pageRefs.has(r));
-  const upd = () => { countEl.textContent = `${key === 'muszaki' ? sel.size + (cur.checks.klima?.length || 0) : sel.size} kijelölve`; };
+  const total = () => keys.reduce((n, k) => n + sels[k].size, 0) + (key0 === 'muszaki' ? (cur.checks.klima?.length || 0) : 0);
+  const upd = () => { countEl.textContent = `${total()} kijelölve`; };
   const filter = () => {
     const q = search.value.trim().toLowerCase();
     host.querySelectorAll('.opt').forEach(o => o.classList.toggle('hide', q && !o.textContent.toLowerCase().includes(q)));
@@ -572,10 +589,12 @@ function checkPage(host, key) {
     onclick: () => { search.value = ''; filter(); search.focus(); } }, ico('x'));
   keepKb(clr, () => clr.click());
   host.append(h('div', { class: 'toolbar' }, h('div', { class: 'search-wrap' }, ico('search'), search, clr), countEl,
-    h('button', { class: 'btn-sm', onclick: async () => { if (!sel.size || await ask('Mind törlése?', 'Az oldal összes kijelölése törlődik.', 'Törlés', true)) { sel.clear(); cur.checks[key] = []; if (key === 'muszaki') cur.checks.klima = []; aiUnmark(...aiHere()); touch(); renderEditor(); } } }, 'Mind törlése')));
+    h('button', { class: 'btn-sm', onclick: async () => { if (!total() || await ask('Mind törlése?', 'Az oldal összes kijelölése törlődik.', 'Törlés', true)) { keys.forEach(k => { sels[k].clear(); cur.checks[k] = []; }); if (key0 === 'muszaki') cur.checks.klima = []; aiUnmark(...aiHere()); touch(); renderEditor(); } } }, 'Mind törlése')));
   if (aiHere().length) host.append(h('div', { class: 'ai-bar' }, ico('spark'),
     h('span', {}, `${aiHere().length} extrát az MI jelölt be (a felszereltségi szint alapján). Nézd meg az autón: ami nincs meg, koppintással vedd ki.`),
     h('button', { class: 'btn-sm', onclick: () => { aiUnmark(...aiHere()); touch(); renderEditor(); toast('MI-jelölések ellenőrizve'); } }, 'Mind ellenőrizve')));
+  keys.forEach(key => { const S = SECTIONS[key], sel = sels[key];
+  if (multi) host.append(h('h2', { class: 'sec-h' }, S.title));
   S.groups.forEach(g => {
     if (g.name) host.append(h('h2', {}, g.name));
     const grid = h('div', { class: 'grid' });
@@ -608,6 +627,7 @@ function checkPage(host, key) {
     });
     host.append(grid);
   });
+  });
   upd();
 }
 
@@ -623,7 +643,7 @@ const PAGE_RENDER = {
   kenyelmi: m => checkPage(m, 'kenyelmi'),
   biztonsagi: m => checkPage(m, 'biztonsagi'),
   multimedia: m => checkPage(m, 'multimedia'),
-  egyeb: m => checkPage(m, 'egyeb'),
+  egyeb: m => checkPage(m, pageSecs('egyeb')),
   // iPad vízszintesen a két kártya egymás mellett (.cols2), különben egymás alatt
   allapot(m) {
     const w = h('div', { class: 'cols2' }); m.append(w);
@@ -839,8 +859,8 @@ function renderSummary(m) {
   const formFilled = ids => ids.some(id => FORMS[id].some(d => { const x = f[d.k]; return x || x === 0; }));
   const stepInfo = PAGES.slice(0, 9).map((P, i) => {
     if (probPage[i]) return { st: 'miss', t: `${probPage[i]} hiányzó` };
-    if (SECTIONS[P.id]) {
-      const n = (cur.checks[P.id] || []).length + (P.id === 'muszaki' ? (cur.checks.klima || []).length : 0);
+    if (pageSecs(P.id).length) {
+      const n = pageSecs(P.id).reduce((a, k) => a + (cur.checks[k] || []).length, 0) + (P.id === 'muszaki' ? (cur.checks.klima || []).length : 0);
       return n ? { st: 'ok', t: `${n} kijelölve` } : { st: 'none', t: 'nincs jelölve' };
     }
     if (P.id === 'serules') return cur.pins.length ? { st: 'ok', t: `${cur.pins.length} jelölés` } : { st: 'none', t: 'nincs jelölés' };
@@ -893,6 +913,7 @@ function renderSummary(m) {
 // A #printdoc csak nyomtatáskor látszik (style.css: @media print). Az összegzés oldal előre elkészíti
 // (így a logó és a fotók betöltődnek), a „beforeprint” pedig frissíti, ha közben változott a felmérés.
 function buildPrint(r) {
+  migrateChecks(r);
   const f = r.f, D = k => ALL_FIELDS().find(d => d.k === k) || { k, label: k, opts: [] };
   const val = (k, unit) => f[k] ? (D(k).type === 'number' ? group3(dig(f[k])) : String(f[k])) + (unit ? ' ' + unit : '') : '';
   // választható értékek; a kiválasztott „bekarikázva”, mint kézzel kitöltve
@@ -945,7 +966,7 @@ function buildPrint(r) {
       h('div', {}, h('span', { class: 'pp-l' }, 'Felmérés kezdete: '), h('b', {}, new Date(r.created).toLocaleString('hu-HU', { dateStyle: 'short', timeStyle: 'short' }))))));
   // 2–6. felszereltség (a papír sorrendjében)
   const aiFoot = () => aiPre(r).length ? h('p', { class: 'pp-foot' }, '(MI) = a felszereltségi szint alapján az MI jelölte be, a felmérő még nem ellenőrizte.') : null;
-  ['muszaki', 'kenyelmi', 'biztonsagi', 'multimedia', 'egyeb'].forEach(k => SECTIONS[k] && doc.append(page(...secPage(k), aiFoot())));
+  PAGES.forEach(P => { const ks = pageSecs(P.id); if (ks.length) doc.append(page(...ks.flatMap(secPage), aiFoot())); });
   // 7. állapot, szerviztörténet, gumiabroncsok
   doc.append(tight(
     h('h2', {}, 'Tisztasági állapot'),
