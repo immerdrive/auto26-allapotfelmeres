@@ -724,8 +724,9 @@ const PAGE_RENDER = {
   telepi(m) {
     if (telepiTab === 'jelol') return renderDamage(m);
     // iPad vízszintesen a két kártya egymás mellett (.cols2), különben egymás alatt
-    const w = h('div', { class: 'cols2' }); m.append(w);
     const blocks = { gumi: [['Gumiabroncsok és felnik', 'gumi']], allapot: [['Tisztasági állapot', 'tisztasag'], ['Műszaki állapot', 'muszakiallapot'], ['Szerviz', 'szerviz']] }[telepiTab];
+    const w = blocks.length > 1 ? h('div', { class: 'cols2' }) : m;   // egy kártya (Gumik): teljes szélesség, mint az Alapnál
+    if (w !== m) m.append(w);
     blocks.forEach(([t, k]) => { w.append(card(h('h2', { style: 'margin-top:0' }, t))); fieldsBlock(FORMS[k], w.lastChild); });
   },
   osszegzes: renderSummary

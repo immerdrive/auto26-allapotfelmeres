@@ -513,6 +513,7 @@ dialog.ask::backdrop{background:rgba(0,0,0,.55)}
   .cols2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;align-items:start}
   .cols2 .fields{grid-template-columns:repeat(auto-fill,minmax(220px,1fr))}
   .cols2>.card{margin-bottom:0}
+  .cols2>.card:last-child:nth-child(odd){grid-column:1/-1}
   /* extrák: folyó jelölőgombok (38 px, 6 px köz, 13 px betű, 10 px sugár); a 44 px-es érintési zónát az ::after adja */
   .grid{display:flex;flex-wrap:wrap;gap:6px}
   .grid .opt{position:relative;min-height:38px;padding:4px 12px 4px 8px;gap:8px;font-size:13px;border-radius:10px;flex:0 1 auto}
