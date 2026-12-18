@@ -1,0 +1,24 @@
+* { box-sizing: border-box; }
+body { margin: 0; width: 380px; min-height: 200px; background: var(--bg); color: var(--ink); font: 14px/1.4 var(--font-text); }
+header { display: flex; align-items: center; gap: 8px; padding: 12px 14px; background: var(--surface); border-bottom: 1px solid var(--line); }
+header b { flex: 1; font-family: var(--font-display); font-size: 15px; }
+header button { font-size: 12px; }
+main { padding: 12px 14px 14px; display: grid; gap: 10px; }
+input[type=text], input[type=email], input[type=password], select { width: 100%; height: var(--control-h); padding: 0 12px; border: 1px solid var(--line); border-radius: var(--r-sm); background: var(--surface); color: var(--ink); font: inherit; }
+button { height: var(--control-h); padding: 0 14px; border: 1px solid var(--line); border-radius: var(--r-sm); background: var(--surface); color: var(--ink); font: inherit; cursor: pointer; }
+button.primary { background: var(--action); border-color: var(--action); color: var(--on-action); font-weight: 600; }
+button:disabled { opacity: .5; cursor: default; }
+button.link { height: auto; padding: 0; border: 0; background: none; color: var(--link); text-decoration: underline; }
+.list { max-height: 230px; overflow: auto; border: 1px solid var(--line); border-radius: var(--r-md); background: var(--surface); }
+.item { display: block; width: 100%; height: auto; padding: 9px 12px; border: 0; border-bottom: 1px solid var(--line); border-radius: 0; text-align: left; }
+.item:last-child { border-bottom: 0; }
+.item[aria-pressed="true"] { background: var(--tint); box-shadow: inset 3px 0 0 var(--tint-ink); }
+.item b { display: block; } .item small, .muted { color: var(--ink-2); font-size: 12px; }
+label.chk { display: flex; gap: 8px; align-items: flex-start; font-size: 13px; }
+label.chk input { margin-top: 3px; }
+.warn { padding: 8px 10px; border-radius: var(--r-sm); background: var(--warn-bg); color: var(--warn-fg); font-size: 13px; }
+.ok { padding: 8px 10px; border-radius: var(--r-sm); background: var(--st-ok-bg); color: var(--st-ok-fg); font-size: 13px; }
+.err { padding: 8px 10px; border-radius: var(--r-sm); background: var(--st-ask-bg); color: var(--st-ask-fg); font-size: 13px; }
+.rep h4 { margin: 8px 0 2px; font-size: 13px; } .rep ul { margin: 0; padding-left: 18px; font-size: 13px; }
+details summary { cursor: pointer; color: var(--ink-2); font-size: 13px; }
+details > div { display: grid; gap: 8px; margin-top: 8px; }

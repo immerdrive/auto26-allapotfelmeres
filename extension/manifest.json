@@ -1,0 +1,11 @@
+{
+  "manifest_version": 3,
+  "name": "VehicleBuddy – hasznaltauto.hu kitöltő",
+  "version": "0.1.0",
+  "description": "A VehicleBuddy felmérés adataival kitölti a hasznaltauto.hu hirdetésfeladó űrlapját. Soha nem küldi el a hirdetést.",
+  "icons": { "32": "icons/icon-32.png", "192": "icons/icon-192.png" },
+  "action": { "default_popup": "popup.html", "default_title": "VehicleBuddy kitöltő" },
+  "permissions": ["storage"],
+  "host_permissions": ["https://admin.hasznaltauto.hu/*", "https://aowzmlufkqalnfrodubo.supabase.co/*"],
+  "content_scripts": [{ "matches": ["https://admin.hasznaltauto.hu/*"], "js": ["fill.js"], "run_at": "document_idle" }]
+}

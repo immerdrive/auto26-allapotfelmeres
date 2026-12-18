@@ -62,6 +62,13 @@ Jelölés: **[P0]** éles használat előtt kötelező · **[P1]** az első hón
 - [ ] **[P1] Clickjacking és beágyazás tiltása** (`frame-ancestors 'none'`), `X-Frame-Options` tartalékként.
 - [ ] **[P2] Service worker:** soha ne cache-eljen hitelesített API-választ (megvan: csak saját fájlok); verziókezelés és a régi cache törlése; a böngésző-bővítmény (hasznaltauto) saját, szűk jogosultsági modellje (csak a hahu domain, minimális `permissions`).
 
+### 4/b. Chrome-bővítmény (hasznaltauto.hu kitöltő)
+- [ ] **[P0] Első próba a valódi hasznaltauto.hu oldalon** egy tesztautóval (mezőnként: gyártmány → modell → típus AJAX, árformátum-maszk, extra-lista automatika); eltérésnél a `fill.js` és a fixture javítása.
+- [ ] **[P0] MFA a bővítmény belépésében** (az Auth MFA bekapcsolása után a `popup.js` belépése kérje a kódot).
+- [ ] **[P1] Minimális jogosultság fenntartása:** a `host_permissions` csak a hasznaltauto.hu admin és a Supabase projekt; új host csak indoklással. A munkamenet maradjon `chrome.storage.session`-ben (ne `local`/`sync`).
+- [ ] **[P1] Terjesztés:** Chrome Web Store (nem listázott) vagy céges házirenddel (`ExtensionInstallForcelist`) a fejlesztői módú telepítés helyett; verziózás és frissítés.
+- [ ] **[P2] Hajtás, ajtók, tömeg, kárpit, tető:** a felmérés kiegészítése (vagy a VINdata válaszából), hogy a bővítmény ezeket is töltse.
+
 ### 5. Titkok, függőségek, ellátási lánc
 - [ ] **[P0] Titokkeresés a teljes git-történeten** (`gitleaks detect`), és a GitHub secret scanning + push protection bekapcsolása; pre-commit horog a `.env*` és kulcs-minták ellen.
 - [ ] **[P0] Kulcsok forgatása és leltára:** `ANTHROPIC_API_KEY`, `VINDATA_API_KEY`, Supabase service role, DB-jelszó, Resend: lista (hol van, ki éri el, mikor forgattuk), forgatási ütemterv (negyedévente, és ha valaki kilép), költségkeretek és riasztás a szolgáltatóknál.
