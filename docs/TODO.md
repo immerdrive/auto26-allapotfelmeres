@@ -26,8 +26,8 @@ Jelölés: **[P0]** éles használat előtt kötelező · **[P1]** az első hón
 - [ ] **[P2] Passkey / WebAuthn** a jelszó mellett, amint a Supabase támogatja.
 
 ### 2. Jogosultság és adatbázis
-- [ ] **[P0] Jogosultsági tesztcsomag (CI-ben futtatható):** minden táblára és függvényre `anon` / `inspector` / `sales` / `admin` negatív és pozitív próba (a `supabase/tests` bővítése), köztük: `profiles.role` saját módosítása tilos, `costs` csak admin, okmányadat csak naplózott függvényen, soft-delete sor nem látszik.
-- [ ] **[P0] Automatikus RLS-ellenőrzés:** lekérdezés, hogy a `public` séma minden táblájának van-e `rowsecurity = true`, és minden `security definer` függvénynek fix `search_path`-ja és `revoke … from anon` van; új migrációnál a lista fusson.
+- [x] **[P0] Jogosultsági tesztcsomag** (kész: `supabase/tests/100_matrix.sql`, 5 szerep × ~70 eset, éles projekten rollback-kel lefuttatva; a CI-be kötés és a staging hátra van): minden táblára és függvényre `anon` / `inspector` / `sales` / `admin` negatív és pozitív próba (a `supabase/tests` bővítése), köztük: `profiles.role` saját módosítása tilos, `costs` csak admin, okmányadat csak naplózott függvényen, soft-delete sor nem látszik.
+- [x] **[P0] Automatikus RLS-ellenőrzés** (kész: `supabase/tests/000_audit.sql`, olvasó, éles projekten is fut; minden új migráció után futtasd): lekérdezés, hogy a `public` séma minden táblájának van-e `rowsecurity = true`, és minden `security definer` függvénynek fix `search_path`-ja és `revoke … from anon` van; új migrációnál a lista fusson.
 - [ ] **[P0] Felmérők láthatósága:** ma minden profillal rendelkező felhasználó (a `sales` is) minden felmérést olvas, írni az `admin` és az `inspector` írhat, de bárkiét (`inspections` RLS, 6. migráció). Döntés kell: a felmérő csak a sajátját (és az általa felvett projektet) lássa-e; az `inspector` szerepkör szűkítése. (Az `ARCHITEKTURA.md` nyitott döntéseit ne építsük be előre.)
 - [ ] **[P0] Staging környezet:** külön Supabase projekt a migrációk és a `config push` kipróbálására (ma nincs, minden közvetlenül az élesen fut). A tesztelt migráció és config megy át az élesre.
 - [ ] **[P1] Adat-validáció az adatbázisban:** `CHECK` kényszerek (hossz, formátum, értéktartomány), a `jsonb` mezők (inspections.data, settings) méretkorlátja és sémája, a fotók számának/méretének korlátja; rendszám/VIN formátum szerveroldalon is.
@@ -36,6 +36,9 @@ Jelölés: **[P0]** éles használat előtt kötelező · **[P1]** az első hón
 - [ ] **[P1] Tartalom-integritás:** a véglegesített szerződés szövegének SHA-256 ujjlenyomata (és a változtathatatlanság adatbázis-triggerrel is, ne csak a kliensben); ugyanez a számlákra.
 - [ ] **[P1] Optimista zárolás** a `projects` és `contacts` szerkesztésénél (verziószám), hogy két felhasználó ne írja felül egymást észrevétlenül.
 - [ ] **[P2] Adatbázis-hozzáférés szűkítése:** a Supabase hálózati korlátozás (IP-lista), SSL kényszerítése, a nem használt funkciók (pg_graphql, Realtime) kikapcsolása, a PostgREST `max_rows`.
+
+- [ ] **[P0] Jóváhagyásra vár: `20261218100000_revoke_anon_inspections_profiles.sql`** – az `anon` táblajoga az `inspections` és `profiles` táblán (védelmi réteg, az RLS ma is kizárja; az audit tájékoztatóban jelzi). `db push` előtt jóváhagyás.
+- [ ] **[P1] A 000_audit és a 100_matrix futtatása a CI-ben** (staging projekten, PR-enként), és a mátrix bővítése a Storage-szabályokkal (törlés, más bucket) és az Edge Function-ök szerepkör-ellenőrzésével (`felhasznalok` nem admin → 403).
 
 ### 3. Adattárolás, titkosítás, adatvédelem (GDPR)
 - [ ] **[P0] Adatkezelési dokumentumok:** adatkezelési tájékoztató (ügyfeleknek, eladóknak), nyilvántartás az adatkezelési tevékenységekről, adatvédelmi hatásvizsgálat a személyes okmányadatra (a személyi/lakcímkártya adata kiemelt kockázat), **adatfeldolgozói szerződések (Art. 28 DPA)**: Supabase, Cloudflare, Resend, **VINdata** (a kulcs bekötése előtt), és tárolási idők.
