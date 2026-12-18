@@ -6,7 +6,6 @@ import Anthropic from "npm:@anthropic-ai/sdk@1.19.0";
 
 const MODEL = "claude-opus-5-5";
 const CORS = {
-  "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
   "Access-Control-Allow-Methods": "POST, OPTIONS",
 };
@@ -62,7 +61,19 @@ Szabályok:
 type Car = Record<string, string | number | undefined>;
 const S = (v: unknown, n = 120) => String(v ?? "").replace(/[\u0000-\u001f]/g, " ").slice(0, n).trim();
 
-Deno.serve(async (req) => {
+// CORS: csak a saját oldalaink (GitHub Pages, később a Cloudflare Pages-domain: ALLOWED_ORIGINS, vesszővel) és a helyi fejlesztés.
+const ORIGINS = (Deno.env.get("ALLOWED_ORIGINS") ?? "https://immerdrive.github.io").split(",").map((s) => s.trim()).filter(Boolean);
+const originOk = (o: string) => ORIGINS.includes(o) || /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(o);
+const withCors = (req: Request, res: Response) => {
+  const o = req.headers.get("Origin") || "";
+  const h = new Headers(res.headers);
+  h.set("Vary", "Origin");
+  if (o && originOk(o)) h.set("Access-Control-Allow-Origin", o);
+  return new Response(res.body, { status: res.status, headers: h });
+};
+
+Deno.serve(async (req) => withCors(req, await handler(req)));
+async function handler(req: Request): Promise<Response> {
   if (req.method === "OPTIONS") return new Response("ok", { headers: CORS });
   if (req.method !== "POST") return json(405, { error: "Csak POST." });
 
@@ -132,4 +143,4 @@ Deno.serve(async (req) => {
     if (e instanceof Anthropic.APIError) return json(502, { error: `Az MI-szolgáltatás hibát jelzett (${e.status ?? "hálózat"}).` });
     return json(500, { error: "Váratlan hiba." });
   }
-});
+}

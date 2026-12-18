@@ -6,8 +6,9 @@
   const HASH_AUTH = (() => { try { const hp = new URLSearchParams(location.hash.replace(/^#/, '')); return hp.get('access_token') && ['invite', 'recovery'].includes(hp.get('type')) ? hp.get('type') : ''; } catch (e) { return ''; } })();
   const cfg = window.AUTO26_CFG || {};
   const brand = window.VB_BRAND || { name: '', logo: '' };
-  // a teszthez (és a jövőbeli egységtesztekhez) lecserélhető kliens
-  const sb = window.__VB_FAKE || window.supabase.createClient(cfg.supabaseUrl, cfg.supabaseKey, { auth: { persistSession: true, autoRefreshToken: true } });
+  // a teszthez lecserélhető kliens: CSAK helyi fejlesztésben (localhost / file), élesen nem (a támadó ne tudja a klienst lecserélni)
+  const LOCAL = /^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname) || location.protocol === 'file:';
+  const sb = (LOCAL && window.__VB_FAKE) || window.supabase.createClient(cfg.supabaseUrl, cfg.supabaseKey, { auth: { persistSession: true, autoRefreshToken: true } });
 
   // ---------- segédek ----------
   const $ = (s, r = document) => r.querySelector(s);
@@ -1043,7 +1044,8 @@
     S.rcosts = r.data || []; renderBody();
   }
   const inPeriod = (iso, days) => !days || (iso && Date.now() - new Date(iso).getTime() <= days * dayMs);
-  const csvCell = v => { v = v == null ? '' : String(v); return /[;"\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; };
+  // CSV-injekció ellen: a képletnek látszó cella (= + - @ tab, CR) elé aposztróf kerül, hogy az Excel/Numbers ne futtassa; a tiszta szám (pl. -5) marad
+  const csvCell = v => { v = v == null ? '' : String(v); if (/^[=+\-@\t\r]/.test(v) && !/^-?\d+([.,]\d+)?$/.test(v)) v = "'" + v; return /[;"\n\r]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; };
   function exportProjectsCsv() {
     // személyes adat (név, telefon) nincs benne: csak az autó és a folyamat adatai
     const rows = [['Autó', 'Rendszám', 'Évjárat', 'Szakasz', 'Állapot', 'Bizomány kezdete', 'Bizomány lejárata', 'Listaár (Ft)', 'Lezárva']].concat((S.projects || []).map(p => [carName(p), p.vehicle && p.vehicle.plate, p.vehicle && p.vehicle.year, STAGE_NAME[p.stage], p.status, p.consignment_start, p.consignment_until, p.list_price, p.closed_at ? p.closed_at.slice(0, 10) : '']));
