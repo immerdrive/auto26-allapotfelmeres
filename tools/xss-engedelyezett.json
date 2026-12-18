@@ -1,0 +1,17 @@
+{
+ "app.js": [
+  "else if (k === 'html') el.innerHTML = v;",
+  "const ico = n => h('span', { class: 'ic', 'aria-hidden': 'true', html: `<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\">${ICONS[n]}</svg>` });",
+  "h('input', { type: 'checkbox', checked: isOn() }), h('span', { class: 'box', html: CHECK }), h('span', { class: 't' }, label),",
+  "canvas.innerHTML = `<svg viewBox=\"0 0 ${V.w} ${V.h}\" role=\"img\" aria-label=\"${area === 'int' ? 'Az autó belseje: ' + (INT_VIEWS.find(v => v.id === dmgView) || {}).title : 'Autó kihajtott nézete'}\">${V.svg}</svg>`;",
+  "const el = p.type === 'paint' ? h(tag, { ...attrs, class: 'pin mark', html: X_SVG }) : pinEl(tag, p, i, attrs);",
+  "if (area === 'int') el.append(h('img', { src: V.img, alt: '' })); else el.innerHTML = `<svg viewBox=\"0 0 ${V.w} ${V.h}\">${V.svg}</svg>`;   // a képet nem SVG-ben, hogy a PDF-ben is betöltsön"
+ ],
+ "web/foto.js": [
+  "h('span', { class: 'fe-dzico', html: ICON_IMG }).firstChild, h('b', {}, 'Húzd ide a fotókat, vagy kattints a kiválasztáshoz'), h('span', {}, 'Egyszerre akár 30 kép. Az első szerkesztése után a többi automatikusan követi (csoportonként).'), h('span', { class: 'fe-note' }, 'JPEG, PNG, WebP; Safari-ban HEIC is. A képek a böngészőben maradnak.'));"
+ ],
+ "web/web.js": [
+  "else if (n === 'html') e.innerHTML = v;",
+  "const ico = n => h('span', { class: 'ico-w', html: `<svg class=\"ico\" viewBox=\"0 0 24 24\" aria-hidden=\"true\">${IC[n]}</svg>` }).firstChild;"
+ ]
+}

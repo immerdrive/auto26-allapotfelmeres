@@ -10,4 +10,15 @@ const env = {
   anonKey: Deno.env.get("SUPABASE_ANON_KEY") || "",
   appUrl: Deno.env.get("APP_URL") || "https://immerdrive.github.io/auto26-allapotfelmeres/web/",
 };
-Deno.serve((req) => handle(req, env, admin));
+// CORS: csak a saját oldalaink (GitHub Pages, később a Cloudflare Pages-domain: ALLOWED_ORIGINS, vesszővel) és a helyi fejlesztés.
+const ORIGINS = (Deno.env.get("ALLOWED_ORIGINS") ?? "https://immerdrive.github.io").split(",").map((s) => s.trim()).filter(Boolean);
+const originOk = (o: string) => ORIGINS.includes(o) || /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(o);
+const withCors = (req: Request, res: Response) => {
+  const o = req.headers.get("Origin") || "";
+  const h = new Headers(res.headers);
+  h.set("Vary", "Origin");
+  if (o && originOk(o)) h.set("Access-Control-Allow-Origin", o);
+  return new Response(res.body, { status: res.status, headers: h });
+};
+
+Deno.serve(async (req) => withCors(req, await handle(req, env, admin)));
