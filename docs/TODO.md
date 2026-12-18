@@ -37,7 +37,7 @@ Jelölés: **[P0]** éles használat előtt kötelező · **[P1]** az első hón
 - [ ] **[P1] Optimista zárolás** a `projects` és `contacts` szerkesztésénél (verziószám), hogy két felhasználó ne írja felül egymást észrevétlenül.
 - [ ] **[P2] Adatbázis-hozzáférés szűkítése:** a Supabase hálózati korlátozás (IP-lista), SSL kényszerítése, a nem használt funkciók (pg_graphql, Realtime) kikapcsolása, a PostgREST `max_rows`.
 
-- [ ] **[P0] Jóváhagyásra vár: `20261218100000_revoke_anon_inspections_profiles.sql`** – az `anon` táblajoga az `inspections` és `profiles` táblán (védelmi réteg, az RLS ma is kizárja; az audit tájékoztatóban jelzi). `db push` előtt jóváhagyás.
+- [x] **[P0] Az `anon` táblajogának visszavonása** az `inspections` és `profiles` táblán: élesítve 2026-12-18 (`20261218100000`), utána az audit és a mátrix is rendben.
 - [ ] **[P1] A 000_audit és a 100_matrix futtatása a CI-ben** (staging projekten, PR-enként), és a mátrix bővítése a Storage-szabályokkal (törlés, más bucket) és az Edge Function-ök szerepkör-ellenőrzésével (`felhasznalok` nem admin → 403).
 
 ### 3. Adattárolás, titkosítás, adatvédelem (GDPR)
