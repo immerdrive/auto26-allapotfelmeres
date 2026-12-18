@@ -110,5 +110,9 @@ Jelölés: **[P0]** éles használat előtt kötelező · **[P1]** az első hón
 - [ ] **[P1] Automatikus biztonsági tesztek a CI-ben:** a fenti jogosultsági csomag, az `innerHTML`-ellenőrzés, titokkeresés, a CSP-sértések figyelése (report-only), a függőségek ellenőrzése.
 - [ ] **[P2] Negyedéves biztonsági áttekintés:** ez a lista, a fiókok és jogosultságok, a kulcsok kora, a naplók.
 
+## Kivetítő (`#/wall`)
+- **[P1] Külön kijelző-fiók / csak olvasó szerepkör.** A kivetítő egész nap nyitva marad, ezért nincs rajta az inaktivitási kilépés; mérlegelni: külön `display` szerepkör (csak a kivetítő által olvasott oszlopok, RLS-ben), rövid lejáratú, eszközhöz kötött belépés. Addig: csak az irodai géppel, zárolt képernyővel.
+- **[P2] Adatminimalizálás:** a kivetítő ma a teljes `projects` sort lekéri; szűkíteni a szükséges oszlopokra.
+
 ## Fotók (R2)
 - [ ] Cloudflare R2 bucket (privát, EU jurisdiction), Worker (Supabase JWT ellenőrzés, aláírt URL), `project_photos` migráció (előtte SQL-jóváhagyás), majd a `transport` megírása és a `foto-feltoltes.js` bekötése. A kliens oldala kész: lásd `docs/FEJLESZTOI.md`.

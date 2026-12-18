@@ -189,6 +189,15 @@ A kliens oldala az R2-höz, a háttér nélkül kész és tesztelt; **még sehol
 - **Supabase alapértelmezett levele** (amíg a sablonok nincsenek élesítve): a link a hash-ben (`#access_token=…&type=invite`) **jelszó nélkül belépteti** a felhasználót. A `HASH_AUTH` a modul elején eltárolja a típust (a kliens elfogyasztja a hash-t), a `boot` ilyenkor a belépett felhasználónak a jelszó-beállító oldalt mutatja (`renderSetPassword(null, típus)`: `verifyOtp` nélkül, csak `updateUser`).
 - Belépve bármikor: monogram → „Profil és súgó” → „Jelszó beállítása / módosítása” (`renderSetPassword(null, 'change')`, Mégse gombbal).
 
+### Kivetítő (`#/wall`, `renderWall` / `wallView`; `web/web.js` „Kivetítő” blokk, `web/web.css` `.wall`)
+Irodai fal-kijelző (nagy kijelzőre, csak olvasás). Admin és értékesítő éri el (a felmérőt a `render()` a Projektekre irányítja); a rail-menüben „Kivetítő”, `g`+`w`, `F` = teljes képernyő, `Esc` = kilépés.
+- **Adat** (`loadWallData`): `projects`, `profiles` (felelős keresztneve), `calendar_events`, `project_events` (`type='stage'`: az utolsó szakaszváltás ideje = „N napja ebben a szakaszban”), `contacts` (visszahívandó érdeklődők száma). Új tábla/szabály nincs.
+- **Beakadás** (`STUCK_DAYS`: szakaszonként küszöb, nap): a kártya sárga szélű „⏱ N napja itt” jelzést kap, a „Beakadt” panelben a legrégebbiek elöl. **Értékesítési idő** (`saleBar`): a bizomány kezdetétől telt idő a bizományi időtartamhoz (alapértelmezés `WALL_DEFAULT_DAYS` = 60) viszonyítva; szintek: ok < 50%, mid ≥ 50%, late ≥ 80%, over > 100% (csíkos).
+- **Személyes adat nincs rajta** (nincs eladó/vevő név, telefon, okmány): csak autó, rendszám, felelős keresztneve, listaár.
+- **Üzemmód:** 60 s-onként újratölt, 1 s-onként óra; Wake Lock (nem alszik el a kijelző); a túlcsorduló oszlopok/panelek maguktól lassan görögnek (`wallAutoScroll`, `prefers-reduced-motion` esetén nem). **A 30 perces inaktivitási kilépés a kivetítőn szünetel** (állandó munkamenet kell) – biztonsági kérdés, lásd a `docs/TODO.md`-t.
+- **Események** (részletpanel, `calSection`): `calendar_events` (átadás / megtekintés / határidő / egyéb), hozzáadás és puha törlés; a változás a projekt naplójába kerül (`calendar`). A kivetítő „Ma / Holnap” panelje ezekből és a bizomány-lejáratokból áll.
+- Teszt: headless Chrome + `__VB_FAKE`, 1920×1080 és 1366×768, világos és sötét; a jogosultságot a `100_matrix.sql` naptár-esetei fedik.
+
 ### Munkamenet (`web/web.js`)
 - `startIdleWatch` (a belépés után indul): az utolsó mozdulat ideje a `localStorage['vb-last-active']`-ben van (több lapnál is közös), `IDLE_MS` = 30 perc (tesztben a `window.__VB_IDLE_MS` felülírja); lejáratkor `signOut(üzenet)`. A `clearSession` minden megnyitott személyes adatot (okmány, előzmények, panel, ablakok) eldob.
 - `signOutEverywhere`: `auth.signOut({ scope: 'global' })`: minden munkamenet frissítő tokenjét érvényteleníti; a már kiadott hozzáférési token legfeljebb a lejáratáig él. A letiltott felhasználóra lásd a `docs/TODO.md`-t.
