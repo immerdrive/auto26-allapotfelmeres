@@ -1,0 +1,129 @@
+/* VehicleBuddy design tokens, v2 (2026-12)
+   Forrás: "VehicleBuddy design terv" (claude.ai artifact).
+   Használat: <html data-theme="light|dark"> vagy hagyd auto-ra (prefers-color-scheme). */
+
+/* A betűk saját tárhelyről töltődnek (GDPR: a Google Fonts átadná a felhasználó IP-címét).
+   A @font-face szabályok a fonts/ mappából jönnek, lásd a F1 fázist. */
+
+:root {
+  /* Betű */
+  --font-display: "Plus Jakarta Sans", system-ui, sans-serif;
+  --font-text: "Inter", system-ui, sans-serif;
+
+  /* Lekerekítés (mérettel arányos) */
+  --r-xs: 8px;     /* apró jelzők */
+  --r-sm: 10px;    /* gombok, mezők, szegmens */
+  --r-md: 14px;    /* kártyák */
+  --r-lg: 20px;    /* bottom sheet, nagy panelek */
+  --r-xl: 24px;    /* ritkán */
+  --r-2xl: 28px;   /* lapok, bottom sheet */
+  --r-pill: 999px; /* címkék, chipek */
+
+  /* Érintési méretek */
+  --tap-min: 44px;      /* tapintható zóna minimuma (a látható elem kisebb lehet) */
+  --control-h: 40px;    /* alap vezérlő magasság */
+  --control-primary: 48px; /* ragadós alsó fő gomb telefonon */
+
+  /* Szín: világos */
+  --bg: #F6F7FB;
+  --surface: #FFFFFF;
+  --surface-2: #EEF1F8;
+  --line: #E6E9F2;
+  --ink: #12143A;
+  --ink-2: #626887;
+  --brand: #0A0A45;      /* sötétkék: oldalsáv, haladás, elsődleges jel */
+  --on-brand: #FFFFFF;
+  --action: #E5240B;     /* fő művelet és figyelmeztetés; fehér felirattal 4,58:1 */
+  --on-action: #FFFFFF;
+  --tint: #E6EAFF;       /* kijelölt sor, aktív szűrő */
+  --tint-border: #C9D1FF;
+  --tint-ink: #2A2FB8;
+  --link: #2A2FB8;
+  --rail: #0A0A45;
+
+  /* Állapotok */
+  --st-ok-bg: #DDF7E9;   --st-ok-fg: #0B5B35;
+  --st-prog-bg: #E2E9FF; --st-prog-fg: #1B3FB8;
+  --st-ask-bg: #FFE5E0;  --st-ask-fg: #A3170A;
+  --st-part-bg: #FFF0CC; --st-part-fg: #6B4500;
+  --st-plan-bg: #EEF1F8; --st-plan-fg: #3A4066;
+  --warn-bg: #FFF0CC;    --warn-fg: #6B4500;
+
+  /* Skeleton (betöltés) */
+  --skeleton-base: #E9ECF5;
+  --skeleton-shine: linear-gradient(90deg, rgba(255,255,255,0) 25%, rgba(255,255,255,.75) 50%, rgba(255,255,255,0) 75%);
+  --skeleton-duration: 1.4s;
+
+  /* Mélység */
+  --shadow-card: 0 1px 2px rgba(18,20,58,.04);
+  --shadow-float: 0 4px 8px rgba(14,16,51,.08), 0 24px 56px rgba(14,16,51,.16);
+}
+
+/* Sötét mód: semleges szénszürke (q21) */
+:root[data-theme="dark"] {
+  --bg: #0E0F11;
+  --surface: #17181B;
+  --surface-2: #1F2124;
+  --line: #2A2C31;
+  --ink: #ECEDEF;
+  --ink-2: #9A9EA6;
+  --brand: #ECEDEF;
+  --on-brand: #0E0F11;
+  --action: #E5240B;
+  --tint: #25272C;
+  --tint-border: #3A3D44;
+  --tint-ink: #E7E9ED;
+  --link: #C9CDD4;
+  --rail: #08090A;
+
+  --st-ok-bg: #0F3F2A;   --st-ok-fg: #7EE6AE;
+  --st-prog-bg: #262A33; --st-prog-fg: #DDE1E8;
+  --st-ask-bg: #5C1A12;  --st-ask-fg: #FFB4A8;
+  --st-part-bg: #4D3A06; --st-part-fg: #FFD777;
+  --st-plan-bg: #1F2124; --st-plan-fg: #B9BDC5;
+  --warn-bg: #4D3A06;    --warn-fg: #FFD777;
+
+  --skeleton-base: #1F2124;
+  --skeleton-shine: linear-gradient(90deg, rgba(255,255,255,0) 25%, rgba(255,255,255,.09) 50%, rgba(255,255,255,0) 75%);
+  --shadow-card: none;
+  --shadow-float: 0 24px 56px rgba(0,0,0,.5);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0E0F11; --surface: #17181B; --surface-2: #1F2124; --line: #2A2C31;
+    --ink: #ECEDEF; --ink-2: #9A9EA6; --brand: #ECEDEF; --on-brand: #0E0F11;
+    --tint: #25272C; --tint-border: #3A3D44; --tint-ink: #E7E9ED; --link: #C9CDD4; --rail: #08090A;
+    --st-ok-bg: #0F3F2A;   --st-ok-fg: #7EE6AE;
+    --st-prog-bg: #262A33; --st-prog-fg: #DDE1E8;
+    --st-ask-bg: #5C1A12;  --st-ask-fg: #FFB4A8;
+    --st-part-bg: #4D3A06; --st-part-fg: #FFD777;
+    --st-plan-bg: #1F2124; --st-plan-fg: #B9BDC5;
+    --warn-bg: #4D3A06;    --warn-fg: #FFD777;
+    --skeleton-base: #1F2124;
+    --skeleton-shine: linear-gradient(90deg, rgba(255,255,255,0) 25%, rgba(255,255,255,.09) 50%, rgba(255,255,255,0) 75%);
+    --shadow-card: none;
+  }
+}
+
+body {
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--font-text);
+  font-size: 15px;
+  line-height: 1.45;
+}
+h1, h2, h3 { font-family: var(--font-display); font-weight: 800; }
+.num, td.num { font-variant-numeric: tabular-nums; }
+
+/* Skeleton: használat  <span class="skeleton" style="width:120px;height:12px"></span> */
+.skeleton {
+  display: block;
+  border-radius: var(--r-xs);
+  background-color: var(--skeleton-base);
+  background-image: var(--skeleton-shine);
+  background-size: 200% 100%;
+  animation: vb-shimmer var(--skeleton-duration) ease-in-out infinite;
+}
+@keyframes vb-shimmer { 0% { background-position: 200% 0; } 100% { background-position: -200% 0; } }
+@media (prefers-reduced-motion: reduce) { .skeleton { animation: none; } }

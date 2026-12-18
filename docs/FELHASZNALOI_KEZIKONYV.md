@@ -266,3 +266,16 @@ Az oldalsáv alján, a fogaskerék ikonnal.
 | **VIN** | alvázszám, 17 karakter |
 | **OCR** | a képről szöveget kiolvasó program; itt a saját gépeden fut |
 | **Rétegvastagság** | a fényezés mért vastagsága µm-ben; a nagy eltérés javított felületet jelez |
+
+## hasznaltauto.hu kitöltő (Chrome-bővítmény)
+A bővítmény a felmérés adataiból kitölti a hasznaltauto.hu hirdetésfeladó űrlapját, így nem kell újra begépelni az autó adatait és a felszereltséget.
+
+**Fontos:** a bővítmény **csak kitölt és bepipál**, a hirdetést **nem küldi be**: azt te ellenőrzöd és te küldöd el. A telefonszámot, a hitelt és az akciós árat nem módosítja.
+
+1. A bővítmény telepítése után kattints az ikonjára, és lépj be ugyanazzal a fiókkal, amellyel a VehicleBuddy-t használod (a böngésző bezárásakor újra be kell lépni).
+2. Nyisd meg a hasznaltauto.hu adminban a **Személyautó felvétele** oldalt.
+3. A bővítményben keresd meg az autót (rendszám, márka, modell), jelöld ki, és kattints a **Kitöltés** gombra.
+4. A kitöltés után a bővítmény felsorolja, mit töltött ki, mit kell **kézzel ellenőrizned** (pl. típus, ha nem egyértelmű; szín „Egyéb”; gumi), és mely felszereltségek **nincsenek a hasznaltauto.hu listáján**.
+5. Nézd át az egész oldalt, majd te küldd be a hirdetést.
+
+Amit kitölt: gyártási év, gyártmány, modell, típus (a felszereltségi szint alapján), kivitel, üzemanyag, váltó, szín, km, teljesítmény, hengerűrtartalom, alvázszám, műszaki érvényesség, gumiméret, **vételár** (a projekt listaára), a **felszereltség** és a **hirdetésleírás** (csak üres mezőbe). Opcionálisan (jelölőnégyzet): állapot és okmányok jellege/érvényessége a felmérésből származtatva. A telephelyet (vármegye, település, megtekintési cím) a bővítményben egyszer megadhatod.

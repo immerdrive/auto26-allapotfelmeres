@@ -11,6 +11,7 @@ const SKIP = new Set(['car.js', 'makes.js', 'belso-nezetek.js']);   // generált
 const files = [
   ...readdirSync(root).filter(f => f.endsWith('.js') && !SKIP.has(f)),
   ...readdirSync(join(root, 'web')).filter(f => f.endsWith('.js')).map(f => 'web/' + f),
+  ...readdirSync(join(root, 'extension')).filter(f => f.endsWith('.js')).map(f => 'extension/' + f),   // lib/ a közös fájlok másolata, ott az eredeti számít
 ];
 const RE = /\.innerHTML\s*(\+?=)(?!\s*''|\s*""|\s*``)|\bouterHTML\s*=|\binsertAdjacentHTML\b|\bdocument\.write(ln)?\b|\bhtml\s*:|\beval\s*\(|\bnew Function\s*\(/;
 const found = {};
