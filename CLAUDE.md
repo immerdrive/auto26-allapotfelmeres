@@ -138,6 +138,7 @@ Automatikus, 350 ms debounce, IndexedDB-be (`touch()`), utána `Sync.queue()` (2
 - Séma módosítása: új migráció a `supabase/migrations/` alá, majd `supabase db push -p "$SUPABASE_DB_PASSWORD"` (`source .env.local`).
 - **Csapda:** a `config.toml`-ban az `[auth.email] enable_signup` valójában az e-mailes BELÉPÉST kapcsolja; maradjon `true`, a regisztrációt az `[auth] enable_signup = false` tiltja.
 - **Csapda (függvények):** a Supabase alapból az `anon` szerepkörnek is ad futtatási jogot minden új `public` függvényre; a `revoke ... from public` ezt NEM veszi el, `from anon` is kell. A szerepkör-ellenőrzés `coalesce(auth_role(), '') not in (...)` legyen: a névtelennek nincs szerepköre (`null`), és `null not in (...)` nem igaz, így az ellenőrzés átengedné. Új migráció után anon-hívással (`curl .../rest/v1/rpc/<függvény>` a publishable kulccsal) ellenőrizd.
+- **Jogosultsági tesztek:** `supabase/tests/000_audit.sql` (csak olvas, élesen is fut) és `100_matrix.sql` (5 szerep × ~70 eset, rollback). **Minden új migráció / tábla / szabály után futtasd mindkettőt** (`supabase db query --linked -f …`), és az új táblát vedd fel a mátrixba. Részletek: `docs/FEJLESZTOI.md`.
 - **Csapda:** a `supabase config push` a megerősítő kérdésre adott „n” válasz ellenére is élesít. Előtte mindig vesd össze a `config.toml`-t az éles beállításokkal.
 
 ## A sérülés-jelölő (a legérzékenyebb rész)
