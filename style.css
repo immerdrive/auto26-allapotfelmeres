@@ -580,3 +580,9 @@ dialog.ask::backdrop{background:rgba(0,0,0,.55)}
 .int-views .b{display:inline-grid;place-items:center;min-width:20px;height:20px;padding:0 5px;border-radius:999px;background:var(--action);color:var(--on-action);font-size:11.5px;font-weight:700}
 #printdoc .pp-car.pp-photo,.pdf-render .pp-car.pp-photo{width:150mm}
 #printdoc .pp-photo img,.pdf-render .pp-photo img{display:block;width:100%;height:auto}
+
+/* hirdetésleírás-ablak */
+.desc-sheet{min-width:0}
+.desc-ta{width:100%;min-height:46vh;resize:vertical;padding:12px;border:1.5px solid var(--line);border-radius:12px;background:var(--surface);color:var(--ink);font:inherit;font-size:14px;line-height:1.45}
+.desc-warn{display:flex;gap:8px;align-items:flex-start;margin-top:8px;padding:10px 12px;border-radius:10px;background:var(--warn-bg);color:var(--warn-fg);font-size:14px}
+.desc-warn[hidden]{display:none}

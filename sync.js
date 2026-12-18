@@ -165,6 +165,17 @@ const Sync = (() => {
         throw ctl.signal.aborted ? new Error('Túl sokáig tartott, próbáld újra.') : e;
       } finally { clearTimeout(t); }
     },
+    // egy `settings` kulcs értéke (olvasás: bejelentkezett felhasználó); offline / hiba esetén az utolsó ismert érték, különben null
+    async setting(key) {
+      const ck = 'vb-set-' + key;
+      try {
+        if (!enabled || !session || !navigator.onLine) throw new Error('offline');
+        const { data, error } = await sb.from('settings').select('value').eq('key', key).maybeSingle();
+        if (error) throw error;
+        if (data && data.value != null) { localStorage.setItem(ck, JSON.stringify(data.value)); return data.value; }
+        localStorage.removeItem(ck); return null;
+      } catch { try { return JSON.parse(localStorage.getItem(ck)); } catch { return null; } }
+    },
     async signOut() { await sb.auth.signOut(); session = null; setStatus('idle'); },
     // a felhasználó saját neve (a felmérésekre ez kerül felmérőként); a fiók adataiban tároljuk
     async setName(name) {

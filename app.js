@@ -1046,7 +1046,8 @@ function renderSummary(m) {
   m.append(h('div', { class: 'toolbar no-print' }, h('button', { class: 'ghost-btn', onclick: async () => {
     const txt = extrasText.join('\n\n');
     try { await navigator.clipboard.writeText(txt); toast('Extrák a vágólapon'); } catch { prompt('Másold ki:', txt); }
-  } }, ico('copy'), 'Extrák másolása (hasznaltauto.hu-hoz)')));
+  } }, ico('copy'), 'Extrák másolása (hasznaltauto.hu-hoz)'),
+    h('button', { class: 'ghost-btn', onclick: descSheet }, ico('copy'), 'Hirdetés leírása (hasznaltauto.hu-hoz)')));
   const cond = FORMS.tisztasag.concat(FORMS.muszakiallapot, FORMS.gumi, FORMS.szerviz).map(d => [d.label, f[d.k]]);
   m.append(h('div', { class: 'card sum' }, h('h2', { style: 'margin-top:0' }, 'Állapot, szerviz, gumiabroncsok'), dl(cond)));
   m.append(h('div', { class: 'card sum' }, h('h2', { style: 'margin-top:0' }, `Sérülések és rétegvastagság (${cur.pins.length})`),
@@ -1281,6 +1282,31 @@ function trimSheet() {
       t.note ? h('p', { class: 'trim-note' }, t.note) : null,
       t.sources.length ? h('div', { class: 'trim-src' }, h('b', {}, 'Források'), t.sources.map(s => h('a', { href: s.url, target: '_blank', rel: 'noopener noreferrer' }, s.title || s.url))) : null),
     h('div', { class: 'row-actions' }, h('button', { class: 'ghost-btn', onclick: () => dlg.close() }, 'Bezárás'))));
+  dlg.showModal();
+}
+
+// ---------- Hirdetés leírása (hasznaltauto.hu „Leírás” mező; leiras.js) ----------
+// A felmérés adataiból szabályalapúan összerakott szöveg + az Auto26 záró blokkja (Beállítások → Hirdetésleírás; offline az utolsó ismert).
+// Csak vágólapra másolható, szerkeszthető; nem tárolódik. A hasznaltauto.hu tiltja az ár / költség kifejezéseket: a lint jelzi.
+async function descSheet() {
+  const dlg = $('#dlg'); if (dlg.open) dlg.close(); delete dlg.dataset.lock; dlg.onclose = null; dlg.innerHTML = '';
+  const tpl = (await Sync.setting('listing.description')) || window.LEIRAS_DEFAULT || {};
+  const ta = h('textarea', { class: 'desc-ta', rows: 16, spellcheck: 'false', 'aria-label': 'Hirdetés leírása' }), warn = h('div', { class: 'desc-warn', role: 'status' });
+  const check = () => {
+    const w = Leiras.lint(ta.value), words = [...new Set(w.map(x => x.word.toLowerCase()))];
+    warn.replaceChildren(...(words.length ? [ico('alert'), h('span', {}, `A hasznaltauto.hu nem engedi az ár / költség jellegű kifejezéseket a leírásban: ${words.join(', ')}. Írd át, vagy töröld.`)] : []));
+    warn.hidden = !words.length;
+  };
+  const gen = () => { ta.value = Leiras.build(cur, tpl, SECTIONS).text; check(); };
+  ta.addEventListener('input', check); gen();
+  dlg.append(h('div', { class: 'sheet trim-sheet desc-sheet' },
+    h('h3', {}, 'Hirdetés leírása'),
+    h('p', { class: 'menu-sub' }, 'A felmérés adataiból összerakva, a záró blokk a sablonból. Szerkesztheted; a másolt szöveget a hasznaltauto.hu „Leírás” mezőjébe illeszd. A szöveg nem tárolódik.'),
+    ta, warn,
+    h('div', { class: 'row-actions' },
+      h('button', { class: 'ghost-btn', onclick: () => { gen(); toast('Újragenerálva'); } }, 'Újragenerálás'),
+      h('button', { class: 'ghost-btn', onclick: () => dlg.close() }, 'Bezárás'),
+      h('button', { class: 'primary-btn', onclick: async () => { try { await navigator.clipboard.writeText(ta.value); toast('A leírás a vágólapon'); } catch { ta.select(); toast('Jelöld ki és másold ki'); } } }, ico('copy'), 'Másolás'))));
   dlg.showModal();
 }
 

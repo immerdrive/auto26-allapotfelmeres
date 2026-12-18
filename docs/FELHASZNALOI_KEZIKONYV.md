@@ -104,6 +104,7 @@ A rajz 1×, 1,5× vagy 2× nagyítással nézhető. A jelölések az ábrán csa
 - **Nyomtatás / PDF:** a papír lap elrendezését adja (A4: azonosítók, felszereltség, állapot, szerviz, gumik, autó-ábra a jelölésekkel és a fotók mellékletben). A telepített alkalmazásban PDF készül, amit megoszthatsz vagy letölthetsz.
 - **JSON-mentés:** a felmérés teljes adata fájlba.
 - **Átmásolás a hasznaltauto.hu-ra:** a felszereltség-mezők a portál mezőit tükrözik, hogy átmásolhatók legyenek.
+- **Hirdetés leírása:** az Összegzésen a *Hirdetés leírása (hasznaltauto.hu-hoz)* gomb összerakja a „Leírás” mező szövegét a felmérésből: az autó neve, a bejelölt felszereltség rovatonként, a kiegészítők, a gumiabroncsok, a leinformálható előélet (rendszám, alvázszám), végül a cég fix záró blokkja (készlet, jogi szöveg, értékelés, nyitvatartás). A szöveget az ablakban átszerkesztheted, majd a *Másolás* gombbal a vágólapra teszed és a hasznaltauto.hu „Leírás” mezőjébe illeszted. **A hasznaltauto.hu nem engedi, hogy a leírásban ár vagy költség szerepeljen** (vételár, ÁFA, akció, hitel, részlet stb.): ha ilyen szó van a szövegben, az ablak sárgán jelzi. Az ár- és beszámítás-jellegű „Egyéb információk” jelölők (pl. ÁFA visszaigényelhető) nem kerülnek bele. A szöveg nem tárolódik, ezért a másolás előtt nézd át. Internet nélkül is működik (az utolsó ismert záró blokkal).
 
 ### 3.7 Internet nélkül
 Az alkalmazás **offline is működik**: minden a készüléken mentődik, és amint van internet, magától feltöltődik (a lista fejlécében a jelző mutatja az állapotot). Ha két készüléken ugyanazt a felmérést szerkesztik, a *később mentett* változat győz; a másik készüléken megnyitott felmérést a szinkron nem írja felül, amíg szerkeszted.
@@ -182,6 +183,9 @@ A fotókat a hirdetéshez itt hozhatod egységes kinézetre. Megnyitás: az olda
 5. Ha egy kép eltér, az **Ez a kép** fülön külön módosíthatod, és itt tudod **kiegyenesíteni** is (a ferde horizontot). A módosított képen piros pont látszik.
 6. Az *Eredeti / Szerkesztett / Osztott* váltóval összehasonlíthatod; az *Osztott* nézetben egy húzható elválasztó mutatja a bal oldalon az eredetit, a jobb oldalon a szerkesztettet. A *Mentés alapértelmezettnek* gombbal a hangulat a következő megnyitáskor is megmarad ezen a gépen; az *Exportálás* / *Importálás* fájlba menti, illetve onnan tölti vissza a három csoport hangulatát (másik gépre, vagy biztonsági mentésnek).
 7. Letöltés: *Ez a kép* vagy *Mind letöltése* (1600 px a hirdetéshez; az eredeti fájl nem változik). Ha a böngésző rákérdez a több letöltésre, engedélyezd.
+
+### Hirdetésleírás (záró blokk)
+A *Beállítások → Hirdetésleírás* kártyán (admin) szerkesztheted a leírás fix záró blokkját, és kapcsolhatod, hogy a rendszám és az alvázszám bekerüljön-e. A mentés után az app minden telefonon/iPaden ezt használja. Az *Alapérték* gomb az eredeti szöveget tölti vissza. Az ár- és költségszavakra a kártya is figyelmeztet.
 
 ### hasznaltauto.hu (bővítmény)
 Az oldalsáv *hasznaltauto.hu* menüpontja a Chrome-bővítmény letöltő és telepítő oldala. A bővítmény a hirdetésfeladó űrlapot tölti ki a VehicleBuddy adataiból (autó adatai, extrák bepipálása); a hirdetést te nézed át és adod fel. **A bővítmény még fejlesztés alatt van**: amíg nem készül el, az oldal „Előkészítve, még nem elérhető” állapotot mutat, a letöltés gomb nem aktív. Ha elkészült, az adminisztrátor a *Beállítások → hasznaltauto.hu bővítmény* kártyán megadja a letöltési hivatkozást (https), és a gomb megjelenik mindenkinek. A telepítési lépések az oldalon olvashatók.

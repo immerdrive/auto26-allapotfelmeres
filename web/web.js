@@ -1017,9 +1017,20 @@
       h('div', { style: 'display:flex;justify-content:flex-end' }, h('button', { class: 'btn primary', onclick: () => {
         const raw = hu.value.trim(), ok = !raw || httpsUrl(raw); if (!ok) return toast('A hivatkozásnak https:// címnek kell lennie.');
         saveSetting('hahu.extension', raw ? { url: ok, version: hv.value.trim(), note: hn.value.trim() } : {}); } }, 'Mentés')));
+    // hirdetésleírás: az Auto26 záró blokkja (a hasznaltauto.hu „Leírás” mezőjébe kerülő szöveg végére); az app olvassa (settings['listing.description'])
+    const ld = S.settings['listing.description'] || window.LEIRAS_DEFAULT || {};
+    const lt = h('textarea', { rows: 14, spellcheck: 'false', 'aria-label': 'Záró blokk', style: 'width:100%;min-height:240px' }, ld.tail || ''),
+      li = h('input', { type: 'checkbox', checked: ld.ids !== false }), lw = h('div', { class: 'err', role: 'status', hidden: true });
+    const lint = () => { const w = [...new Set(window.Leiras.lint(lt.value).map(x => x.word.toLowerCase()))]; lw.hidden = !w.length; lw.textContent = w.length ? 'A hasznaltauto.hu nem engedi az ár / költség jellegű kifejezéseket a leírásban: ' + w.join(', ') : ''; };
+    lt.addEventListener('input', lint); lint();
+    const descCard = card('Hirdetésleírás', 'A hasznaltauto.hu leírásának záró blokkja (készlet, jogi szöveg, értékelés, nyitvatartás). Az app a felmérés adataiból összerakott rész után fűzi hozzá. A hasznaltauto.hu nem engedi az ár / költség jellegű kifejezéseket.',
+      fld('Záró blokk', lt), h('label', { class: 'fcheck', style: 'display:flex;gap:8px;align-items:center' }, li, 'A rendszám és az alvázszám bekerül a leírásba („Leinformálható előélet”)'), lw,
+      h('div', { style: 'display:flex;justify-content:flex-end;gap:8px' },
+        h('button', { class: 'btn', onclick: () => { const d = window.LEIRAS_DEFAULT || {}; lt.value = d.tail || ''; li.checked = d.ids !== false; lint(); toast('Alapérték betöltve, mentsd el'); } }, 'Alapérték'),
+        h('button', { class: 'btn primary', onclick: () => saveSetting('listing.description', { tail: lt.value.trim(), ids: li.checked }) }, 'Mentés')));
     usersCard.style.gridColumn = '1 / -1'; // a felhasználói tábla széles: teljes sor
     const tplCard = tplCardEl(card); tplCard.style.gridColumn = '1 / -1';
-    return h('div', { class: 'rgrid' }, usersCard, tplCard, coCard, hahuCard, featCard, listCard);
+    return h('div', { class: 'rgrid' }, usersCard, tplCard, descCard, coCard, hahuCard, featCard, listCard);
   }
 
   // ---------- Riportok ----------
