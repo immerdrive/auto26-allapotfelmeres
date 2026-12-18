@@ -130,6 +130,8 @@ Az autók listája és követése.
 - **Új projekt:** az *Új projekt* gomb. Add meg az alvázszámot (a rendszer ellenőrzi; egy autónak egyszerre egy aktív projektje lehet), a rendszámot, a márkát és típust, és az eladót.
 - **Lezárás:** a szakaszt *Lezárás*-ra állítva a projekt lezárul. **A lezárás dátumától számít az eladó személyes okmányadatának 90 napos törlési ideje** (lásd az Adatvédelem fejezetet). Az újranyitás ezt visszavonja.
 
+**Események a részletpanelben:** az autó panelén az *Események* szakaszban rögzítheted az átadást, megtekintést, határidőt (típus, időpont, leírás). Ezek jelennek meg a Kivetítőn (lásd 4.10).
+
 ### 4.2 Érdeklődők
 Az érdeklődők, vevők és eladók ügyféllapja. Bal oldalon a lista (szűrők: *Érdeklődő / Vevő / Eladó*, kereső név, telefon, e-mail szerint), jobb oldalon az ügyféllap.
 - **Új érdeklődő:** név és legalább egy elérhetőség (telefon vagy e-mail) kell; megadhatod a forrást (pl. hirdetés) és az érdekelt autót.
@@ -170,6 +172,15 @@ Az eladásra előkészítés követése, a **munkalappal**.
 - **Érdeklődők:** forrás és állapot szerint.
 - **Felkészítési költség típus szerint:** csak az adminisztrátornak.
 - **CSV-export:** a *Projektek exportja (CSV)* gomb táblázatba menti az autók és projektek adatait (Excelben megnyitható). **Személyes adat (név, telefon) nincs benne.**
+
+### 4.10 Kivetítő (az iroda falára)
+A bal oldali menü *Kivetítő* pontja egy nagy, olvasásra szánt képernyőt nyit, amit a falra vetíthettek (adminisztrátor és értékesítő látja). Kilépés: *Esc* vagy a *Kilépés* gomb; teljes képernyő: *F*.
+- **Fent:** aktív projektek, készleten, **beakadt**, a héten lejáró bizományok, mai teendők, visszahívandó érdeklődők, valamint az óra.
+- **Kanban:** a szakaszok oszlopai (Lead → Üzletkötés). Minden kártyán az autó, rendszám, felelős, ár, hány napja van az adott szakaszban, és alatta az **értékesítési idő sávja** (zöld: bőven van idő, sárga: több mint fele elment, piros: 80% felett, csíkos piros: lejárt a bizomány).
+- **Beakadt:** a ⏱ jelzésű kártyák – ahol egy szakaszban a szokásosnál régebben áll az autó (pl. Felkészítés 10 napnál, Értékesítés 30 napnál tovább).
+- **Jobb oldalon:** *Ma* és *Holnap* (átadások, megtekintések, határidők), *Beakadt*, *Bizomány lejárata*, *Következő lépések*.
+- A kép percenként maga frissül; a hosszú listák maguktól görögnek. **Személyes adat (eladó neve, telefon) nincs rajta**, így a falon is látható.
+- Mivel a kijelző egész nap nyitva marad, itt **nincs 30 perces automatikus kilépés**: ne hagyd nyitva olyan gépen, amihez idegenek férnek hozzá.
 
 ### 4.7 Fotószerkesztő
 

@@ -113,6 +113,7 @@ declare
     ['számla írás',             format('insert into public.invoices (project_id) values (%L)', P1),          'DDDD+'],
     ['naptár olvasás (saját projekt)', 'select 1 from public.calendar_events',                                'NN+++'],
     ['naptár írás',             format('insert into public.calendar_events (kind, at, project_id) values (''other'', now(), %L)', P1), 'DDD++'],
+    ['naptár módosítás (törlés = puha)', 'update public.calendar_events set deleted = true',                 'NNN++'],
     ['VIN-gyorsítótár olvasás', 'select 1 from public.vin_lookups',                                           'NN+++'],
     ['VIN-gyorsítótár írás',    'insert into public.vin_lookups (vin, provider) values (''WVWZZZ1JZXW000002'', ''x'')', 'DDDDD'],
     ['beállítás olvasás',       'select 1 from public.settings',                                              'NN+++'],
