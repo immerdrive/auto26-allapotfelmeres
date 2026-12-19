@@ -2,7 +2,7 @@
 // A logika külön fájlban van, hogy Denón kívül (node) is tesztelhető legyen; a bekötés az index.ts-ben.
 // A szerepkör-ellenőrzés itt történik (a hívó JWT-jét az Auth szerver hitelesíti, a profil szerepkörét a service role olvassa).
 
-export const ROLES = ["admin", "sales", "inspector"] as const;
+export const ROLES = ["admin", "sales", "inspector", "display"] as const;
 const CORS = {
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
   "Access-Control-Allow-Methods": "POST, OPTIONS",

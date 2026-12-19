@@ -111,7 +111,7 @@ Jelölés: **[P0]** éles használat előtt kötelező · **[P1]** az első hón
 - [ ] **[P2] Negyedéves biztonsági áttekintés:** ez a lista, a fiókok és jogosultságok, a kulcsok kora, a naplók.
 
 ## Kivetítő (`#/wall`)
-- **[P1] Külön kijelző-fiók / csak olvasó szerepkör.** A kivetítő egész nap nyitva marad, ezért nincs rajta az inaktivitási kilépés; mérlegelni: külön `display` szerepkör (csak a kivetítő által olvasott oszlopok, RLS-ben), rövid lejáratú, eszközhöz kötött belépés. Addig: csak az irodai géppel, zárolt képernyővel.
+- [x] **[P1] Külön kijelző-fiók / csak olvasó szerepkör:** kész a kódban (`display` szerepkör, `wall_data()` függvény, mátrix + `200_wall_data.sql`; migráció `20261219100000`, **élesítés jóváhagyásra vár**). Utána: a falra külön fiókot felvenni, az admin / sales fiókot kijelentkeztetni. Az MFA-nál a kijelző-fiók nem kötelező.
 - **[P2] Adatminimalizálás:** a kivetítő ma a teljes `projects` sort lekéri; szűkíteni a szükséges oszlopokra.
 
 ## Fotók (R2)
