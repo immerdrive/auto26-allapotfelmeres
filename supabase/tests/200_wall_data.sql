@@ -26,18 +26,30 @@ declare
   vk text[] := array['make','model','plate'];
   ek text[] := array['id','project_id','kind','title','at'];
   top text[] := array['at','projects','owners','stage_at','events','leads'];
+  exp_p int; exp_e int; exp_l int; el jsonb;
 begin
+  -- várt értékek a valódi sorokból (a teszt élő adat mellett is fut): a számlálás tábla-tulajdonosként, ugyanazzal a szűrővel
+  select count(*) into exp_p from public.projects where not deleted and status = 'active' and stage <> 'closed';
+  select count(*) into exp_e from public.calendar_events where not deleted and at >= now() - interval '1 day' and at < now() + interval '3 days';
+  select count(*) into exp_l from public.contacts where kind = 'lead' and not deleted and coalesce(status, '') <> 'Elveszett' and coalesce(next_step, '') <> '';
   set local role authenticated;
   perform set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-0000000000e5","role":"authenticated"}', true);
   d := public.wall_data();
   for k in select jsonb_object_keys(d) loop if k <> all(top) then bad := bad || ('felesleges kulcs: ' || k); end if; end loop;
-  if jsonb_array_length(d->'projects') <> 1 then bad := bad || ('aktív projekt: elvárt 1, kapott ' || jsonb_array_length(d->'projects')); end if;
-  for k in select jsonb_object_keys(d->'projects'->0) loop if k <> all(pk) then bad := bad || ('projekt-mező: ' || k); end if; end loop;
-  for k in select jsonb_object_keys(d->'projects'->0->'vehicle') loop if k <> all(vk) then bad := bad || ('jármű-mező: ' || k); end if; end loop;
-  if jsonb_array_length(d->'events') <> 1 then bad := bad || ('esemény: elvárt 1 (a távoli kimarad), kapott ' || jsonb_array_length(d->'events')); end if;
-  for k in select jsonb_object_keys(d->'events'->0) loop if k <> all(ek) then bad := bad || ('esemény-mező: ' || k); end if; end loop;
-  if (d->>'leads')::int <> 1 then bad := bad || ('érdeklődő: elvárt 1, kapott ' || (d->>'leads')); end if;
-  if (d->'owners') <> jsonb_build_object('00000000-0000-0000-0000-0000000000b2', 'Teszt Felelős') then bad := bad || ('felelősök: ' || (d->'owners')::text); end if;
+  if jsonb_array_length(d->'projects') <> exp_p then bad := bad || format('aktív projekt: elvárt %s, kapott %s', exp_p, jsonb_array_length(d->'projects')); end if;
+  if not exists (select 1 from jsonb_array_elements(d->'projects') x where x->>'id' = '00000000-0000-0000-0000-000000000011') then bad := bad || 'az aktív teszt-projekt hiányzik'; end if;
+  if exists (select 1 from jsonb_array_elements(d->'projects') x where x->>'id' = '00000000-0000-0000-0000-000000000012') then bad := bad || 'a lezárt projekt bekerült'; end if;
+  for el in select * from jsonb_array_elements(d->'projects') loop
+    for k in select jsonb_object_keys(el) loop if k <> all(pk) then bad := bad || ('projekt-mező: ' || k); end if; end loop;
+    for k in select jsonb_object_keys(el->'vehicle') loop if k <> all(vk) then bad := bad || ('jármű-mező: ' || k); end if; end loop;
+  end loop;
+  if jsonb_array_length(d->'events') <> exp_e then bad := bad || format('esemény: elvárt %s, kapott %s', exp_e, jsonb_array_length(d->'events')); end if;
+  if exists (select 1 from jsonb_array_elements(d->'events') x where x->>'title' = 'Távoli') then bad := bad || 'a távoli esemény bekerült'; end if;
+  for el in select * from jsonb_array_elements(d->'events') loop
+    for k in select jsonb_object_keys(el) loop if k <> all(ek) then bad := bad || ('esemény-mező: ' || k); end if; end loop;
+  end loop;
+  if (d->>'leads')::int <> exp_l then bad := bad || format('érdeklődő: elvárt %s, kapott %s', exp_l, d->>'leads'); end if;
+  if d->'owners'->>'00000000-0000-0000-0000-0000000000b2' is distinct from 'Teszt Felelős' then bad := bad || ('a teszt-felelős hiányzik: ' || (d->'owners')::text); end if;
   if d::text ~* '(WVWZZZ|Teszt Eladó|\+36|TESZT-123)' then bad := bad || 'személyes adat került a válaszba'; end if;
   -- közvetlen olvasás a kijelző-fióknak sehol
   if exists (select 1 from public.projects) then bad := bad || 'a kijelző közvetlenül olvassa a projects-et'; end if;
