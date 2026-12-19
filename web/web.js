@@ -561,7 +561,7 @@
         h('div', { class: 'hside' }, card('Ma', todayEv.length + todayDue.length || null, !loaded ? skelRows(2, 18) : (todayEv.length || todayDue.length) ? h('ul', { class: 'hlist' }, todayEv.map(evRow), todayDue.map(p => h('li', { tabindex: 0, onclick: () => open(p.id), onkeydown: e => { if (e.key === 'Enter') open(p.id); } }, h('div', { class: 'hmain' }, h('b', {}, daysLeft(p) < 0 ? `Bizomány ${-daysLeft(p)} napja lejárt` : 'Ma jár le a bizomány'), h('small', {}, carL(p)))))) : h('p', { class: 'hempty' }, 'Ma nincs rögzített esemény.')),
           card('Holnap', tomEv.length || null, evBody(tomEv, 'Holnapra nincs esemény.')))));
   }
-  const bodyView = () => { const r = location.hash.slice(2) || defaultRoute(); return r === 'home' ? homeView() : r === 'leads' ? leadsView() : r === 'stock' ? stockView() : r === 'docs' ? docsView() : r === 'prep' ? prepView() : r === 'contracts' ? contractsView() : r === 'reports' ? reportsView() : r === 'settings' ? settingsView() : projectsView(); };
+  const bodyView = () => { const r = location.hash.slice(2) || defaultRoute(); return r === 'home' ? homeView() : r === 'leads' ? leadsView() : r === 'stock' ? stockView() : r === 'docs' ? docsView() : r === 'prep' ? prepView() : r === 'contracts' ? contractsView() : r === 'reports' ? reportsView() : r === 'settings' ? settingsView() : r === 'hahu' ? hahuView() : projectsView(); };
 
   // ---------- Készlet ----------
   // Készleten az az autó van, amelyik már a felkészítésnél tart, és a projektje aktív (az eladásig, az üzletkötésig).
@@ -999,30 +999,39 @@
     };
     dlg.addEventListener('close', () => dlg.remove()); document.body.append(dlg); dlg.showModal(); f.name.focus();
   }
-  // ---------- hasznaltauto.hu import (a Chrome-bővítmény letöltő oldala; a bővítmény még nincs kész) ----------
-  // A beállítás: settings['hahu.extension'] = { url, version, note }. Amíg nincs url, az oldal „előkészítve” állapotot mutat.
+  // ---------- hasznaltauto.hu kitöltő (a Chrome-bővítmény letöltő / telepítő oldala) ----------
+  // A csomag a repóban van (web/letoltes/, a `node tools/pack-extension.mjs` készíti az extension/ mappából; a bovitmeny.json a verziót és az SHA-256-ot adja).
+  // A settings['hahu.extension'] = { url, version, note } (https) felülírhatja a letöltési címet (pl. Chrome Web Store, ha egyszer oda kerül).
   const hahuCfg = () => S.settings['hahu.extension'] || {};
   const httpsUrl = v => { try { const u = new URL(v); return u.protocol === 'https:' ? u.href : null; } catch (e) { return null; } };
+  function loadHahuInfo() {
+    if (S.hahuInfo !== undefined) return; S.hahuInfo = null;
+    fetch('letoltes/bovitmeny.json', { cache: 'no-cache' }).then(r => r.ok ? r.json() : null).then(j => { S.hahuInfo = j; S.hahuDone = true; if ((location.hash.slice(2) || defaultRoute()) === 'hahu') renderBody(); }).catch(() => { S.hahuDone = true; if ((location.hash.slice(2) || defaultRoute()) === 'hahu') renderBody(); });
+  }
   function hahuView() {
-    const c = hahuCfg(), url = httpsUrl(c.url || ''), ready = !!url;
-    const step = (n, t, d) => h('li', {}, h('b', {}, t), h('small', {}, d));
+    loadHahuInfo();
+    const c = hahuCfg(), info = S.hahuInfo, ext = httpsUrl(c.url || ''), url = ext || (info ? 'letoltes/' + info.file + '?v=' + info.version : null), ready = !!url, ver = c.version || (info && info.version) || '';
+    const step = (t, d) => h('li', {}, h('b', {}, t), h('small', {}, d));
     return h('div', { class: 'rgrid' },
       h('div', { class: 'card', style: 'padding:20px;display:grid;gap:14px;align-content:start' },
-        h('div', { style: 'display:flex;gap:10px;align-items:center;flex-wrap:wrap' }, h('h3', { style: 'margin:0' }, 'Hirdetés kitöltése a hasznaltauto.hu-n'), h('span', { class: 'pill ' + (ready ? 'ok' : 'plan') }, ready ? 'Letölthető' : 'Előkészítve, még nem elérhető')),
-        h('p', { style: 'margin:0;color:var(--ink-2);line-height:1.5' }, 'A Chrome-bővítmény a VehicleBuddyból kitölti a hasznaltauto.hu hirdetésfeladó űrlapját: az autó adatait és a felszereltséget (az extrák bepipálását). Nem küld el semmit magától: a hirdetést te nézed át és adod fel.'),
+        h('div', { style: 'display:flex;gap:10px;align-items:center;flex-wrap:wrap' }, h('h3', { style: 'margin:0' }, 'Hirdetés kitöltése a hasznaltauto.hu-n'), h('span', { class: 'pill ' + (ready ? 'part' : 'plan') }, ready ? 'Béta' : 'Nem elérhető')),
+        h('p', { style: 'margin:0;color:var(--ink-2);line-height:1.5' }, 'A Chrome-bővítmény a VehicleBuddyból kitölti a hasznaltauto.hu hirdetésfeladó űrlapját: az autó adatait, a felszereltséget (az extrák bepipálását), a leírást, a vételárat és a gumikat. Nem küld el semmit magától: a hirdetést te nézed át és adod fel. A telefonszámhoz, a hitelhez és az akciós árhoz nem nyúl.'),
         h('div', { style: 'display:flex;gap:10px;align-items:center;flex-wrap:wrap' },
-          ready ? h('a', { class: 'btn primary', href: url, target: '_blank', rel: 'noopener noreferrer' }, ico('download'), 'Bővítmény letöltése' + (c.version ? ' (' + c.version + ')' : ''))
+          ready ? h('a', { class: 'btn primary', href: url, download: ext ? null : info.file, target: ext ? '_blank' : null, rel: 'noopener noreferrer' }, ico('download'), 'Bővítmény letöltése' + (ver ? ' (' + ver + ')' : ''))
             : h('button', { class: 'btn', disabled: true, 'aria-disabled': 'true' }, ico('download'), 'Bővítmény letöltése'),
-          !ready ? h('small', { style: 'color:var(--ink-2)' }, isAdmin() ? 'A letöltési hivatkozást a Beállításokban adhatod meg, ha a bővítmény elkészült.' : 'Akkor jelenik meg, ha a bővítmény elkészült.') : null),
+          !ready ? h('small', { style: 'color:var(--ink-2)' }, S.hahuDone ? 'A letöltési csomag most nem érhető el.' : 'Betöltés…') : null),
+        ready && info && !ext ? h('small', { style: 'color:var(--ink-2);overflow-wrap:anywhere' }, `${(info.size / 1024).toFixed(0)} kB · SHA-256: ${info.sha256}`) : null,
+        h('p', { style: 'margin:0;padding:10px 12px;border-radius:var(--r-sm);background:var(--st-part-bg);color:var(--st-part-fg);line-height:1.45' }, h('b', {}, 'Béta: '), 'a valódi hasznaltauto.hu oldalon még nem próbáltuk. Az első használatkor nézd át az összes kitöltött mezőt, mielőtt feladod a hirdetést, és jelezd, ha valami eltér.'),
         c.note ? h('p', { style: 'margin:0;padding:10px 12px;border-radius:var(--r-sm);background:var(--surface-2)' }, c.note) : null),
       h('div', { class: 'card', style: 'padding:20px;display:grid;gap:12px;align-content:start' },
-        h('h3', { style: 'margin:0' }, 'Telepítés (előzetes leírás)'),
+        h('h3', { style: 'margin:0' }, 'Telepítés (Chrome, számítógépen)'),
         h('ol', { class: 'hahu-steps' },
-          step(1, 'Töltsd le a bővítményt', 'A „Bővítmény letöltése” gombbal. Ha tömörített fájlt kapsz, csomagold ki egy állandó mappába.'),
-          step(2, 'Nyisd meg a bővítmények oldalát', 'A Chrome címsorába írd: chrome://extensions, majd kapcsold be a „Fejlesztői mód” kapcsolót (jobb felül).'),
-          step(3, 'Töltsd be', 'Kattints a „Kicsomagolt bővítmény betöltése” gombra, és válaszd ki a mappát. Ha a Chrome Web Store-ból érkezik, elég a „Hozzáadás a Chrome-hoz”.'),
-          step(4, 'Használat', 'Nyisd meg a hasznaltauto.hu hirdetésfeladó oldalát, és a bővítmény gombjával válaszd ki az autót a VehicleBuddyból. Ellenőrizd a kitöltött mezőket, és te add fel a hirdetést.')),
-        h('small', { style: 'color:var(--ink-2)' }, 'A leírás a bővítmény elkészültekor pontosodik. Személyes adat (név, okmány) nem kerül a hirdetésbe.')));
+          step('Töltsd le és csomagold ki', 'A „Bővítmény letöltése” gombbal. Csomagold ki egy állandó mappába (pl. Dokumentumok/VehicleBuddy-bovitmeny): ha a mappát később törlöd vagy áthelyezed, a bővítmény leáll.'),
+          step('Nyisd meg a bővítmények oldalát', 'A Chrome címsorába írd: chrome://extensions, majd kapcsold be a „Fejlesztői mód” kapcsolót (jobb felül).'),
+          step('Töltsd be', 'Kattints a „Kicsomagolt bővítmény betöltése” gombra, és válaszd ki a kicsomagolt mappát (amiben a manifest.json van). Érdemes kitűzni az eszköztárra (puzzle ikon → tű).'),
+          step('Lépj be', 'A bővítmény ikonjára kattintva ugyanazzal az e-mail-címmel és jelszóval jelentkezz be, mint a VehicleBuddyba. A munkamenet csak a böngésző futásáig él.'),
+          step('Használat', 'Nyisd meg a hasznaltauto.hu adminban a személyautó felvétele oldalt, a bővítmény ikonjával keresd meg és jelöld ki az autót, majd „Kitöltés”. Ellenőrizd a mezőket, és te add fel a hirdetést.')),
+        h('small', { style: 'color:var(--ink-2)' }, 'Új verziónál ugyanígy tölts le és csomagolj ki a régi helyére, majd a bővítmények oldalán nyomd meg az újratöltés gombot. Személyes adat (név, okmány) nem kerül a hirdetésbe.')));
   }
 
   // ---------- Szerződéssablonok (admin): verziózott szövegek a `templates` táblában ----------

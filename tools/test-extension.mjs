@@ -46,4 +46,7 @@ t('a hasznaltauto.hu-s „keveset futtott” címke a miénkre képződik', (() 
 // a leírás: a felmérésből, ár nélkül
 const ld = L.build({ f: rec.f, checks: M.migrated(rec, window.CHECK_REMAP) }, { ids: true, tail: '' }, window.SECTIONS);
 t('hirdetésleírás készül és nincs benne ártiltott szó', ld.text.includes('KIA CEED') && ld.warnings.length === 0, ld.warnings);
+// a letölthető csomag (web/letoltes/) a mostani forrásból készült-e
+try { (await import('node:child_process')).execFileSync('node', [new URL('./pack-extension.mjs', import.meta.url).pathname, '--check'], { stdio: 'pipe' }); t('a letölthető csomag naprakész (web/letoltes/)', true); }
+catch (e) { t('a letölthető csomag naprakész (web/letoltes/)', false, 'node tools/pack-extension.mjs'); }
 console.log(fail ? `\n${fail} HIBA` : '\nminden teszt rendben'); process.exit(fail ? 1 : 0);
