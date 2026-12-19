@@ -48,6 +48,8 @@
     out: '<path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/>',
     moon: '<path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/>',
     download: '<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3"/>',
+    chev: '<path d="m6 9 6 6 6-6"/>',
+    up: '<path d="m18 15-6-6-6 6"/>',
     inbox: '<path d="M22 12h-6l-2 3h-4l-2-3H2"/><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/>'
   };
   const ico = n => h('span', { class: 'ico-w', html: `<svg class="ico" viewBox="0 0 24 24" aria-hidden="true">${IC[n]}</svg>` }).firstChild;
@@ -66,7 +68,7 @@
   const railOpen = () => { const v = localStorage.getItem('vb-rail'); return v ? v === 'open' : innerWidth >= 1280; };   // megjegyzett választás; alapból nagy képernyőn nyitott
   const defaultRoute = () => (role() === 'display' ? 'wall' : role() === 'inspector' ? 'projects' : 'home');   // belépés után: a „Ma” kezdőképernyő (a felmérőnek a projektek)
   const INSPECTOR_NAV = ['projects', 'stock']; // a felmérő csak a projekteket és a készletet látja; a többi képernyő jogosultság nélkül üres
-  const NAV = [['home', 'Áttekintés', 'home', true], ['projects', 'Projektek', 'list', true], ['leads', 'Érdeklődők', 'users', true], ['stock', 'Készlet', 'car', true], ['docs', 'Okmányok', 'scan', true], ['contracts', 'Szerződések', 'file', true], ['prep', 'Felkészítés', 'wrench', true], ['foto', 'Fotószerkesztő', 'image', true, 'foto.html'], ['reports', 'Riportok', 'chart', true], ['wall', 'Kivetítő', 'tv', true], ['hahu', 'hasznaltauto.hu', 'download', true]];
+  const NAV = [['home', 'Áttekintés', 'home', true], ['projects', 'Projektek', 'list', true], ['leads', 'Érdeklődők', 'users', true], ['stock', 'Készlet', 'car', true], ['docs', 'Okmányok', 'scan', true], ['contracts', 'Szerződések', 'file', true], ['prep', 'Felkészítés', 'wrench', true], ['foto', 'Fotószerkesztő', 'image', true, 'foto.html'], ['reports', 'Riportok', 'chart', true], ['wall', 'Kivetítő', 'tv', true], ['hahu', 'hasznaltauto.hu', 'download', true, null, true]];   // 6. elem: nincs a bal sávban (Beállítások / Profil menüből érhető el)
 
   // ---------- állapot ----------
   const loadJ = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) || d; } catch { return d; } };
@@ -263,7 +265,12 @@
   }
 
   // ---------- megjelenítés ----------
-  const themeNext = () => { const c = localStorage.getItem('vb-theme') || 'auto', n = c === 'auto' ? 'light' : c === 'light' ? 'dark' : 'auto'; localStorage.setItem('vb-theme', n); if (n === 'auto') delete document.documentElement.dataset.theme; else document.documentElement.dataset.theme = n; toast('Téma: ' + { auto: 'automatikus', light: 'világos', dark: 'sötét' }[n]); };
+  const THEMES = [['auto', 'Automatikus'], ['light', 'Világos'], ['dark', 'Sötét']];
+  const themeGet = () => localStorage.getItem('vb-theme') || 'auto';
+  const themeSet = n => { localStorage.setItem('vb-theme', n); if (n === 'auto') delete document.documentElement.dataset.theme; else document.documentElement.dataset.theme = n; };
+  // a téma választója (Profil és súgó + Beállítások → Megjelenés)
+  const themeControl = () => { const box = h('div', { class: 'chips', role: 'group', 'aria-label': 'Téma' });
+    const draw = () => box.replaceChildren(...THEMES.map(([k, l]) => h('button', { class: 'chip', type: 'button', 'aria-pressed': themeGet() === k ? 'true' : 'false', onclick: () => { themeSet(k); draw(); } }, l))); draw(); return box; };
   const initials = n => (n || '?').trim().split(/\s+/).slice(0, 2).map(w => w[0]).join('').toUpperCase();
   const daysLeft = p => p.consignment_until ? Math.ceil((new Date(p.consignment_until + 'T00:00:00') - new Date(new Date().toDateString())) / 864e5) : null;
   const carName = p => p.vehicle ? [p.vehicle.make, p.vehicle.model].filter(Boolean).join(' ') || 'Ismeretlen autó' : 'Ismeretlen autó';
@@ -325,7 +332,10 @@
   const profileDialog = () => showDialog([h('h2', {}, 'Profil és súgó'),
     h('div', { class: 'prof' }, h('div', { class: 'avatar big', 'aria-hidden': 'true' }, initials(S.profile.name)),
       h('div', { style: 'min-width:0' }, h('b', {}, S.profile.name || 'Névtelen'), h('small', { style: 'display:block;color:var(--ink-2)' }, [ROLE_NAME[S.profile.role] || S.profile.role, S.user && S.user.email].filter(Boolean).join(' · ')))),
-    h('h3', { class: 'keys-h' }, 'Biztonság'),
+    h('h3', { class: 'keys-h' }, 'Megjelenés'), themeControl(),
+    canWrite() ? h('h3', { class: 'keys-h', style: 'margin-top:18px' }, 'Bővítmény') : null,
+    canWrite() ? h('button', { class: 'btn', type: 'button', onclick: () => { document.querySelectorAll('dialog[open]').forEach(d => d.close()); location.hash = '#/hahu'; } }, ico('download'), 'hasznaltauto.hu bővítmény') : null,
+    h('h3', { class: 'keys-h', style: 'margin-top:18px' }, 'Biztonság'),
     h('button', { class: 'btn', type: 'button', style: 'margin-bottom:10px', onclick: () => { document.querySelectorAll('dialog[open]').forEach(d => d.close()); renderSetPassword(null, 'change'); } }, 'Jelszó beállítása / módosítása'),
     h('p', { class: 'keys-intro' }, 'Ha 4 óráig nem használod az oldalt, magától kilépteti a fiókodat; a megnyitott személyes adatot (okmány) már 10 perc után bezárja. Ha elvesztetted valamelyik eszközödet, vagy másik gépen bejelentkezve hagytad, innen minden eszközről kiléphetsz.'),
     (() => { const b = h('button', { class: 'btn', type: 'button', onclick: () => { if (b.dataset.arm) return signOutEverywhere(); b.dataset.arm = '1'; b.textContent = 'Biztosan? Kilépés minden eszközről'; setTimeout(() => { if (b.isConnected) { delete b.dataset.arm; b.textContent = 'Kilépés minden eszközről'; } }, 4000); } }, 'Kilépés minden eszközről'); return b; })(),
@@ -361,12 +371,11 @@
       e.currentTarget.setAttribute('aria-expanded', open); e.currentTarget.dataset.tip = open ? 'Összecsukás' : 'Kinyitás'; railTipHide(); } }, ico('panel'));
     const nav = h('nav', { class: 'rail', 'aria-label': 'Fő menü' },
       h('div', { class: 'rtop' }, h('div', { class: 'logo-mark' }, h('span', { class: 'rvb' }, 'VB'), h('span', { class: 'rlab' }, 'VehicleBuddy')), toggle),
-      NAV.filter(n => role() !== 'inspector' || INSPECTOR_NAV.includes(n[0])).flatMap(([k, label, ic, live, ext]) => [
+      NAV.filter(n => !n[5] && (role() !== 'inspector' || INSPECTOR_NAV.includes(n[0]))).flatMap(([k, label, ic, live, ext]) => [
         RAIL_GROUPS[k] ? h('div', { class: 'rgrp' }, lab(RAIL_GROUPS[k])) : null,
         h('a', { href: ext || '#/' + k, 'aria-current': cur === k ? 'page' : null, 'data-tip': label, 'aria-label': label }, ico(ic), lab(label))]),
       h('div', { class: 'sp' }),
       isAdmin() ? h('a', { class: 'rl', href: '#/settings', 'aria-current': cur === 'settings' ? 'page' : null, 'data-tip': 'Beállítások', 'aria-label': 'Beállítások' }, ico('settings'), lab('Beállítások')) : null,
-      h('button', { class: 'rl', 'data-tip': 'Téma váltása', 'aria-label': 'Téma váltása', onclick: themeNext }, ico('moon'), lab('Téma')),
       h('button', { class: 'rl', 'data-tip': 'Kilépés', 'aria-label': 'Kilépés', onclick: signOut }, ico('out'), lab('Kilépés')),
       h('button', { class: 'rl rprof', 'data-tip': 'Profil és súgó', 'aria-label': 'Profil és súgó', onclick: profileDialog }, h('span', { class: 'avatar', 'aria-hidden': 'true' }, initials(S.profile.name)), lab(S.profile.name || 'Profil')));
     nav.addEventListener('pointerover', e => { const t = e.target.closest('[data-tip]'); if (t) railTipShow(t); });
@@ -1009,7 +1018,7 @@
   const httpsUrl = v => { try { const u = new URL(v); return u.protocol === 'https:' ? u.href : null; } catch (e) { return null; } };
   function loadHahuInfo() {
     if (S.hahuInfo !== undefined) return; S.hahuInfo = null;
-    fetch('letoltes/bovitmeny.json', { cache: 'no-cache' }).then(r => r.ok ? r.json() : null).then(j => { S.hahuInfo = j; S.hahuDone = true; if ((location.hash.slice(2) || defaultRoute()) === 'hahu') renderBody(); }).catch(() => { S.hahuDone = true; if ((location.hash.slice(2) || defaultRoute()) === 'hahu') renderBody(); });
+    fetch('letoltes/bovitmeny.json', { cache: 'no-cache' }).then(r => r.ok ? r.json() : null).then(j => { S.hahuInfo = j; S.hahuDone = true; if (['hahu', 'settings'].includes(location.hash.slice(2) || defaultRoute())) renderBody(); }).catch(() => { S.hahuDone = true; if (['hahu', 'settings'].includes(location.hash.slice(2) || defaultRoute())) renderBody(); });
   }
   function hahuView() {
     loadHahuInfo();
@@ -1023,6 +1032,9 @@
           ready ? h('a', { class: 'btn primary', href: url, download: ext ? null : info.file, target: ext ? '_blank' : null, rel: 'noopener noreferrer' }, ico('download'), 'Bővítmény letöltése' + (ver ? ' (' + ver + ')' : ''))
             : h('button', { class: 'btn', disabled: true, 'aria-disabled': 'true' }, ico('download'), 'Bővítmény letöltése'),
           !ready ? h('small', { style: 'color:var(--ink-2)' }, S.hahuDone ? 'A letöltési csomag most nem érhető el.' : 'Betöltés…') : null),
+        ready && info && !ext ? h('div', { class: 'dragtile', draggable: 'true', title: 'Húzd a Chrome bővítmények oldalára (chrome://extensions)',
+          ondragstart: e => { e.dataTransfer.effectAllowed = 'copy'; e.dataTransfer.setData('DownloadURL', 'application/zip:' + info.file + ':' + new URL(url, location.href).href); } },
+          ico('download'), h('div', {}, h('b', {}, 'Húzd át a Chrome-ba'), h('small', {}, 'A chrome://extensions oldalon (Fejlesztői mód bekapcsolva) ejtsd a csempét az oldalra: a Chrome telepíti. Ha nem megy, használd a letöltést és az alábbi lépéseket.'))) : null,
         ready && info && !ext ? h('small', { style: 'color:var(--ink-2);overflow-wrap:anywhere' }, `${(info.size / 1024).toFixed(0)} kB · SHA-256: ${info.sha256}`) : null,
         h('p', { style: 'margin:0;padding:10px 12px;border-radius:var(--r-sm);background:var(--st-part-bg);color:var(--st-part-fg);line-height:1.45' }, h('b', {}, 'Béta: '), 'a valódi hasznaltauto.hu oldalon még nem próbáltuk. Az első használatkor nézd át az összes kitöltött mezőt, mielőtt feladod a hirdetést, és jelezd, ha valami eltér.'),
         c.note ? h('p', { style: 'margin:0;padding:10px 12px;border-radius:var(--r-sm);background:var(--surface-2)' }, c.note) : null),
@@ -1106,6 +1118,38 @@
     dlg.addEventListener('close', () => dlg.remove()); document.body.append(dlg); upd(); dlg.showModal(); ta.focus();
   }
   const lines = t => [...new Set(t.split('\n').map(x => x.trim()).filter(Boolean))];
+  // Listaszerkesztő: soronként egy mező, Enter = új sor alá, üres sorban Backspace = törlés, ↑ / × gombok, + gomb; a végén opcionális zárolt tétel („Egyéb”)
+  function listEditor(items, { label, fixedLast } = {}) {
+    const box = h('div', { class: 'le', role: 'group', 'aria-label': label || 'Lista' }), rows = h('div', { class: 'le-rows' });
+    const add = (v = '', at = null, focus = false) => {
+      const inp = h('input', { value: v, autocomplete: 'off', 'aria-label': (label || 'Tétel') + ' tétele', placeholder: 'Új tétel' });
+      const row = h('div', { class: 'le-row' }, inp,
+        h('button', { class: 'icon-btn', type: 'button', title: 'Feljebb', 'aria-label': 'Feljebb', onclick: () => { const pr = row.previousElementSibling; if (pr) rows.insertBefore(row, pr); inp.focus(); } }, ico('up')),
+        h('button', { class: 'icon-btn', type: 'button', title: 'Törlés', 'aria-label': 'Tétel törlése', onclick: () => { const nx = row.nextElementSibling || row.previousElementSibling; row.remove(); if (nx) nx.querySelector('input').focus(); } }, ico('x')));
+      inp.addEventListener('keydown', e => {
+        if (e.key === 'Enter') { e.preventDefault(); if (inp.value.trim()) add('', row, true); }
+        else if (e.key === 'Backspace' && !inp.value) { const pr = row.previousElementSibling; if (pr) { e.preventDefault(); row.remove(); pr.querySelector('input').focus(); } }
+      });
+      if (at) at.after(row); else rows.append(row);
+      if (focus) inp.focus();
+    };
+    items.forEach(v => add(v));
+    box.append(rows, h('div', { class: 'le-foot' }, h('button', { class: 'btn sm', type: 'button', onclick: () => add('', rows.lastElementChild, true) }, ico('plus'), 'Új tétel'),
+      fixedLast ? h('small', {}, `Az „${fixedLast}” mindig a lista végén marad.`) : null));
+    return { el: box, value: () => [...new Set([...rows.querySelectorAll('input')].map(i => i.value.trim()).filter(Boolean))] };
+  }
+  // Harmonika a Beállításokban: natív <details>, a nyitott szakaszok megmaradnak (localStorage['vb-acc'])
+  const accOpen = () => loadJ('vb-acc', ['felhasznalok-es-szerepkorok']);
+  const accId = t => t.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+  function accordion(title, hint, ...kids) {
+    const id = accId(title);
+    const d = h('details', { class: 'acc', 'data-acc': id }, h('summary', {}, h('span', { class: 'acc-t' }, title), h('span', { class: 'acc-meta' }), ico('chev')),
+      h('div', { class: 'acc-b' }, hint ? h('p', { class: 'acc-hint' }, hint) : null, ...kids));
+    if (accOpen().includes(id)) d.open = true;
+    d.addEventListener('toggle', () => { const cur = accOpen().filter(x => x !== id); if (d.open) cur.push(id); localStorage.setItem('vb-acc', JSON.stringify(cur)); });
+    return d;
+  }
+  const accMeta = (d, t) => { d.querySelector('.acc-meta').textContent = t || ''; return d; };
   const ROLE_NAME = { admin: 'Adminisztrátor', sales: 'Értékesítő', inspector: 'Felmérő', display: 'Kijelző (kivetítő)' };
   async function setRole(u, role) {
     if (u.id === S.user.id) return toast('A saját szerepkörödet nem módosíthatod (nehogy kizárd magad).');
@@ -1115,7 +1159,7 @@
   }
   function settingsView() {
     if (!isAdmin()) return noAccess('A beállításokat csak az adminisztrátor éri el.');
-    const card = (title, hint, ...kids) => h('div', { class: 'card', style: 'padding:16px;display:grid;grid-template-columns:minmax(0,1fr);gap:12px;align-content:start' }, h('div', {}, h('h3', { style: 'font-size:14px' }, title), hint ? h('small', { style: 'color:var(--ink-2)' }, hint) : null), ...kids);
+    const card = accordion;   // a Beállítások szakaszai harmonikák
     const fld = (l, el) => h('div', { class: 'field' }, h('label', {}, l), el);
     // felhasználók
     if (S.users == null && !S.usersErr) loadUsers();
@@ -1143,13 +1187,14 @@
       h('div', { class: 'grid2' }, fld('Cégnév', cf.name), fld('Adószám', cf.tax_no)), fld('Székhely', cf.address), h('div', { class: 'grid2' }, fld('Telefon', cf.phone), fld('E-mail', cf.email)),
       h('div', { style: 'display:flex;justify-content:flex-end' }, h('button', { class: 'btn primary', onclick: () => saveSetting('company', Object.fromEntries(Object.entries(cf).map(([k, el]) => [k, el.value.trim()]))) }, 'Mentés')));
     // listák
-    const ct = h('textarea', { rows: 9, 'aria-label': 'Költségtípusok' }, COST_TYPES.filter(x => x !== 'Egyéb').join('\n'));
-    const ls = h('textarea', { rows: 7, 'aria-label': 'Érdeklődő állapotok' }, STATUSES.join('\n'));
-    const listCard = card('Listák', 'Soronként egy tétel. A már rögzített költségek és állapotok a lista módosítása után is megmaradnak.',
-      fld('Költségtípusok (az „Egyéb” mindig a lista végén marad)', ct),
-      h('div', { style: 'display:flex;justify-content:flex-end' }, h('button', { class: 'btn', onclick: () => { const v = lines(ct.value); if (!v.length) return toast('Legalább egy költségtípus kell.'); saveSetting('list.cost_types', [...v.filter(x => x !== 'Egyéb'), 'Egyéb']); } }, 'Költségtípusok mentése')),
-      fld('Érdeklődők állapotai', ls),
-      h('div', { style: 'display:flex;justify-content:flex-end' }, h('button', { class: 'btn', onclick: () => { const v = lines(ls.value); if (!v.length) return toast('Legalább egy állapot kell.'); saveSetting('list.lead_statuses', v); } }, 'Állapotok mentése')));
+    const ct = listEditor(COST_TYPES.filter(x => x !== 'Egyéb'), { label: 'Költségtípus', fixedLast: 'Egyéb' }), ls = listEditor(STATUSES, { label: 'Érdeklődő állapota' });
+    const saveRow = (txt, fn) => h('div', { style: 'display:flex;justify-content:flex-end' }, h('button', { class: 'btn primary', onclick: fn }, txt));
+    const listCard = card('Listák', 'Az új tétel Enterrel vagy a + gombbal adható hozzá, a ↑ gombbal rendezhető, a × törli. A már rögzített költségek és állapotok a lista módosítása után is megmaradnak.',
+      h('div', { class: 'grid2', style: 'align-items:start;gap:24px' },
+        h('div', { style: 'display:grid;gap:12px' }, h('div', { class: 'field' }, h('label', {}, 'Költségtípusok'), ct.el),
+          saveRow('Költségtípusok mentése', () => { const v = ct.value(); if (!v.filter(x => x !== 'Egyéb').length) return toast('Legalább egy költségtípus kell.'); saveSetting('list.cost_types', [...v.filter(x => x !== 'Egyéb'), 'Egyéb']); })),
+        h('div', { style: 'display:grid;gap:12px' }, h('div', { class: 'field' }, h('label', {}, 'Érdeklődők állapotai'), ls.el),
+          saveRow('Állapotok mentése', () => { const v = ls.value(); if (!v.length) return toast('Legalább egy állapot kell.'); saveSetting('list.lead_statuses', v); }))));
     // funkciókapcsolók
     const ocrOn = S.settings['feature.cloud_ocr'] === true;
     const featCard = card('Funkciókapcsolók', 'Adatvédelmi okból ezt nem itt, hanem a jogi egyeztetés után, a fejlesztőkkel kapcsoljuk.',
@@ -1157,11 +1202,13 @@
         h('span', { class: 'pill ' + (ocrOn ? 'ask' : 'ok') }, ocrOn ? 'Be' : 'Ki')));
     // hasznaltauto.hu bővítmény: letöltési hivatkozás (https), verzió, megjegyzés
     const hx = hahuCfg(), hu = h('input', { value: hx.url || '', autocomplete: 'off', placeholder: 'https://…', 'aria-label': 'Letöltési hivatkozás' }), hv = h('input', { value: hx.version || '', autocomplete: 'off', placeholder: 'pl. 0.1', 'aria-label': 'Verzió' }), hn = h('textarea', { rows: 2, 'aria-label': 'Megjegyzés' }, hx.note || '');
-    const hahuCard = card('hasznaltauto.hu bővítmény', 'Ha kitöltöd a hivatkozást, az irodai felület „hasznaltauto.hu” oldalán megjelenik a letöltés gomb. Üresen hagyva az oldal „még nem elérhető” állapotot mutat.',
-      fld('Letöltési hivatkozás (https)', hu), h('div', { class: 'grid2' }, fld('Verzió', hv), fld('Megjegyzés a felhasználóknak', hn)),
-      h('div', { style: 'display:flex;justify-content:flex-end' }, h('button', { class: 'btn primary', onclick: () => {
-        const raw = hu.value.trim(), ok = !raw || httpsUrl(raw); if (!ok) return toast('A hivatkozásnak https:// címnek kell lennie.');
-        saveSetting('hahu.extension', raw ? { url: ok, version: hv.value.trim(), note: hn.value.trim() } : {}); } }, 'Mentés')));
+    const hahuCard = card('hasznaltauto.hu bővítmény', 'Letöltés és telepítés a Chrome-ba. A csomagot az irodai felület szolgálja ki; a lenti haladó beállítással másik hivatkozás is megadható.',
+      hahuView(),
+      h('details', { class: 'tpl-vers', style: 'margin-top:4px' }, h('summary', {}, 'Haladó: másik letöltési hivatkozás'),
+        h('div', { style: 'display:grid;gap:12px;margin-top:10px' }, fld('Letöltési hivatkozás (https; üresen a beépített csomag)', hu), h('div', { class: 'grid2' }, fld('Verzió', hv), fld('Megjegyzés a felhasználóknak', hn)),
+          saveRow('Mentés', () => { const raw = hu.value.trim(), ok = !raw || httpsUrl(raw); if (!ok) return toast('A hivatkozásnak https:// címnek kell lennie.');
+            saveSetting('hahu.extension', raw ? { url: ok, version: hv.value.trim(), note: hn.value.trim() } : {}); }))));
+    const themeCard = card('Megjelenés', 'A téma ezen az eszközön érvényes (a böngészőben tárolódik).', themeControl());
     // hirdetésleírás: az Auto26 záró blokkja (a hasznaltauto.hu „Leírás” mezőjébe kerülő szöveg végére); az app olvassa (settings['listing.description'])
     const ld = S.settings['listing.description'] || window.LEIRAS_DEFAULT || {};
     const lt = h('textarea', { rows: 14, spellcheck: 'false', 'aria-label': 'Záró blokk', style: 'width:100%;min-height:240px' }, ld.tail || ''),
@@ -1173,9 +1220,11 @@
       h('div', { style: 'display:flex;justify-content:flex-end;gap:8px' },
         h('button', { class: 'btn', onclick: () => { const d = window.LEIRAS_DEFAULT || {}; lt.value = d.tail || ''; li.checked = d.ids !== false; lint(); toast('Alapérték betöltve, mentsd el'); } }, 'Alapérték'),
         h('button', { class: 'btn primary', onclick: () => saveSetting('listing.description', { tail: lt.value.trim(), ids: li.checked }) }, 'Mentés')));
-    usersCard.style.gridColumn = '1 / -1'; // a felhasználói tábla széles: teljes sor
-    const tplCard = tplCardEl(card); tplCard.style.gridColumn = '1 / -1';
-    return h('div', { class: 'rgrid' }, usersCard, tplCard, descCard, coCard, hahuCard, featCard, listCard);
+    const tplCard = tplCardEl(card);
+    accMeta(usersCard, S.users ? S.users.length + ' felhasználó' : ''); accMeta(coCard, co.name || 'nincs kitöltve'); accMeta(listCard, COST_TYPES.length - 1 + ' költségtípus · ' + STATUSES.length + ' állapot');
+    accMeta(tplCard, S.tplAll ? CT_KINDS.filter(([k]) => S.tplAll.some(t => t.kind === k && t.active)).length + ' / ' + CT_KINDS.length + ' adatbázisban' : ''); accMeta(hahuCard, S.hahuInfo ? S.hahuInfo.version + ' · béta' : ''); accMeta(themeCard, (THEMES.find(([k]) => k === themeGet()) || THEMES[0])[1]);
+    accMeta(featCard, ocrOn ? 'felhős OCR: be' : 'felhős OCR: ki'); accMeta(descCard, '');
+    return h('div', { class: 'acc-list' }, usersCard, coCard, listCard, tplCard, descCard, hahuCard, themeCard, featCard);
   }
 
   // ---------- Riportok ----------
