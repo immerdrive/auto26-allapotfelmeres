@@ -369,7 +369,6 @@ input[type=date]::-webkit-datetime-edit,input[type=time]::-webkit-datetime-edit{
 
 /* Áttekintés (Ma) */
 .home{display:grid;gap:16px}
-.hhead{display:flex;align-items:center;gap:12px;flex-wrap:wrap}.hhead h2{font:800 22px/1.2 var(--font-display)}.hhead p{margin:2px 0 0;color:var(--ink-2);font-size:13px;text-transform:capitalize}
 .hgrid{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:16px;align-items:start}.hside{display:grid;gap:16px;min-width:0}
 .hcard{padding:16px;display:grid;gap:8px;min-width:0}.hcard h3{font-size:14px;display:flex;align-items:center;gap:8px}.hcard h3 span{color:var(--ink-2);font-weight:600;font-size:12px}
 .hlist{list-style:none;margin:0 -8px;padding:0;display:grid}
