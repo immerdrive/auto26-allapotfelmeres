@@ -205,6 +205,9 @@ Irodai fal-kijelző (nagy kijelzőre, csak olvasás). Admin és értékesítő �
 - **Események** (részletpanel, `calSection`): `calendar_events` (átadás / megtekintés / határidő / egyéb), hozzáadás és puha törlés; a változás a projekt naplójába kerül (`calendar`). A kivetítő „Ma / Holnap” panelje ezekből és a bizomány-lejáratokból áll.
 - Teszt: headless Chrome + `__VB_FAKE`, 1920×1080 és 1366×768, világos és sötét; a jogosultságot a `100_matrix.sql` naptár-esetei fedik.
 
+### Üres, hiba és jogosultság kártyák (`web/web.js`)
+`emptyCard(ikon, cím, szöveg, gomb, tónus)` az alap; `errCard(retry)` (hiba: offline-felismeréssel, „Újra” gomb, a `S.error` kis betűs részletként), `noAccess(szöveg)`, `noMatch()`. A `.empty .circle.bad` a hibához piros tónust ad. Új nézetben ezeket használd. Teszt: a kamu kliens `from('projects')` hibára cserélésével a hibakártya megjelenik.
+
 ### Áttekintés (`#/home`, `homeView`)
 A belépés utáni kezdőképernyő (`defaultRoute()`: admin / sales → `home`, felmérő → `projects`; minden `location.hash.slice(2) || …` ezt használja). Az adat a kivetítővel közös: `loadWallData()` (projektek, profilok, naptár, utolsó szakaszváltás, visszahívandó érdeklődők), a nézet megnyitásakor és percenként frissül (`W.homeAt`); közben skeleton. A „Rám vár” lista elemei: lejárt bizomány (prio 0) > beakadt (`isStuck`, 1) > lejáró ≤ 7 nap (2) > `next_step` (3). A tulajdonos-szűrő (`vb-home-mine`) a projekt `owner_id`-jára, az eseményeknél a projekt tulajdonosára szűr. Új menüpont: `NAV`/`RAIL_GROUPS`, a `GO` térkép `a` billentyűje. Személyes adat nincs a nézetben.
 

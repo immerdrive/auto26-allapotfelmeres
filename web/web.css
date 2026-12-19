@@ -379,3 +379,7 @@ input[type=date]::-webkit-datetime-edit,input[type=time]::-webkit-datetime-edit{
 .hwhy{display:flex;flex-wrap:wrap;gap:6px;justify-content:flex-end;max-width:55%}.hwhy .pill{max-width:100%;overflow:hidden;text-overflow:ellipsis}
 .hempty{margin:0;color:var(--ink-2);font-size:13px;padding:8px 0}
 @media(max-width:1100px){.hgrid{grid-template-columns:minmax(0,1fr)}}
+
+/* üres / hiba kártyák */
+.empty .circle.bad{background:var(--st-ask-bg);color:var(--st-ask-fg)}
+.empty .ebtns{display:grid;gap:8px;justify-items:center}.empty .errdetail{color:var(--ink-2);font-size:11px;max-width:420px;overflow-wrap:anywhere}
