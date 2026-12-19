@@ -7,7 +7,9 @@
 // forgalmi-teszt.html-ben a mezők helyét bejelölve), a sablon szerinti kis területeket külön, szűkített
 // karakterkészlettel is kiolvassuk, és az nyer.
 (() => {
-  const LIB = 'https://cdn.jsdelivr.net/npm/tesseract.js@7.0.0/dist/tesseract.min.js';
+  // a könyvtárak saját tárhelyről jönnek (vendor/, rögzített verzió; nincs külső CDN: CSP, GDPR)
+  const VENDOR = new URL('vendor/tesseract/', (document.currentScript && document.currentScript.src) || location.href).href;
+  const LIB = VENDOR + 'tesseract.min.js';
   const TPL_KEY = 'auto26-ocr-tpl2';   // (az első verzió sablonja – a kódmezők felismerése előtt – érvényét vesztette)
   const DBG = {};   // fejlesztéshez: DBG.zones = [] → a kiolvasott kivágások
   // az oldalt a magyar modell olvassa (feliratok); a kódszerű értékeket (VIN, rendszám, dátum, sablon-területek)
@@ -288,7 +290,7 @@
   const STAT = { 'loading tesseract core': 'Olvasóprogram betöltése', 'loading language traineddata': 'Nyelvi adatok betöltése', 'initializing api': 'Indítás', 'recognizing text': 'Szöveg felismerése' };
   let onProg = null;
   async function getWorker(lang = LANG) {
-    if (!workers[lang]) workers[lang] = (async () => { await loadLib(); return Tesseract.createWorker(lang, 1, { logger: m => onProg && onProg(STAT[m.status] || m.status, m.progress) }); })();
+    if (!workers[lang]) workers[lang] = (async () => { await loadLib(); return Tesseract.createWorker(lang, 1, { workerPath: VENDOR + 'worker.min.js', corePath: VENDOR, langPath: VENDOR.replace('tesseract/', 'tessdata/'), logger: m => onProg && onProg(STAT[m.status] || m.status, m.progress) }); })();
     return workers[lang];
   }
   async function done() { for (const k of Object.keys(workers)) { const w = await workers[k]; delete workers[k]; await w.terminate(); } }

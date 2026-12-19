@@ -1,0 +1,12 @@
+sha384-r59UU0xHS2KtIizUUu7HU4UClVg58FlosWz5aHjiWK6xcFTypF9rLh0OCV1fznRA  README.md
+sha384-6qZO6lryREJ+dPJtvG/S58G/8Jm3fc7nfePtV+qTf0t/8rQ5w2BoZQKibkUPIDki  html2canvas-pro.min.js
+sha384-qovJwSBbRDPP5cEjCp8S0UP66wrvnjaa60XMOGzTNanrThcrGfXfnZkvgY8N1KT3  jspdf.umd.min.js
+sha384-52qrr4g2otI6DO3GY9aVkrMvpcIQmZsUFXzMF3SqV/x7cWDxfdXmNBaNj1lio1MV  supabase.min.js
+sha384-JI+fraGAoc5GBGIliuqzHRnP1nJyrukg5ggNSBv/TO+YOVj+6Te6XXQOx7ia10xq  tessdata/eng.traineddata.gz
+sha384-7If4uA5aZCo0VesUxxDo6+l9shQRvGivCsd6AjriqEgAN6ycOpyjhdd0NQ5AStbm  tessdata/hun.traineddata.gz
+sha384-blLHPbhEzMhbFqhLL0ObAPojW2VbmJiRcofyz7TeJrcNgV73VVTAmRA4szJFu+B5  tesseract/LICENSE-tesseract.js
+sha384-ljppwjVnA7rpAU/v9enQiR6pXDStaEAYw9I+7ddiEynJcmDNnjHCmcvizBeO3cSA  tesseract/tesseract-core-lstm.wasm.js
+sha384-/8lT8Rpy0sk4iWEyUA0rKewXOiWu/nV0JjVCd2vMw2nlpqBsk1/6GttRwex7g/S8  tesseract/tesseract-core-relaxedsimd-lstm.wasm.js
+sha384-1PHRxr8cs/w6IDh6HZYHEHS+Li9cfjahWYKnioD1xvjs7wZD20qpwhD2+ZvhDmHU  tesseract/tesseract-core-simd-lstm.wasm.js
+sha384-2BQ3U3OdKOb0Uczxqr41I9UvZkzr4V9Hv8uSzMMZAlmhsFClvdZX5wi5fDCzG+tM  tesseract/tesseract.min.js
+sha384-iUyp1FxLBc4DYaSwxT1/G6elMdSh3vvQffNSmMiySoXDpk2XfS9ZcM4RjPSiqiw3  tesseract/worker.min.js

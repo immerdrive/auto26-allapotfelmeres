@@ -1448,7 +1448,7 @@ function ocrReview(res) {
 
 // az app maga készít PDF-et a #printdoc oldalaiból (html2canvas-pro + jsPDF, első használatkor töltődnek
 // be, utána a service worker offline is adja), és a megosztás-lapot kínálja (Nyomtatás, Fájlokba mentés…).
-const PDF_LIBS = ['https://cdn.jsdelivr.net/npm/html2canvas-pro@2.6.6/dist/html2canvas-pro.min.js', 'https://cdn.jsdelivr.net/npm/jspdf@4.2.1/dist/jspdf.umd.min.js'];
+const PDF_LIBS = ['vendor/html2canvas-pro.min.js', 'vendor/jspdf.umd.min.js'];
 const isStandalone = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
 const loadScript = src => new Promise((ok, no) => {
   const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = () => { s.remove(); no(new Error('betöltés: ' + src)); }; document.head.append(s);
