@@ -1,6 +1,6 @@
 # Letisztultabb, keret nélküli irány – terv (jóváhagyásra)
 
-Állapot: **terv, kód még nincs.** Kiindulás: az irodai felület minden szintje doboz és keret (`.card` 1 px vonallal, táblasorok vonalakkal, mezők kerettel, gombok kerettel, chipek kerettel, kártya a kártyában). Ettől unalmas és zsúfolt. Cél: kevesebb vonal és doboz, a rendet a **tónus, a térköz és a tipográfia** adja.
+Állapot: **1. lépés kész (2026-12-19): tokenek + alap komponensek az egész irodai felületen** (a döntések: egyben az egész irodai felületre; finom mezőháttér; a Kivetítő és a pilot app marad a mai stílusban, ha tetszik az új, utólag igazítjuk). A többi szakasz a 4. pont szerint. Kiindulás: az irodai felület minden szintje doboz és keret (`.card` 1 px vonallal, táblasorok vonalakkal, mezők kerettel, gombok kerettel, chipek kerettel, kártya a kártyában). Ettől unalmas és zsúfolt. Cél: kevesebb vonal és doboz, a rendet a **tónus, a térköz és a tipográfia** adja.
 
 ## 1. Alapelvek
 1. **Tónus a keret helyett.** Három felületszint: `--bg` (oldal) → `--surface` (kártya, nincs vonala) → `--surface-2` (kitöltések: mező, tonális gomb, hover). Sötétben ugyanez, szénszürke lépcsővel.
@@ -50,3 +50,8 @@
 1. Az 1. lépés (tokenek + alap) egyben menjen az egész irodai felületre, vagy előbb csak a Beállítások (mintalap), és a döntés után terjesztjük?
 2. Mekkora legyen a kitöltött mezők tónuslépcsője: finom (modern, de a kontraszt határán) vagy érezhetően sötétebb (biztosan látható)?
 3. A Kivetítő és a pilot app maradjon-e a mai, kártyás stílusban?
+
+## 7. Megvalósult (1. lépés) és mért értékek
+- Új tokenek: `--fill`, `--fill-hover`, `--hair` (világos, sötét, automatikus sötét). A `--line` változatlan, mert a pilot app és a Kivetítő használja.
+- `web/web.css`: kártya, harmonika, mező, gomb, chip, tábla, kanban-kártya, lista-sor, részletpanel keret nélkül; a Kivetítő (`.w*`) és a nyomtatás/A4 előnézet érintetlen.
+- **Kontraszt (mért):** a kitöltött mező és a kártya közt világosban 1,17:1, sötétben 1,19:1; ez a WCAG 1.4.11 3:1-je alatt van, **ezt a döntés tudatosan vállalja** (finom opció). A mezők azonosítását a mindig látható címke, a kitöltött háttér és a 2 px-es fókuszgyűrű adja. Ha a használatban nem elég (iPad, napfény), a második opció jön: sötétebb mezőháttér (`--fill` ≈ `#DDE2EF` világosban), csak a tokent kell átírni.

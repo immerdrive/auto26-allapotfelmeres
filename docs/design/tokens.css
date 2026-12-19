@@ -28,6 +28,9 @@
   --bg: #F6F7FB;
   --surface: #FFFFFF;
   --surface-2: #EEF1F8;
+  --fill: #EAEDF6;        /* kitöltés: mező, tonális gomb, chip (keret helyett); az irodai felület */
+  --fill-hover: #E1E5F1;
+  --hair: #EDEFF6;        /* a ritka hajszálvonal (táblafejléc) */
   --line: #E6E9F2;
   --ink: #12143A;
   --ink-2: #626887;
@@ -64,6 +67,9 @@
   --bg: #0E0F11;
   --surface: #17181B;
   --surface-2: #1F2124;
+  --fill: #25272C;
+  --fill-hover: #2D2F35;
+  --hair: #24262A;
   --line: #2A2C31;
   --ink: #ECEDEF;
   --ink-2: #9A9EA6;
@@ -91,7 +97,7 @@
 
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
-    --bg: #0E0F11; --surface: #17181B; --surface-2: #1F2124; --line: #2A2C31;
+    --bg: #0E0F11; --surface: #17181B; --surface-2: #1F2124; --fill: #25272C; --fill-hover: #2D2F35; --hair: #24262A; --line: #2A2C31;
     --ink: #ECEDEF; --ink-2: #9A9EA6; --brand: #ECEDEF; --on-brand: #0E0F11;
     --tint: #25272C; --tint-border: #3A3D44; --tint-ink: #E7E9ED; --link: #C9CDD4; --rail: #08090A;
     --st-ok-bg: #0F3F2A;   --st-ok-fg: #7EE6AE;
