@@ -383,17 +383,38 @@
       canWrite() ? h('button', { class: 'btn primary', onclick: newProject }, ico('plus'), 'Új projekt') : null);
     return h('div', {}, chips, S.view === 'kanban' ? kanban(list) : table(list));
   }
+  // a szakasz-haladás sávja (8 szakasz): elkészült = halvány, aktuális = teli, hátralévő = üres
+  function stageBar(p) {
+    const at = STAGES.findIndex(([k]) => k === p.stage);
+    return h('div', { class: 'pbar', role: 'img', 'aria-label': `${at + 1}. szakasz a ${STAGES.length}-ból: ${STAGE_NAME[p.stage]}` }, STAGES.map((_, i) => h('i', { class: i < at ? 'd' : i === at ? 'c' : '' })));
+  }
+  // az utolsó szakaszváltás ideje (a „N napja itt” és a beakadás jelzéséhez): egyszer töltjük be, a kivetítővel közös
+  async function loadStageAt() {
+    if (W.stageLoaded || W.stageLoading) return; W.stageLoading = true;
+    try {
+      const r = await sb.from('project_events').select('project_id,at').eq('type', 'stage').order('at', { ascending: false }).limit(5000);
+      if (r.error) throw new Error(r.error.message);
+      W.stageAt = {}; (r.data || []).forEach(e => { if (!W.stageAt[e.project_id]) W.stageAt[e.project_id] = e.at; });
+      W.stageLoaded = true; if ((location.hash.slice(2) || 'projects') === 'projects') renderBody();
+    } catch (e) { console.warn('szakaszidők', e.message); } finally { W.stageLoading = false; }
+  }
   function table(list) {
     if (!list.length) return h('div', { class: 'card empty' }, h('h3', {}, 'Nincs találat'), h('p', {}, 'Módosítsd a keresést vagy a szűrőt.'));
-    return h('div', { class: 'card', style: 'overflow-x:auto' }, h('table', {},
-      h('thead', {}, h('tr', {}, [['car', 'Autó'], ['seller', 'Eladó'], ['stage', 'Szakasz'], ['due', 'Határidő'], ['owner', 'Felelős']].map(([k, t]) => sortTh('projects', k, t)), sortTh('projects', 'price', 'Listaár', 'num'))),
-      h('tbody', {}, sortRows('projects', list, PROJ_SORT).map(p => h('tr', { tabindex: 0, 'aria-selected': S.sel === p.id, onclick: () => openDrawer(p.id), onkeydown: e => { if (e.key === 'Enter') openDrawer(p.id); } },
-        h('td', {}, h('b', {}, carName(p)), h('small', {}, [p.vehicle && p.vehicle.plate, p.vehicle && p.vehicle.year].filter(Boolean).join(' · ') || 'rendszám nélkül')),
-        h('td', {}, p.seller ? p.seller.name : '–'),
-        h('td', {}, h('span', { class: 'pill ' + STAGE_PILL[p.stage] }, STAGE_NAME[p.stage])),
-        h('td', {}, deadline(p) || '–'),
-        h('td', {}, (S.profiles[p.owner_id] || {}).name || '–'),
-        h('td', { class: 'num' }, money(p.list_price)))))));
+    loadStageAt();
+    return h('div', { class: 'card', style: 'overflow-x:auto' }, h('table', { class: 'ptable' },
+      h('thead', {}, h('tr', {}, sortTh('projects', 'car', 'Autó'), sortTh('projects', 'seller', 'Eladó'), sortTh('projects', 'stage', 'Szakasz'), h('th', {}, 'Következő lépés'), sortTh('projects', 'due', 'Határidő'), sortTh('projects', 'owner', 'Felelős'), sortTh('projects', 'price', 'Listaár', 'num'))),
+      h('tbody', {}, sortRows('projects', list, PROJ_SORT).map(p => {
+        const open = p.status === 'active' && p.stage !== 'closed', stuck = open && W.stageLoaded && isStuck(p), owner = (S.profiles[p.owner_id] || {}).name;
+        return h('tr', { class: stuck ? 'stuck' : null, tabindex: 0, 'aria-selected': S.sel === p.id, onclick: () => openDrawer(p.id), onkeydown: e => { if (e.key === 'Enter') openDrawer(p.id); } },
+          h('td', {}, h('b', {}, carName(p)), h('small', {}, [p.vehicle && p.vehicle.plate, p.vehicle && p.vehicle.year].filter(Boolean).join(' · ') || 'rendszám nélkül')),
+          h('td', {}, p.seller ? p.seller.name : '–'),
+          h('td', { class: 'stagecell' }, h('div', { class: 'sc1' }, h('span', { class: 'pill ' + STAGE_PILL[p.stage] }, STAGE_NAME[p.stage]),
+            open && W.stageLoaded ? h('small', { class: stuck ? 'bad' : null, title: stuck ? 'A szokásosnál tovább ugyanebben a szakaszban' : null }, (stuck ? '⏱ ' : '') + stageDays(p) + ' napja') : null), stageBar(p)),
+          h('td', { class: 'nextcell', title: p.next_step || null }, p.next_step || h('span', { class: 'none' }, '–')),
+          h('td', {}, deadline(p) || '–'),
+          h('td', {}, owner ? h('span', { class: 'who' }, h('span', { class: 'mono sm', 'aria-hidden': 'true' }, initials(owner)), firstName(p.owner_id)) : '–'),
+          h('td', { class: 'num' }, money(p.list_price)));
+      }))));
   }
   function kanban(list) {
     return h('div', { class: 'kanban' }, STAGES.map(([k, l]) => {

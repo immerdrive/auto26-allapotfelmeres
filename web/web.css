@@ -334,3 +334,15 @@ input[type=date]::-webkit-datetime-edit,input[type=time]::-webkit-datetime-edit{
 .wpanel li.bad b{color:var(--st-ask-fg)}.wpanel li.warn b{color:var(--warn-fg)}
 .wempty{color:var(--ink-2);font-size:.9em;margin:.2em}
 @media (max-width:1100px){.wmain{grid-template-columns:minmax(0,1fr)}.wside{display:none}.wkpis{display:none}.whead{grid-template-columns:minmax(0,1fr) auto auto}}
+
+/* Projektek lista: haladássáv, következő lépés, felelős monogram, beakadt sor */
+.ptable td{height:64px}
+.ptable .stagecell{min-width:150px}
+.sc1{display:flex;align-items:center;gap:8px}.sc1 small{color:var(--ink-2);font-size:12px}.sc1 small.bad{color:var(--st-part-fg);font-weight:700}
+.pbar{display:flex;gap:2px;margin-top:7px;max-width:132px}
+.pbar i{flex:1;height:5px;border-radius:var(--r-pill);background:var(--line)}
+.pbar i.d{background:color-mix(in srgb,var(--brand) 38%,var(--line))}.pbar i.c{background:var(--brand)}
+.ptable .nextcell{max-width:220px;color:var(--ink)}.ptable .nextcell .none{color:var(--ink-2)}
+.who{display:inline-flex;align-items:center;gap:8px}
+.mono.sm{width:26px;height:26px;font-size:10px}
+.ptable tr.stuck td:first-child{box-shadow:inset 3px 0 0 var(--st-part-fg)}

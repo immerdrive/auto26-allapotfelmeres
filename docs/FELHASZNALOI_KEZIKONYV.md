@@ -126,6 +126,7 @@ Az autók listája és követése.
 - **Lista vagy Kanban:** a *Lista / Kanban* kapcsolóval. A Kanban nyolc oszlopa a nyolc szakasz; **egy kártyát átfogva szakaszt váltasz** (csak értékesítő és admin).
 - **Szűrés és keresés:** a szakasz-gombokkal, és a keresővel (rendszám, autó, alvázszám, eladó neve).
 - **Határidő:** a bizomány lejáratát színes jelzés mutatja (lejárt / hamarosan / van idő).
+- **Szakasz és haladás:** a *Szakasz* oszlopban a szakasz neve mellett látszik, hány napja áll ott az autó, alatta egy 8 szakaszos sáv mutatja, hol tart a folyamatban. Ha egy autó a szokásosnál tovább ugyanabban a szakaszban áll, a sor bal szélén sárga jelzés és ⏱ látszik (a küszöbök szakaszonként mások, pl. Felkészítés 10 nap, Értékesítés 30 nap). A *Következő lépés* oszlop a részletpanelen megadott teendőt mutatja, a *Felelős* mellett monogram van.
 - **Részletpanel:** egy sorra vagy kártyára kattintva jobb oldalon nyílik: rendszám, alvázszám, eladó, szakasz, felelős, a bizomány kezdete és lejárata, listaár, következő lépés és a **napló**. A módosítások maguktól mentődnek, és bekerülnek a naplóba; jegyzetet is írhatsz.
 - **Új projekt:** az *Új projekt* gomb. Add meg az alvázszámot (a rendszer ellenőrzi; egy autónak egyszerre egy aktív projektje lehet), a rendszámot, a márkát és típust, és az eladót.
 - **Lezárás:** a szakaszt *Lezárás*-ra állítva a projekt lezárul. **A lezárás dátumától számít az eladó személyes okmányadatának 90 napos törlési ideje** (lásd az Adatvédelem fejezetet). Az újranyitás ezt visszavonja.
