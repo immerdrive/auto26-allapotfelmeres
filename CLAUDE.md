@@ -3,7 +3,7 @@
 ## VehicleBuddy: a pilot továbbfejlesztése (2026-12-14-től)
 A pilot az Auto26 teljes ügyviteli rendszerévé (VehicleBuddy) bővül: iOS-app (Capacitor) + irodai webes felület, közös háttérrel. Az élő terv, a kérdések és a funkcióazonosítók a „VehicleBuddy projektterv” artifactban vannak; ha a dokumentumok eltérnek tőle, az érvényes.
 
-**Olvasd el először:** `docs/DESIGN.md` (design, elrendezések, átállási sorrend), `docs/design/tokens.css` (az egyetlen forrás színre, sugárra, betűre), `docs/SPEC.md` (funkcióazonosítók), `docs/ARCHITEKTURA.md` (rétegek, hosting, adatvédelem, integrációk, nyitott döntések), `docs/SEMA.md` (adatmodell-terv, jóváhagyásra). `docs/LLM_TERV.md` (helyi LLM terv, Mac mini; jóváhagyásra, még nincs kód).
+**Olvasd el először:** `docs/DESIGN.md` (design, elrendezések, átállási sorrend), `docs/design/tokens.css` (az egyetlen forrás színre, sugárra, betűre), `docs/SPEC.md` (funkcióazonosítók), `docs/ARCHITEKTURA.md` (rétegek, hosting, adatvédelem, integrációk, nyitott döntések), `docs/SEMA.md` (adatmodell-terv, jóváhagyásra). `docs/LLM_TERV.md` (helyi LLM terv, Mac mini; jóváhagyásra, még nincs kód). `docs/MFA_TERV.md` (kétlépcsős belépés terve; jóváhagyásra, még nincs kód).
 
 **Munkamód**
 - Egy szakasz = egy ág (`design/<szakasz>`, `db/…`, `web/…`, `ios/…`), kis commitokkal; a commit üzenet a funkcióazonosítóval kezdődik: `a-lap: gumik képernyő`.
