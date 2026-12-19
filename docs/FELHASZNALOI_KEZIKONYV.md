@@ -125,8 +125,8 @@ Számítógép böngészőjében (min. 1280 px szélesség ajánlott). Bal oldal
 
 ### 4.0 Áttekintés (a kezdőképernyő)
 Belépés után ez az oldal nyílik (a felmérőknek a Projektek). Azt mutatja, **mi vár rád ma**.
-- **Az enyémek / Mindenki:** a kapcsolóval átválthatsz a saját autóidról az egész iroda képére; a program megjegyzi.
-- **Számok:** hány aktív autód van, mennyi a beakadt (a szokásosnál tovább áll ugyanabban a szakaszban), hány bizomány jár le 7 napon belül, és mennyi a mai teendő.
+- Az oldal az **egész iroda** képét mutatja; az *Új projekt* gomb a felső sávban van.
+- **Számok:** hány aktív autó van, mennyi a beakadt (a szokásosnál tovább áll ugyanabban a szakaszban), hány bizomány jár le 7 napon belül, és mennyi a mai teendő.
 - **Szakasz-gombok:** egy szakaszra kattintva a Projektek listán csak az ott lévő autókat látod.
 - **Rám vár:** a legsürgősebb elöl: lejárt bizomány, beakadt autó, lejáró bizomány, majd a megadott következő lépések. A sorra kattintva megnyílik az autó részletpanelje.
 - **Ma / Holnap:** az átadások, megtekintések és határidők (a részletpanel *Események* szakaszában rögzíted őket), és a ma lejáró bizományok. Személyes adat (eladó neve, telefon) nincs az oldalon.
