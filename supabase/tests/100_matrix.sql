@@ -76,6 +76,7 @@ declare
     ['projekt olvasás (másé)',  format('select 1 from public.projects where id = %L', P2),                    'NNN++N'],
     ['projekt létrehozás',      format('insert into public.projects (vehicle_id) values (%L)', V1),           'DDD++D'],
     ['projekt módosítás',       format('update public.projects set next_step = ''x'' where id = %L', P1),     'NNN++N'],
+    ['projekt visszaadás (új oszlopok)', format('update public.projects set status = ''returned'', stage = ''closed'', closed_at = now(), returned_at = now(), return_by = ''seller'', start_price = 1, consignment_days = 60 where id = %L', P1), 'NNN++N'],
     ['projekt törlés',          format('delete from public.projects where id = %L', P1),                      'NNNNNN'],
     ['pénzügy olvasás',         'select 1 from public.project_finance',                                       'NNNN+N'],
     ['pénzügy írás',            format('insert into public.project_finance (project_id) values (%L)', P2),    'DDDD+D'],
