@@ -476,7 +476,7 @@
     const days = all.map(stockDays);
     const priced = all.filter(p => p.list_price != null);
     const avg = days.length ? Math.round(days.reduce((a, b) => a + b, 0) / days.length) : null;
-    const stat = (label, value, hint) => h('div', { class: 'card stat' }, h('small', {}, label), h('b', {}, value), hint ? h('small', {}, hint) : null);
+    const stat = (label, value, hint, tone) => h('div', { class: 'card stat' + (tone ? ' ' + tone : '') }, h('small', {}, label), h('b', {}, value), hint ? h('small', {}, hint) : null);
     const cards = h('div', { class: 'stats' },
       stat('Készleten', String(all.length), 'felkészítéstől az üzletkötésig'),
       stat('Készletérték', money(priced.reduce((a, p) => a + Number(p.list_price), 0)), priced.length === all.length ? 'listaár alapján' : `listaár alapján, ${all.length - priced.length} autónak nincs ára`),
@@ -1086,7 +1086,7 @@
   function barList(items, fmt = String) {
     const max = Math.max(1, ...items.map(i => i[1]));
     if (!items.length || items.every(i => !i[1])) return h('p', { style: 'margin:0;color:var(--ink-2)' }, 'Nincs adat ebben az időszakban.');
-    return h('div', { class: 'bars' }, items.map(([l, v, sub]) => h('div', { class: 'bar' }, h('span', { class: 'bl' }, l), h('div', { class: 'bt', role: 'img', 'aria-label': `${l}: ${fmt(v)}` }, h('i', { style: `width:${Math.max(v ? 2 : 0, v / max * 100)}%` })), h('b', {}, fmt(v)), sub ? h('small', {}, sub) : null)));
+    return h('div', { class: 'bars' }, items.map(([l, v, sub, tone]) => h('div', { class: 'bar' + (tone ? ' ' + tone : '') }, h('span', { class: 'bl' }, l), h('div', { class: 'bt', role: 'img', 'aria-label': `${l}: ${fmt(v)}` }, h('i', { style: `width:${Math.max(v ? 2 : 0, v / max * 100)}%` })), h('b', {}, fmt(v)), sub ? h('small', {}, sub) : null)));
   }
   function reportsView() {
     if (!canWrite()) return h('div', { class: 'card empty' }, h('h3', {}, 'Nincs jogosultság'), h('p', {}, 'A riportok az értékesítők és az adminisztrátorok számára érhetők el.'));
@@ -1101,11 +1101,11 @@
     const times = closed.filter(p => p.consignment_start).map(p => Math.max(0, Math.round((new Date(p.closed_at) - new Date(p.consignment_start + 'T00:00:00')) / dayMs)));
     const avgClose = times.length ? Math.round(times.reduce((a, b) => a + b, 0) / times.length) : null;
     const expired = active.filter(p => { const x = daysLeft(p); return x != null && x < 0; }).length, soon = active.filter(p => { const x = daysLeft(p); return x != null && x >= 0 && x <= 7; }).length;
-    const stat = (label, value, hint) => h('div', { class: 'card stat' }, h('small', {}, label), h('b', {}, value), hint ? h('small', {}, hint) : null);
+    const stat = (label, value, hint, tone) => h('div', { class: 'card stat' + (tone ? ' ' + tone : '') }, h('small', {}, label), h('b', {}, value), hint ? h('small', {}, hint) : null);
     const cards = h('div', { class: 'stats' }, stat('Aktív projekt', String(active.length), `${stock.length} autó készleten`), stat('Lezárt az időszakban', String(closed.length), avgClose == null ? 'nincs lezárt autó' : `átlag ${avgClose} nap a bizomány kezdetétől`),
-      stat('Lejárt bizomány', String(expired), expired ? 'a határidő után még aktív' : 'nincs'), stat('7 napon belül lejár', String(soon), 'az aktív projektek közül'));
+      stat('Lejárt bizomány', String(expired), expired ? 'a határidő után még aktív' : 'nincs', expired ? 'bad' : ''), stat('7 napon belül lejár', String(soon), 'az aktív projektek közül', soon ? 'warn' : ''));
     // tölcsér: hány projekt van most az egyes szakaszokban (az aktívak, a lezárásnál az időszakban lezártak)
-    const funnel = STAGES.map(([k, l]) => [l, k === 'closed' ? closed.length : active.filter(p => p.stage === k).length]);
+    const funnel = STAGES.map(([k, l]) => [l, k === 'closed' ? closed.length : active.filter(p => p.stage === k).length, '', k === 'closed' ? 'ok' : '']);
     const stuck = active.filter(p => STOCK_STAGES.includes(p.stage) && stockDays(p) > STALE_DAYS).length;
     // érdeklődők: forrás szerint az időszakban létrejöttek
     const leads = (S.contacts || []).filter(c => inPeriod(c.created_at, d));
@@ -1113,7 +1113,7 @@
     const byStatus = Object.entries(leads.filter(c => c.kind === 'lead').reduce((m, c) => { const k = c.status || 'nincs állapot'; m[k] = (m[k] || 0) + 1; return m; }, {})).sort((a, b) => b[1] - a[1]);
     const card = (title, hint, el) => h('div', { class: 'card', style: 'padding:16px;display:grid;grid-template-columns:minmax(0,1fr);gap:12px;align-content:start' }, h('div', {}, h('h3', { style: 'font-size:14px' }, title), hint ? h('small', { style: 'color:var(--ink-2)' }, hint) : null), el);
     const grid = [card('Szakaszok (tölcsér)', 'Az aktív projektek szakasz szerint; a Lezárás az időszakban lezártak.', barList(funnel)),
-      card('Készlet állásideje', `${stuck} autó ${STALE_DAYS} napnál régebbi`, barList([['0–15 nap', 15], ['16–30 nap', 30], ['31–45 nap', 45], [`${STALE_DAYS}+ nap`, Infinity]].map(([l, hi], i, a) => [l, stock.filter(p => { const x = stockDays(p), lo = i ? a[i - 1][1] : -1; return x > lo && x <= hi; }).length]))),
+      card('Készlet állásideje', `${stuck} autó ${STALE_DAYS} napnál régebbi`, barList([['0–15 nap', 15], ['16–30 nap', 30], ['31–45 nap', 45], [`${STALE_DAYS}+ nap`, Infinity]].map(([l, hi], i, a) => [l, stock.filter(p => { const x = stockDays(p), lo = i ? a[i - 1][1] : -1; return x > lo && x <= hi; }).length, '', i === 3 ? 'bad' : i === 2 ? 'warn' : '']))),
       card('Érdeklődők forrás szerint', `${leads.length} új ügyfél az időszakban`, barList(bySource)),
       card('Érdeklődők állapot szerint', 'Csak az érdeklődő típusúak.', barList(byStatus))];
     if (isAdmin()) {

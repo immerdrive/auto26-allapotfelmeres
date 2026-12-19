@@ -167,7 +167,10 @@ a.btn{text-decoration:none;color:inherit}
 .bar{display:grid;grid-template-columns:minmax(90px,150px) minmax(0,1fr) auto;gap:2px 10px;align-items:center}
 .bar .bl{font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .bar .bt{height:10px;border-radius:var(--r-pill);background:var(--surface-2);overflow:hidden}
-.bar .bt i{display:block;height:100%;background:var(--action);border-radius:var(--r-pill)}
+.bar .bt i{display:block;height:100%;background:color-mix(in srgb,var(--brand) 78%,var(--surface-2));border-radius:var(--r-pill)}
+/* a piros csak a figyelmeztetésé (DESIGN.md 2. pont): a sáv alapból semleges, a tónus a jelentést adja */
+.bar.ok .bt i{background:var(--st-ok-fg)}.bar.warn .bt i{background:var(--st-part-fg)}.bar.bad .bt i{background:var(--action)}
+.stat.bad b{color:var(--action)}.stat.warn b{color:var(--st-part-fg)}
 .bar b{font-variant-numeric:tabular-nums;font-size:13px;min-width:2ch;text-align:right}
 .chips .grow{flex:1}
 @media(max-width:1100px){.rgrid{grid-template-columns:minmax(0,1fr)}}
