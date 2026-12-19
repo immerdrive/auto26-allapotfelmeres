@@ -385,7 +385,7 @@ input[type=date]::-webkit-datetime-edit,input[type=time]::-webkit-datetime-edit{
 .empty .ebtns{display:grid;gap:8px;justify-items:center}.empty .errdetail{color:var(--ink-2);font-size:11px;max-width:420px;overflow-wrap:anywhere}
 
 /* Beállítások: harmonikák, listaszerkesztő, húzható letöltő csempe */
-.acc-list{display:grid;gap:10px;max-width:1100px}
+.acc-list{display:grid;gap:10px}
 .acc{background:var(--surface);border:1px solid var(--line);border-radius:var(--r-md)}
 .acc>summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:12px;min-height:56px;padding:0 16px;font-weight:600}
 .acc>summary::-webkit-details-marker{display:none}
