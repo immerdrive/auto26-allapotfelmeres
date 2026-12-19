@@ -1,0 +1,1 @@
+try{var v=localStorage.getItem('vb-theme');if(v=='light'||v=='dark')document.documentElement.dataset.theme=v;var d=v=='dark'||(v!='light'&&matchMedia('(prefers-color-scheme: dark)').matches);if(d)document.querySelector('meta[name=theme-color]').setAttribute('content','#0E0F11')}catch(e){}

@@ -1,0 +1,13 @@
+# Cloudflare Pages: biztonsági fejlécek (a GitHub Pages nem olvassa; a Cloudflare Pagesre költözéskor él).
+# A CSP-t a tools/test-csp.mjs próbálja ki (helyi szerver ugyanezekkel a fejlécekkel, böngészőben).
+/*
+  Content-Security-Policy: default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self' https://aowzmlufkqalnfrodubo.supabase.co; worker-src 'self' blob:; manifest-src 'self'; media-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: no-referrer
+  Permissions-Policy: camera=(self), microphone=(self), geolocation=(), payment=(), usb=(), serial=(), bluetooth=()
+  Cross-Origin-Opener-Policy: same-origin
+  Strict-Transport-Security: max-age=31536000; includeSubDomains
+
+# a service worker és a könyvtárak mindig frissüljenek
+/sw.js
+  Cache-Control: no-cache
