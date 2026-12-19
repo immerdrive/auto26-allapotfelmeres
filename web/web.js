@@ -72,7 +72,7 @@
 
   // ---------- állapot ----------
   const loadJ = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) || d; } catch { return d; } };
-  const S = { sort: loadJ('vb-sort', {}), user: null, profile: null, profiles: {}, projects: null, contacts: null, csel: null, cfilter: '', cq: '', cevents: [], clinks: [], cdoc: null, error: '', view: localStorage.getItem('vb-view') || 'list', stage: '', q: '', kstage: '', kq: '', rperiod: 90, rcosts: null, pstage: 'prep', psel: null, costs: [], costTot: {}, cdel: null, sel: null, events: [], settings: {}, users: null, usersErr: '' };
+  const S = { sort: loadJ('vb-sort', {}), user: null, profile: null, profiles: {}, projects: null, contacts: null, csel: null, cfilter: '', cq: '', cevents: [], clinks: [], cdoc: null, error: '', view: localStorage.getItem('vb-view') || 'list', stage: '', q: '', kstage: '', kq: '', rperiod: 90, rowner: '', rmake: '', rgran: 'auto', rbin: 15, rcosts: null, pstage: 'prep', psel: null, costs: [], costTot: {}, cdel: null, sel: null, events: [], settings: {}, users: null, usersErr: '' };
   const role = () => S.profile && S.profile.role;
   const isAdmin = () => role() === 'admin';
   const isDisplay = () => role() === 'display';   // kijelző-fiók: csak a kivetítő, a `wall_data()` függvényen át (nincs közvetlen táblaolvasás)
@@ -114,11 +114,50 @@
   }
   async function setStage(p, stage) {
     if (p.stage === stage) return;
-    const r = await sb.from('projects').update(stagePatch(stage)).eq('id', p.id);
+    const patch = stagePatch(stage);
+    if (p.status === 'returned') Object.assign(patch, { returned_at: null, return_by: null, return_reason: null, return_note: null });   // újranyitás: a visszaadás törlődik (a napló megőrzi)
+    const r = await sb.from('projects').update(patch).eq('id', p.id);
     if (r.error) return toast('Nem sikerült: ' + r.error.message);
     await logEvent(p.id, 'stage', `${STAGE_NAME[p.stage]} → ${STAGE_NAME[stage]}`);
     toast('Szakasz: ' + STAGE_NAME[stage]);
     await refresh();
+  }
+  async function setPrice(p, raw) {
+    const v = raw === '' ? null : Math.round(+raw), patch = { list_price: v };
+    if (v != null && p.start_price == null) patch.start_price = p.list_price != null ? p.list_price : v;   // az első ár az induló ár
+    const r = await sb.from('projects').update(patch).eq('id', p.id);
+    if (r.error) return toast('Nem sikerült: ' + r.error.message);
+    if (v != null && p.list_price != null && v !== Number(p.list_price)) await logEvent(p.id, 'price', `Ár: ${money(p.list_price)} → ${money(v)}`);
+    toast('Mentve'); await refresh(true);
+  }
+  async function setTerm(p, n) {
+    const patch = { consignment_days: n || null };
+    if (n && p.consignment_start) patch.consignment_until = ymd(addDays(new Date(p.consignment_start + 'T00:00:00'), n));
+    await patchProject(p, patch);
+  }
+  async function setStart(p, v) {
+    const patch = { consignment_start: v || null };
+    if (v && p.consignment_days) patch.consignment_until = ymd(addDays(new Date(v + 'T00:00:00'), p.consignment_days));
+    await patchProject(p, patch);
+  }
+  // az autó visszaadása az eladónak (ha nem kelt el a határidőre): lezárás + ok + ki döntött; a Riportok gyűjti
+  function returnDialog(p) {
+    const by = h('select', { 'aria-label': 'Ki döntött' }, h('option', { value: 'seller' }, 'Az eladó döntött'), h('option', { value: 'auto26' }, `${brand.name || 'Az iroda'} döntött`));
+    const reason = h('select', { 'aria-label': 'Ok' }, RETURN_REASONS.map(x => h('option', { value: x }, x)));
+    const note = h('textarea', { rows: 3, placeholder: 'Rövid megjegyzés (nem kötelező; személyes adatot ne írj ide)' });
+    const err = h('div', { class: 'err', role: 'alert' }), go = h('button', { class: 'btn primary', type: 'button' }, 'Visszaadás rögzítése');
+    const dlg = h('dialog', {}, h('form', { class: 'dlg', method: 'dialog', onsubmit: e => e.preventDefault() }, h('h2', {}, 'Autó visszaadása az eladónak'),
+      h('p', { style: 'margin:0 0 14px;color:var(--ink-2)' }, `${carName(p)}${p.vehicle && p.vehicle.plate ? ' · ' + p.vehicle.plate : ''}. Az autó a Lezárás szakaszba kerül (visszaadva); az eladó okmányadatának 90 napos törlési ideje ettől számít.`),
+      h('div', { style: 'display:grid;gap:12px' }, h('div', { class: 'field' }, h('label', {}, 'Ki döntött?'), by), h('div', { class: 'field' }, h('label', {}, 'Miért?'), reason), h('div', { class: 'field' }, h('label', {}, 'Megjegyzés'), note)),
+      err, h('div', { class: 'actions' }, h('button', { class: 'btn', type: 'button', onclick: () => dlg.close() }, 'Mégse'), go)));
+    go.onclick = async () => {
+      go.disabled = true; const now = new Date().toISOString();
+      const r = await sb.from('projects').update({ stage: 'closed', status: 'returned', closed_at: now, returned_at: now, return_by: by.value, return_reason: reason.value, return_note: note.value.trim() || null }).eq('id', p.id);
+      if (r.error) { go.disabled = false; err.textContent = 'Nem sikerült: ' + r.error.message; return; }
+      await logEvent(p.id, 'return', `Visszaadva az eladónak (${by.value === 'seller' ? 'az eladó döntött' : (brand.name || 'az iroda') + ' döntött'}) – ok: ${reason.value}${note.value.trim() ? ' – ' + note.value.trim() : ''}`);
+      dlg.close(); toast('Visszaadás rögzítve'); await refresh();
+    };
+    dlg.addEventListener('close', () => dlg.remove()); document.body.append(dlg); dlg.showModal(); reason.focus();
   }
   async function patchProject(p, patch) {
     const r = await sb.from('projects').update(patch).eq('id', p.id);
@@ -274,14 +313,25 @@
   const initials = n => (n || '?').trim().split(/\s+/).slice(0, 2).map(w => w[0]).join('').toUpperCase();
   const daysLeft = p => p.consignment_until ? Math.ceil((new Date(p.consignment_until + 'T00:00:00') - new Date(new Date().toDateString())) / 864e5) : null;
   const carName = p => p.vehicle ? [p.vehicle.make, p.vehicle.model].filter(Boolean).join(' ') || 'Ismeretlen autó' : 'Ismeretlen autó';
+  // Ár és bizomány-időtartam: az induló hirdetési ár (start_price) és a mostani (list_price) különbsége; a vállalt időtartam 30 / 60 / 90 nap
+  const TERMS = [30, 60, 90];
+  const priceDrop = p => p.start_price != null && p.list_price != null && Number(p.list_price) < Number(p.start_price) ? { abs: Number(p.start_price) - Number(p.list_price), pct: Math.round(100 * (p.start_price - p.list_price) / p.start_price) } : null;
+  const termDays = p => p.consignment_start && p.consignment_until ? Math.round((new Date(p.consignment_until + 'T00:00:00') - new Date(p.consignment_start + 'T00:00:00')) / 864e5) : (p.consignment_days || null);
+  // az eltelt idő aránya (0–1+) a bizomány kezdete és lejárata közt; ebből a szint: 0 nyugodt, 1 fele eltelt, 2 háromnegyed, 3 kilenctized, 4 lejárt (egyre pirosabb)
+  const termLevel = p => { const n = termDays(p), d = daysLeft(p); if (!p.consignment_start || !n || d == null) return null; if (d < 0) return 4; const f = (n - d) / n; return f >= .9 ? 3 : f >= .75 ? 2 : f >= .5 ? 1 : 0; };
+  const termFrac = p => { const n = termDays(p), d = daysLeft(p); return !n || d == null ? 0 : Math.min(1, Math.max(0, (n - d) / n)); };
+  const stagePill = p => p.status === 'returned' ? h('span', { class: 'pill plan' }, 'Visszaadva') : h('span', { class: 'pill ' + STAGE_PILL[p.stage] }, STAGE_NAME[p.stage]);
   const deadline = p => {
     if (p.status !== 'active' || p.stage === 'closed') return null;
     const d = daysLeft(p); if (d == null) return null;
-    return h('span', { class: 'pill ' + (d < 0 ? 'ask' : d <= 7 ? 'part' : 'plan') }, d < 0 ? `${-d} napja lejárt` : d === 0 ? 'ma jár le' : `${d} nap`);
+    const lv = termLevel(p);
+    return h('span', { class: 'pill ' + (lv == null ? (d < 0 ? 'ask' : d <= 7 ? 'part' : 'plan') : 't' + lv) }, d < 0 ? `${-d} napja lejárt` : d === 0 ? 'ma jár le' : `${d} nap`);
   };
+  const pdrop = p => { const d = priceDrop(p); return d ? h('span', { class: 'pdrop', title: `Induló ár: ${money(p.start_price)} · csökkentés: ${money(d.abs)}` }, `↓ ${d.pct}%`) : null; };
+  const termBar = p => { const lv = termLevel(p); return lv == null || p.status !== 'active' ? null : h('div', { class: 'tbar t' + lv, role: 'img', 'aria-label': `Bizomány: ${termDays(p)} napos, ${Math.round(termFrac(p) * 100)}% eltelt` }, h('i', { style: `width:${Math.round(termFrac(p) * 100)}%` })); };
   function visible() {
     const q = S.q.trim().toLowerCase();
-    return (S.projects || []).filter(p => (!S.stage || p.stage === S.stage) && (!q || [carName(p), p.vehicle && p.vehicle.plate, p.vehicle && p.vehicle.vin, p.seller && p.seller.name].filter(Boolean).join(' ').toLowerCase().includes(q)));
+    return (S.projects || []).filter(p => (!S.stage || (S.stage === 'returned' ? p.status === 'returned' : p.stage === S.stage)) && (!q || [carName(p), p.vehicle && p.vehicle.plate, p.vehicle && p.vehicle.vin, p.seller && p.seller.name].filter(Boolean).join(' ').toLowerCase().includes(q)));
   }
 
   // ---------- rendezés, megjegyzett szűrők, gyorsbillentyűk ----------
@@ -418,7 +468,8 @@
     const count = k => all.filter(p => p.stage === k).length;
     const chips = h('div', { class: 'chips' },
       h('button', { class: 'chip', 'aria-pressed': !S.stage, onclick: () => { S.stage = ''; renderBody(); } }, 'Mind ', h('span', { class: 'n' }, all.length)),
-      STAGES.map(([k, l]) => h('button', { class: 'chip', 'aria-pressed': S.stage === k, onclick: () => { S.stage = S.stage === k ? '' : k; renderBody(); } }, l, ' ', h('span', { class: 'n' }, count(k)))));
+      STAGES.map(([k, l]) => h('button', { class: 'chip', 'aria-pressed': S.stage === k, onclick: () => { S.stage = S.stage === k ? '' : k; renderBody(); } }, l, ' ', h('span', { class: 'n' }, count(k)))),
+      all.some(p => p.status === 'returned') ? h('button', { class: 'chip', 'aria-pressed': S.stage === 'returned', onclick: () => { S.stage = S.stage === 'returned' ? '' : 'returned'; renderBody(); } }, 'Visszaadott ', h('span', { class: 'n' }, all.filter(p => p.status === 'returned').length)) : null);
     if (S.error) return errCard();
     if (!all.length) return h('div', { class: 'card empty' }, h('div', { class: 'circle' }, ico('car')), h('h3', {}, 'Még nincs projekt'),
       h('p', {}, canWrite() ? 'Vegyél fel egy autót: a bizomány kezdete és lejárata alapján követjük a határidőt.' : 'Itt azok a projektek jelennek meg, amelyekhez hozzáférsz.'),
@@ -450,12 +501,12 @@
         return h('tr', { class: stuck ? 'stuck' : null, tabindex: 0, 'aria-selected': S.sel === p.id, onclick: () => openDrawer(p.id), onkeydown: e => { if (e.key === 'Enter') openDrawer(p.id); } },
           h('td', {}, h('b', {}, carName(p)), h('small', {}, [p.vehicle && p.vehicle.plate, p.vehicle && p.vehicle.year].filter(Boolean).join(' · ') || 'rendszám nélkül')),
           h('td', {}, p.seller ? p.seller.name : '–'),
-          h('td', { class: 'stagecell' }, h('div', { class: 'sc1' }, h('span', { class: 'pill ' + STAGE_PILL[p.stage] }, STAGE_NAME[p.stage]),
+          h('td', { class: 'stagecell' }, h('div', { class: 'sc1' }, stagePill(p),
             open && W.stageLoaded ? h('small', { class: stuck ? 'bad' : null, title: stuck ? 'A szokásosnál tovább ugyanebben a szakaszban' : null }, (stuck ? '⏱ ' : '') + stageDays(p) + ' napja') : null), stageBar(p)),
           h('td', { class: 'nextcell', title: p.next_step || null }, p.next_step || h('span', { class: 'none' }, '–')),
-          h('td', {}, deadline(p) || '–'),
+          h('td', {}, deadline(p) ? h('div', { class: 'kterm' }, deadline(p), termDays(p) ? h('small', {}, termDays(p) + ' napos') : null) : '–'),
           h('td', {}, owner ? h('span', { class: 'who' }, h('span', { class: 'mono sm', 'aria-hidden': 'true' }, initials(owner)), firstName(p.owner_id)) : '–'),
-          h('td', { class: 'num' }, money(p.list_price)));
+          h('td', { class: 'num' }, money(p.list_price), pdrop(p) ? h('div', {}, pdrop(p)) : null));
       }))));
   }
   function kanban(list) {
@@ -467,7 +518,9 @@
         h('h3', {}, l, h('span', {}, items.length)),
         items.map(p => h('div', { class: 'kcard', draggable: canWrite() ? 'true' : null, tabindex: 0, onclick: () => openDrawer(p.id), onkeydown: e => { if (e.key === 'Enter') openDrawer(p.id); },
           ondragstart: e => { e.dataTransfer.setData('text/plain', p.id); e.currentTarget.classList.add('dragging'); }, ondragend: e => e.currentTarget.classList.remove('dragging') },
-          h('b', {}, carName(p)), h('small', {}, [p.vehicle && p.vehicle.plate, p.seller && p.seller.name].filter(Boolean).join(' · ') || '–'), deadline(p))));
+          h('b', {}, carName(p)), h('small', {}, [p.vehicle && p.vehicle.plate, p.seller && p.seller.name].filter(Boolean).join(' · ') || '–'),
+          p.list_price != null ? h('div', { class: 'kprice' }, h('b', {}, money(p.list_price)), pdrop(p)) : null,
+          deadline(p) ? h('div', { class: 'kterm' }, deadline(p), termDays(p) ? h('small', {}, termDays(p) + ' napos') : null) : (p.status === 'returned' ? h('div', { class: 'kterm' }, stagePill(p)) : null), termBar(p))));
       return col;
     }));
   }
@@ -491,7 +544,7 @@
     const del = async ev => { const r = await sb.from('calendar_events').update({ deleted: true }).eq('id', ev.id); if (r.error) return toast('Nem sikerült: ' + r.error.message); await logEvent(p.id, 'calendar', `Esemény törölve: ${KIND_LABEL[ev.kind]} ${fmtEv(ev.at)}`); await refresh(true); };
     const up = (S.pcal || []).filter(x => new Date(x.at) >= addDays(new Date(), -1));
     return h('div', {}, h('h3', { style: 'font-size:14px;margin-bottom:8px' }, 'Események'),
-      up.length ? h('ul', { class: 'timeline' }, up.map(ev => h('li', {}, h('div', {}, `${KIND_LABEL[ev.kind]}: ${fmtEv(ev.at)}${ev.title ? ' – ' + ev.title : ''}`, w ? h('button', { class: 'btn sm', style: 'margin-left:8px', onclick: () => del(ev), 'aria-label': 'Esemény törlése' }, 'Törlés') : null)))) : h('div', { style: 'color:var(--ink-2);margin-bottom:8px' }, 'Nincs közelgő esemény.'),
+      up.length ? h('ul', { class: 'timeline' }, up.map(ev => h('li', { class: 'ev' }, h('div', {}, `${KIND_LABEL[ev.kind]}: ${fmtEv(ev.at)}${ev.title ? ' – ' + ev.title : ''}`, w ? h('button', { class: 'btn sm', style: 'margin-left:8px', onclick: () => del(ev), 'aria-label': 'Esemény törlése' }, 'Törlés') : null)))) : h('div', { style: 'color:var(--ink-2);margin-bottom:8px' }, 'Nincs közelgő esemény.'),
       w ? h('div', { class: 'grid2', style: 'margin-top:8px' }, h('div', { class: 'field' }, h('label', {}, 'Típus'), kind), h('div', { class: 'field' }, h('label', {}, 'Időpont'), at)) : null,
       w ? h('div', { class: 'field' }, h('label', {}, 'Leírás'), title, h('div', { style: 'display:flex;justify-content:flex-end;margin-top:6px' }, h('button', { class: 'btn sm', onclick: add }, 'Hozzáadás'))) : null);
   }
@@ -504,15 +557,22 @@
     const ownerSel = h('select', { disabled: !w, onchange: e => patchProject(p, { owner_id: e.target.value || null }) }, h('option', { value: '' }, '–'),
       Object.values(S.profiles).map(u => h('option', { value: u.user_id, selected: u.user_id === p.owner_id }, u.name || u.role)));
     const note = h('textarea', { rows: 2, placeholder: 'Jegyzet a naplóba…', disabled: !w });
-    const dl = daysLeft(p);
+    const dl = daysLeft(p), td = termDays(p);
+    const termSel = h('select', { disabled: !w, 'aria-label': 'Vállalt időtartam', onchange: e => setTerm(p, +e.target.value || null) }, h('option', { value: '' }, '–'),
+      [...TERMS, ...(td && !TERMS.includes(td) ? [td] : [])].map(n => h('option', { value: n, selected: n === td }, n + ' napos' + (TERMS.includes(n) ? '' : ' (egyéni)'))));
     const el = h('aside', { class: 'drawer', role: 'dialog', 'aria-label': carName(p), onkeydown: e => { if (e.key === 'Escape') closeDrawer(); } },
-      h('header', {}, h('h2', {}, carName(p)), h('span', { class: 'pill ' + STAGE_PILL[p.stage] }, STAGE_NAME[p.stage]), h('button', { class: 'icon-btn', 'aria-label': 'Bezárás', onclick: closeDrawer }, ico('x'))),
+      h('header', {}, h('h2', {}, carName(p)), stagePill(p), h('button', { class: 'icon-btn', 'aria-label': 'Bezárás', onclick: closeDrawer }, ico('x'))),
       h('div', { class: 'body' },
         h('div', { class: 'grid2' }, fld('Rendszám', h('input', { value: (p.vehicle && p.vehicle.plate) || '', disabled: true })), fld('Alvázszám', h('input', { value: (p.vehicle && p.vehicle.vin) || '', disabled: true }))),
         h('div', { class: 'grid2' }, fld('Eladó (tulajdonos)', h('input', { value: p.seller ? p.seller.name : '', disabled: true })), fld('Telefon', h('input', { value: p.seller ? p.seller.phone || '' : '', disabled: true }))),
         h('div', { class: 'grid2' }, fld('Szakasz', stageSel), fld('Felelős', ownerSel)),
-        h('div', { class: 'grid2' }, fld('Bizomány kezdete', bind('consignment_start', 'date')), fld('Bizomány lejárata', bind('consignment_until', 'date'), dl == null ? '' : dl < 0 ? `${-dl} napja lejárt` : `${dl} nap van hátra`)),
-        h('div', { class: 'grid2' }, fld('Listaár (Ft)', bind('list_price', 'number', v => v === '' ? null : Math.round(+v))), fld('Következő lépés', bind('next_step'))),
+        p.status === 'returned' ? h('div', { class: 'retbox' }, h('b', {}, 'Visszaadva az eladónak'), h('small', {}, [p.returned_at ? fmtDT(p.returned_at) : '', p.return_by === 'seller' ? 'az eladó döntött' : p.return_by === 'auto26' ? (brand.name || 'az iroda') + ' döntött' : '', p.return_reason].filter(Boolean).join(' · ')), p.return_note ? h('small', {}, p.return_note) : null,
+          w ? h('div', {}, h('button', { class: 'btn sm', onclick: () => setStage(p, 'sales') }, 'Újranyitás (Értékesítés)')) : null) : null,
+        h('div', { class: 'grid2' }, fld('Bizomány kezdete', h('input', { type: 'date', value: p.consignment_start ?? '', disabled: !w, onchange: e => setStart(p, e.target.value) })), fld('Vállalt időtartam', termSel)),
+        h('div', { class: 'grid2' }, fld('Bizomány lejárata', bind('consignment_until', 'date'), dl == null ? '' : dl < 0 ? `${-dl} napja lejárt` : `${dl} nap van hátra`), fld('Következő lépés', bind('next_step'))),
+        h('div', { class: 'grid2' }, fld('Induló hirdetési ár (Ft)', bind('start_price', 'number', v => v === '' ? null : Math.round(+v))),
+          fld('Jelenlegi ár (Ft)', h('input', { type: 'number', value: p.list_price ?? '', disabled: !w, onchange: e => setPrice(p, e.target.value) }), priceDrop(p) ? `↓ ${money(priceDrop(p).abs)} (−${priceDrop(p).pct}%) az induló árhoz képest` : '')),
+        w && p.status === 'active' ? h('div', {}, h('button', { class: 'btn', onclick: () => returnDialog(p) }, 'Visszaadás az eladónak…')) : null,
         calSection(p, w),
         h('div', {}, h('h3', { style: 'font-size:14px;margin-bottom:8px' }, 'Napló'),
           w ? h('div', { class: 'field', style: 'margin-bottom:12px' }, note, h('div', { style: 'display:flex;justify-content:flex-end;margin-top:6px' }, h('button', { class: 'btn sm', onclick: async () => { const t = note.value.trim(); if (!t) return; await logEvent(p.id, 'note', t); await loadEvents(p.id); render(); } }, 'Hozzáadás'))) : null,
@@ -612,6 +672,7 @@
   const KINDS = { lead: 'Érdeklődő', buyer: 'Vevő', seller: 'Eladó' };
   const KIND_PILL = { lead: 'prog', buyer: 'ok', seller: 'plan' };
   const EV_TYPES = { inquiry: 'Érdeklődés', call: 'Telefon', visit: 'Megtekintés / próbaút', offer: 'Ajánlat', callback: 'Visszahívás', note: 'Jegyzet', email: 'E-mail' };
+  let RETURN_REASONS = brand.returnReasons || ['Túl magas ár', 'Nincs érdeklődés', 'Műszaki / állapotbeli ok', 'Az eladó meggondolta magát', 'Az eladó máshol adja el', 'Egyéb'];
   let STATUSES = brand.leadStatuses || ['Új', 'Felvettük a kapcsolatot', 'Megtekintés', 'Ajánlat', 'Szerződés', 'Elveszett'];
   const DOC_FIELDS = [['birth_name', 'Születési név'], ['mother_name', 'Anyja neve'], ['birth_place', 'Születési hely'], ['birth_date', 'Születési idő', 'date'], ['id_number', 'Okmányszám'], ['address', 'Lakcím'], ['address_card_no', 'Lakcímkártya száma']];
   const cName = c => c.name || 'Névtelen';
@@ -960,7 +1021,8 @@
   async function loadSettings() {
     const r = await sb.from('settings').select('key, value');
     S.settings = Object.fromEntries((r.data || []).map(x => [x.key, x.value]));
-    const ct = S.settings['list.cost_types'], ls = S.settings['list.lead_statuses'];
+    const ct = S.settings['list.cost_types'], ls = S.settings['list.lead_statuses'], rr = S.settings['list.return_reasons'];
+    if (Array.isArray(rr) && rr.length) RETURN_REASONS = rr;
     if (Array.isArray(ct) && ct.length) COST_TYPES = ct;
     if (Array.isArray(ls) && ls.length) STATUSES = ls;
   }
@@ -1179,14 +1241,16 @@
       h('div', { class: 'grid2' }, fld('Cégnév', cf.name), fld('Adószám', cf.tax_no)), fld('Székhely', cf.address), h('div', { class: 'grid2' }, fld('Telefon', cf.phone), fld('E-mail', cf.email)),
       h('div', { style: 'display:flex;justify-content:flex-end' }, h('button', { class: 'btn primary', onclick: () => saveSetting('company', Object.fromEntries(Object.entries(cf).map(([k, el]) => [k, el.value.trim()]))) }, 'Mentés')));
     // listák
-    const ct = listEditor(COST_TYPES.filter(x => x !== 'Egyéb'), { label: 'Költségtípus', fixedLast: 'Egyéb' }), ls = listEditor(STATUSES, { label: 'Érdeklődő állapota' });
+    const ct = listEditor(COST_TYPES.filter(x => x !== 'Egyéb'), { label: 'Költségtípus', fixedLast: 'Egyéb' }), ls = listEditor(STATUSES, { label: 'Érdeklődő állapota' }), rr = listEditor(RETURN_REASONS, { label: 'Visszaadás oka' });
     const saveRow = (txt, fn) => h('div', { style: 'display:flex;justify-content:flex-end' }, h('button', { class: 'btn primary', onclick: fn }, txt));
     const listCard = card('Listák', 'Az új tétel Enterrel vagy a + gombbal adható hozzá, a ↑ gombbal rendezhető, a × törli. A már rögzített költségek és állapotok a lista módosítása után is megmaradnak.',
       h('div', { class: 'grid2', style: 'align-items:start;gap:24px' },
         h('div', { style: 'display:grid;gap:12px' }, h('div', { class: 'field' }, h('label', {}, 'Költségtípusok'), ct.el),
           saveRow('Költségtípusok mentése', () => { const v = ct.value(); if (!v.filter(x => x !== 'Egyéb').length) return toast('Legalább egy költségtípus kell.'); saveSetting('list.cost_types', [...v.filter(x => x !== 'Egyéb'), 'Egyéb']); })),
         h('div', { style: 'display:grid;gap:12px' }, h('div', { class: 'field' }, h('label', {}, 'Érdeklődők állapotai'), ls.el),
-          saveRow('Állapotok mentése', () => { const v = ls.value(); if (!v.length) return toast('Legalább egy állapot kell.'); saveSetting('list.lead_statuses', v); }))));
+          saveRow('Állapotok mentése', () => { const v = ls.value(); if (!v.length) return toast('Legalább egy állapot kell.'); saveSetting('list.lead_statuses', v); })),
+        h('div', { style: 'display:grid;gap:12px' }, h('div', { class: 'field' }, h('label', {}, 'Visszaadás okai'), rr.el),
+          saveRow('Okok mentése', () => { const v = rr.value(); if (!v.length) return toast('Legalább egy ok kell.'); saveSetting('list.return_reasons', v); }))));
     // funkciókapcsolók
     const ocrOn = S.settings['feature.cloud_ocr'] === true;
     const featCard = card('Funkciókapcsolók', 'Adatvédelmi okból ezt nem itt, hanem a jogi egyeztetés után, a fejlesztőkkel kapcsoljuk.',
@@ -1233,7 +1297,7 @@
   const csvCell = v => { v = v == null ? '' : String(v); if (/^[=+\-@\t\r]/.test(v) && !/^-?\d+([.,]\d+)?$/.test(v)) v = "'" + v; return /[;"\n\r]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; };
   function exportProjectsCsv() {
     // személyes adat (név, telefon) nincs benne: csak az autó és a folyamat adatai
-    const rows = [['Autó', 'Rendszám', 'Évjárat', 'Szakasz', 'Állapot', 'Bizomány kezdete', 'Bizomány lejárata', 'Listaár (Ft)', 'Lezárva']].concat((S.projects || []).map(p => [carName(p), p.vehicle && p.vehicle.plate, p.vehicle && p.vehicle.year, STAGE_NAME[p.stage], p.status, p.consignment_start, p.consignment_until, p.list_price, p.closed_at ? p.closed_at.slice(0, 10) : '']));
+    const rows = [['Autó', 'Rendszám', 'Évjárat', 'Szakasz', 'Állapot', 'Bizomány kezdete', 'Bizomány lejárata', 'Induló ár (Ft)', 'Listaár (Ft)', 'Vállalt idő (nap)', 'Lezárva', 'Visszaadás oka', 'Ki döntött a visszaadásról']].concat((S.projects || []).map(p => [carName(p), p.vehicle && p.vehicle.plate, p.vehicle && p.vehicle.year, STAGE_NAME[p.stage], p.status, p.consignment_start, p.consignment_until, p.start_price, p.list_price, p.consignment_days, p.closed_at ? p.closed_at.slice(0, 10) : '', p.return_reason, p.return_by === 'seller' ? 'eladó' : p.return_by === 'auto26' ? 'iroda' : '']));
     const blob = new Blob(['﻿' + rows.map(r => r.map(csvCell).join(';')).join('\r\n')], { type: 'text/csv;charset=utf-8' });
     const a = h('a', { href: URL.createObjectURL(blob), download: 'projektek-' + new Date().toISOString().slice(0, 10) + '.csv' }); document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
   }
@@ -1242,40 +1306,118 @@
     if (!items.length || items.every(i => !i[1])) return h('p', { style: 'margin:0;color:var(--ink-2)' }, 'Nincs adat ebben az időszakban.');
     return h('div', { class: 'bars' }, items.map(([l, v, sub, tone]) => h('div', { class: 'bar' + (tone ? ' ' + tone : '') }, h('span', { class: 'bl' }, l), h('div', { class: 'bt', role: 'img', 'aria-label': `${l}: ${fmt(v)}` }, h('i', { style: `width:${Math.max(v ? 2 : 0, v / max * 100)}%` })), h('b', {}, fmt(v)), sub ? h('small', {}, sub) : null)));
   }
+  // ---- Riportok: szűrők (időszak, felelős, márka) az egész oldalt szűrik; a diagramok a `charts.js` (window.VBC) elemei ----
+  const lymd = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  const soldEnd = p => p.stage === 'closed' && p.status !== 'returned' && p.status !== 'cancelled' ? (p.sold_at || p.closed_at) : null;
+  const soldDays = p => { const e = soldEnd(p); return e ? Math.max(0, Math.round((new Date(e) - new Date(p.consignment_start ? p.consignment_start + 'T00:00:00' : p.created_at)) / dayMs)) : null; };
+  const median = a => { if (!a.length) return null; const b = [...a].sort((x, y) => x - y), m = b.length >> 1; return b.length % 2 ? b[m] : (b[m - 1] + b[m]) / 2; };
+  const avg = a => a.length ? a.reduce((x, y) => x + y, 0) / a.length : null;
+  const tally = (list, key) => Object.entries(list.reduce((m, x) => { const k = key(x); m[k] = (m[k] || 0) + 1; return m; }, {})).sort((a, b) => b[1] - a[1]);
+  // a lista felső N eleme + „Egyéb”; a színt a sorrend (a bejegyzés neve) adja, nem a rang: a szín az entitáshoz kötött
+  const topN = (pairs, n) => pairs.length <= n ? pairs : [...pairs.slice(0, n - 1), ['Egyéb', pairs.slice(n - 1).reduce((a, b) => a + b[1], 0)]];
   function reportsView() {
     if (!canWrite()) return noAccess('A riportok az értékesítők és az adminisztrátorok számára érhetők el.');
     if (S.projects == null) return skelView();
     if (S.error) return errCard();
     if (S.rcosts == null) loadReportCosts();
-    const d = S.rperiod, P = S.projects.filter(p => !p.deleted);
-    const chips = h('div', { class: 'chips' }, PERIODS.map(([v, l]) => h('button', { class: 'chip', 'aria-pressed': S.rperiod === v, onclick: () => { S.rperiod = v; renderBody(); } }, l)), h('div', { class: 'grow' }),
-      h('button', { class: 'btn sm', onclick: exportProjectsCsv }, 'Projektek exportja (CSV)'));
+    if (!window.VBC) return skelView();
+    const d = S.rperiod, V = window.VBC, ALL = S.projects.filter(p => !p.deleted);
+    // --- szűrők ---
+    const owners = [...new Set(ALL.map(p => p.owner_id).filter(Boolean))].map(id => [id, (S.profiles[id] || {}).name || 'Ismeretlen']).sort((a, b) => a[1].localeCompare(b[1], 'hu'));
+    const makes = [...new Set(ALL.map(p => p.vehicle && p.vehicle.make).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'hu'));
+    if (S.rowner && !owners.some(o => o[0] === S.rowner)) S.rowner = '';
+    if (S.rmake && !makes.includes(S.rmake)) S.rmake = '';
+    const P = ALL.filter(p => (!S.rowner || p.owner_id === S.rowner) && (!S.rmake || (p.vehicle && p.vehicle.make) === S.rmake));
+    const sel = (label, val, opts, set) => h('label', { class: 'rfilter' }, h('span', {}, label), h('select', { onchange: e => { set(e.target.value); renderBody(); } }, opts.map(([v, l]) => h('option', { value: v, selected: v === val }, l))));
+    const filters = h('div', { class: 'rbar' },
+      h('div', { class: 'chips' }, PERIODS.map(([v, l]) => h('button', { class: 'chip', 'aria-pressed': S.rperiod === v, onclick: () => { S.rperiod = v; renderBody(); } }, l))),
+      sel('Felelős', S.rowner, [['', 'Mindenki'], ...owners], v => { S.rowner = v; }),
+      sel('Márka', S.rmake, [['', 'Minden márka'], ...makes.map(m => [m, m])], v => { S.rmake = v; }),
+      sel('Idősor', S.rgran, [['auto', 'Automatikus'], ['week', 'Hetente'], ['month', 'Havonta']], v => { S.rgran = v; }),
+      S.rowner || S.rmake ? h('button', { class: 'btn sm', onclick: () => { S.rowner = S.rmake = ''; renderBody(); } }, 'Szűrők törlése') : null,
+      h('div', { class: 'grow' }), h('button', { class: 'btn sm', onclick: exportProjectsCsv }, 'Projektek exportja (CSV)'));
+
+    // --- alapmennyiségek ---
     const active = P.filter(p => p.status === 'active'), stock = active.filter(p => STOCK_STAGES.includes(p.stage));
-    const closed = P.filter(p => p.closed_at && inPeriod(p.closed_at, d));
-    const times = closed.filter(p => p.consignment_start).map(p => Math.max(0, Math.round((new Date(p.closed_at) - new Date(p.consignment_start + 'T00:00:00')) / dayMs)));
-    const avgClose = times.length ? Math.round(times.reduce((a, b) => a + b, 0) / times.length) : null;
-    const expired = active.filter(p => { const x = daysLeft(p); return x != null && x < 0; }).length, soon = active.filter(p => { const x = daysLeft(p); return x != null && x >= 0 && x <= 7; }).length;
+    const sold = P.filter(p => soldEnd(p) && inPeriod(soldEnd(p), d));
+    const returned = P.filter(p => p.status === 'returned' && inPeriod(p.returned_at || p.closed_at, d));
+    const cancelled = P.filter(p => p.status === 'cancelled' && p.closed_at && inPeriod(p.closed_at, d));
+    const times = sold.map(soldDays).filter(x => x != null);
+    const outcome = sold.length + returned.length + cancelled.length;
+    const drops = P.map(priceDrop).filter(Boolean);
+    const expired = active.filter(p => { const x = daysLeft(p); return x != null && x < 0; }).length;
     const stat = (label, value, hint, tone) => h('div', { class: 'card stat' + (tone ? ' ' + tone : '') }, h('small', {}, label), h('b', {}, value), hint ? h('small', {}, hint) : null);
-    const cards = h('div', { class: 'stats' }, stat('Aktív projekt', String(active.length), `${stock.length} autó készleten`), stat('Lezárt az időszakban', String(closed.length), avgClose == null ? 'nincs lezárt autó' : `átlag ${avgClose} nap a bizomány kezdetétől`),
-      stat('Lejárt bizomány', String(expired), expired ? 'a határidő után még aktív' : 'nincs', expired ? 'bad' : ''), stat('7 napon belül lejár', String(soon), 'az aktív projektek közül', soon ? 'warn' : ''));
-    // tölcsér: hány projekt van most az egyes szakaszokban (az aktívak, a lezárásnál az időszakban lezártak)
-    const funnel = STAGES.map(([k, l]) => [l, k === 'closed' ? closed.length : active.filter(p => p.stage === k).length, '', k === 'closed' ? 'ok' : '']);
-    const stuck = active.filter(p => STOCK_STAGES.includes(p.stage) && stockDays(p) > STALE_DAYS).length;
-    // érdeklődők: forrás szerint az időszakban létrejöttek
+    const cards = h('div', { class: 'stats stats5' },
+      stat('Aktív projekt', String(active.length), `${stock.length} autó készleten`),
+      stat('Eladva az időszakban', String(sold.length), times.length ? `átlag ${Math.round(avg(times))} nap, medián ${Math.round(median(times))} nap` : 'nincs eladott autó'),
+      stat('Visszaadott', String(returned.length), outcome ? `a lezárások ${Math.round(100 * returned.length / outcome)}%-a` : 'nincs lezárás', returned.length && outcome && returned.length / outcome > .25 ? 'warn' : ''),
+      stat('Árat csökkentett', String(P.filter(priceDrop).length), drops.length ? `átlag −${Math.round(avg(drops.map(x => x.pct)))}% az induló árhoz képest` : 'nincs árcsökkentés'),
+      stat('Lejárt bizomány', String(expired), expired ? 'a határidő után még aktív' : 'nincs', expired ? 'bad' : ''));
+
+    // --- idősor: új / eladva / visszaadva ---
+    const cr = P.filter(p => inPeriod(p.created_at, d)).map(p => p.created_at);
+    const dates = [...cr, ...sold.map(soldEnd), ...returned.map(p => p.returned_at || p.closed_at)].map(x => new Date(x).getTime());
+    const t1 = new Date(), t0 = d ? new Date(Date.now() - d * dayMs) : new Date(Math.min(...(dates.length ? dates : [Date.now()])));
+    const monthly = S.rgran === 'month' || (S.rgran !== 'week' && (t1 - t0) / dayMs > 150);
+    const startOf = x => { const q = new Date(x); q.setHours(0, 0, 0, 0); if (monthly) q.setDate(1); else q.setDate(q.getDate() - ((q.getDay() + 6) % 7)); return q; };
+    const keys = [], idx = {};
+    for (let q = startOf(t0); q <= t1; monthly ? q.setMonth(q.getMonth() + 1) : q.setDate(q.getDate() + 7)) { idx[lymd(startOf(q))] = keys.length; keys.push(new Date(q)); }
+    const series = (list, at) => { const v = keys.map(() => 0); list.forEach(x => { const i = idx[lymd(startOf(at(x)))]; if (i != null) v[i]++; }); return v; };
+    const MON = ['jan', 'febr', 'márc', 'ápr', 'máj', 'jún', 'júl', 'aug', 'szept', 'okt', 'nov', 'dec'];
+    const lab = q => monthly ? `${q.getFullYear()}. ${MON[q.getMonth()]}` : `${MON[q.getMonth()]}. ${q.getDate()}.`;
+    const tl = { labels: keys.map(lab), series: [
+      { name: 'Új projekt', color: 'var(--chart-1)', values: series(P.filter(p => inPeriod(p.created_at, d)), p => p.created_at) },
+      { name: 'Eladva', color: 'var(--chart-3)', values: series(sold, soldEnd) },
+      { name: 'Visszaadva', color: 'var(--chart-2)', values: series(returned, p => p.returned_at || p.closed_at) }] };
+
+    // --- hisztogram: hány nap alatt keltek el ---
+    const BW = S.rbin === 30 ? 30 : 15, NB = BW === 30 ? 6 : 8;
+    const bins = Array.from({ length: NB }, (_, i) => ({ lo: i * BW, hi: (i + 1) * BW - 1, label: i === NB - 1 ? `${i * BW}+` : `${i * BW}–${(i + 1) * BW - 1}`, n: 0 }));
+    times.forEach(t => bins[Math.min(NB - 1, Math.floor(t / BW))].n++);
+    const med = median(times), medPos = med == null ? null : Math.min(NB, med / BW);
+    const binSel = h('div', { class: 'seg', role: 'group', 'aria-label': 'Oszlopszélesség' }, [15, 30].map(w => h('button', { class: 'chip', 'aria-pressed': BW === w, onclick: () => { S.rbin = w; renderBody(); } }, w + ' nap')));
+
+    // --- tölcsér, készlet állásidő, márkák ---
+    const funnel = STAGES.map(([k, l]) => [l, k === 'closed' ? sold.length : active.filter(p => p.stage === k).length, '', k === 'closed' ? 'ok' : '']);
+    const stuck = stock.filter(p => stockDays(p) > STALE_DAYS).length;
+    const byMake = topN(tally(stock, p => (p.vehicle && p.vehicle.make) || 'Ismeretlen'), 8);
+    const soldByMake = Object.entries(sold.reduce((m, p) => { const k = (p.vehicle && p.vehicle.make) || 'Ismeretlen', t = soldDays(p); (m[k] = m[k] || []).push(t); return m; }, {})).filter(([, v]) => v.length).map(([k, v]) => [k, Math.round(avg(v)), `${v.length} db`]).sort((a, b) => a[1] - b[1]).slice(0, 8);
+    const dropBins = [[0, 5, '1–5%'], [5, 10, '6–10%'], [10, 20, '11–20%'], [20, 1e9, '20% fölött']].map(([lo, hi, l]) => [l, drops.filter(x => x.pct > lo && x.pct <= hi).length]);
+
+    // --- kördiagramok ---
+    const C = i => `var(--chart-${i})`;
+    const outcomeD = [{ name: 'Eladva', value: sold.length, color: C(3) }, { name: 'Visszaadva', value: returned.length, color: C(2) }, { name: 'Lemondva', value: cancelled.length, color: C(8) }];
+    const reasonD = topN(tally(returned, p => p.return_reason || 'Nincs megadva'), 6).map(([k, v], i) => ({ name: k, value: v, color: C(i + 1) }));
+    const whoD = [{ name: 'Az eladó döntött', value: returned.filter(p => p.return_by === 'seller').length, color: C(1) }, { name: `${brand.name || 'Az iroda'} döntött`, value: returned.filter(p => p.return_by === 'auto26').length, color: C(4) }];
     const leads = (S.contacts || []).filter(c => inPeriod(c.created_at, d));
-    const bySource = Object.entries(leads.reduce((m, c) => { const k = (c.source || '').trim() || 'nincs megadva'; m[k] = (m[k] || 0) + 1; return m; }, {})).sort((a, b) => b[1] - a[1]).slice(0, 8);
-    const byStatus = Object.entries(leads.filter(c => c.kind === 'lead').reduce((m, c) => { const k = c.status || 'nincs állapot'; m[k] = (m[k] || 0) + 1; return m; }, {})).sort((a, b) => b[1] - a[1]);
-    const card = (title, hint, el) => h('div', { class: 'card', style: 'padding:16px;display:grid;grid-template-columns:minmax(0,1fr);gap:12px;align-content:start' }, h('div', {}, h('h3', { style: 'font-size:14px' }, title), hint ? h('small', { style: 'color:var(--ink-2)' }, hint) : null), el);
-    const grid = [card('Szakaszok (tölcsér)', 'Az aktív projektek szakasz szerint; a Lezárás az időszakban lezártak.', barList(funnel)),
+    const sourceD = topN(tally(leads, c => (c.source || '').trim() || 'nincs megadva'), 6).map(([k, v], i) => ({ name: k, value: v, color: C(i + 1) }));
+    const byStatus = tally(leads.filter(c => c.kind === 'lead'), c => c.status || 'nincs állapot');
+
+    const card = (title, hint, ...els) => h('div', { class: 'card rcard' }, h('div', {}, h('h3', {}, title), hint ? h('small', {}, hint) : null), ...els);
+    const wide = (title, hint, ...els) => { const c = card(title, hint, ...els); c.classList.add('wide'); return c; };
+    const grid = [
+      wide('Új, eladott és visszaadott autók', `${monthly ? 'Havi' : 'Heti'} bontás; a kurzorral vagy a ←/→ gombbal olvasható le az érték.`,
+        V.line({ labels: tl.labels, series: tl.series, ariaLabel: 'Új, eladott és visszaadott projektek az időben' }),
+        V.table(['Időszak', ...tl.series.map(x => x.name)], tl.labels.map((l, i) => [l, ...tl.series.map(x => x.values[i])]))),
+      card('Hány nap alatt keltek el?', times.length ? `${times.length} eladott autó; ${BW} napos oszlopok` : 'Még nincs eladott autó az időszakban.', h('div', { class: 'rtools' }, binSel),
+        V.hist({ bins, median: medPos, medianLabel: med == null ? '' : `medián ${Math.round(med)} nap`, unit: 'nap', ariaLabel: 'Eladási idő hisztogramja' }),
+        V.table(['Napok', 'Autó'], bins.map(b => [b.label, b.n]))),
+      card('Mi lett a lezárt projektekkel?', `${outcome} lezárás az időszakban`, V.donut({ items: outcomeD, center: { value: String(outcome), label: 'lezárás' }, ariaLabel: 'Lezárások kimenete' })),
+      card('Miért adtuk vissza?', returned.length ? `${returned.length} visszaadott autó` : 'Nincs visszaadott autó az időszakban.', V.donut({ items: reasonD, center: { value: String(returned.length), label: 'visszaadva' }, ariaLabel: 'Visszaadás okai' })),
+      card('Ki döntött a visszaadásról?', 'Az eladó vagy az iroda.', V.donut({ items: whoD, center: { value: String(returned.length), label: 'visszaadva' }, ariaLabel: 'Ki döntött a visszaadásról' })),
+      card('Árcsökkentés mértéke', `${drops.length} autónál csökkent az ár az induló árhoz képest`, barList(dropBins)),
+      card('Szakaszok (tölcsér)', 'Az aktív projektek szakasz szerint; a Lezárás az időszakban eladottak.', barList(funnel)),
       card('Készlet állásideje', `${stuck} autó ${STALE_DAYS} napnál régebbi`, barList([['0–15 nap', 15], ['16–30 nap', 30], ['31–45 nap', 45], [`${STALE_DAYS}+ nap`, Infinity]].map(([l, hi], i, a) => [l, stock.filter(p => { const x = stockDays(p), lo = i ? a[i - 1][1] : -1; return x > lo && x <= hi; }).length, '', i === 3 ? 'bad' : i === 2 ? 'warn' : '']))),
-      card('Érdeklődők forrás szerint', `${leads.length} új ügyfél az időszakban`, barList(bySource)),
+      card('Készlet márka szerint', `${stock.length} autó készleten`, barList(byMake)),
+      card('Eladási idő márka szerint', 'Átlag nap a bizomány kezdetétől, a leggyorsabb elöl.', barList(soldByMake.map(([k, v, sub]) => [k, v, sub]), v => v + ' nap')),
+      card('Érdeklődők forrás szerint', `${leads.length} új ügyfél az időszakban (a felelős / márka szűrőtől független)`, V.donut({ items: sourceD, center: { value: String(leads.length), label: 'ügyfél' }, ariaLabel: 'Érdeklődők forrás szerint' })),
       card('Érdeklődők állapot szerint', 'Csak az érdeklődő típusúak.', barList(byStatus))];
     if (isAdmin()) {
       const costs = (S.rcosts || []).filter(c => !d || inPeriod(c.incurred_on + 'T00:00:00', d)), byType = Object.entries(costs.reduce((m, c) => { m[c.type] = (m[c.type] || 0) + Number(c.amount); return m; }, {})).sort((a, b) => b[1] - a[1]);
       grid.push(card('Felkészítési költség típus szerint', `Összesen ${money(costs.reduce((a, c) => a + Number(c.amount), 0))} (csak admin látja)`, S.rcosts == null ? skelRows(4, 18) : barList(byType, v => money(v))));
     }
-    return h('div', {}, chips, cards, h('div', { class: 'rgrid' }, grid),
-      h('p', { style: 'color:var(--ink-2);font-size:13px;margin-top:16px' }, 'Az elutasítási okok és az árrés riportja akkor jön, amikor az adatbevitel (elutasítás oka, jutalék és eladási ár) elkészül.'));
+    return h('div', {}, filters, cards, h('div', { class: 'rgrid' }, grid),
+      h('p', { style: 'color:var(--ink-2);font-size:13px;margin-top:16px' }, 'Az árrés és a jutalék riportja akkor jön, amikor az adatbevitel (eladási ár, jutalék) elkészül.'));
   }
 
   // ---------- Okmányok (b-ocr): kép → kiolvasás a készüléken → ellenőrzés → mentés → a kép törlődik ----------

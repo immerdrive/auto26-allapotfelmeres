@@ -176,12 +176,12 @@ Az eladásra előkészítés követése, a **munkalappal**.
 - A számla csatolása és a tulajdonosra terhelés automatikus levonása még nincs; a jelölő most csak nyilvántart.
 
 ### 4.6 Riportok
-Áttekintés az üzletmenetről. Fent az időszak (*30 nap / 90 nap / 1 év / Mind*).
-- **Kártyák:** aktív projektek, az időszakban lezártak (és átlagos átfutásuk), lejárt bizományok, a 7 napon belül lejárók.
-- **Szakaszok (tölcsér):** hány autó van az egyes szakaszokban.
-- **Készlet állásideje:** hány autó van 0–15, 16–30, 31–45 és 45+ napja a készleten.
-- **Érdeklődők:** forrás és állapot szerint.
-- **Felkészítési költség típus szerint:** csak az adminisztrátornak.
+Áttekintés az üzletmenetről. A fenti **szűrők az egész oldalt szűrik**: időszak (*30 nap / 90 nap / 1 év / Mind*), *Felelős*, *Márka*, és az *Idősor* bontása (automatikus, hetente, havonta). A *Szűrők törlése* gomb visszaállítja a teljes képet.
+- **Kártyák:** aktív projektek, az időszakban eladottak (átlag és medián nap), visszaadottak (és a lezárások hány százaléka), árat csökkentettek, lejárt bizományok.
+- **Új, eladott és visszaadott autók:** idősor. A kurzort a diagram fölé víve (vagy a ← / → gombbal) az adott hét/hónap értékei olvashatók le. A diagram alatt az *Adatok táblázatként* nyílik.
+- **Hány nap alatt keltek el?:** hisztogram, 15 vagy 30 napos oszlopokkal, a mediánt szaggatott vonal jelzi.
+- **Kördiagramok:** a lezárt projektek kimenete (eladva / visszaadva / lemondva), a visszaadás oka, ki döntött a visszaadásról, az érdeklődők forrása.
+- **Sávdiagramok:** árcsökkentés mértéke, szakaszok (tölcsér), készlet állásideje, készlet márka szerint, eladási idő márka szerint, érdeklődők állapota, felkészítési költség típus szerint (csak admin).
 - **CSV-export:** a *Projektek exportja (CSV)* gomb táblázatba menti az autók és projektek adatait (Excelben megnyitható). **Személyes adat (név, telefon) nincs benne.**
 
 ### 4.10 Kivetítő (az iroda falára)
@@ -274,7 +274,7 @@ Az oldalsáv alján, a fogaskerék ikonnal. A beállítások **harmonikákban** 
 - **Szerződések:** a jóváhagyott szövegek beillesztése (addig a minta szövegekből nem lehet véglegesíteni) és a Drive-ba másolás.
 - **Telepíthető iOS-alkalmazás** (TestFlight), irányított fotózással; a fotók a fotózás közben feltöltődnek, így az irodában már látszanak. A fotószerkesztő (4.7) ehhez fog csatlakozni.
 - **Integrációk:** számlázás (Billingo), Naptár és Gmail, VIN alapú gyári felszereltség, a Használtautó.hu kitöltése.
-- **Riportok:** elutasítási okok és árrés, ha az ehhez szükséges adatot is rögzítjük.
+- **Riportok:** árrés és jutalék, ha az ehhez szükséges adatot (eladási ár, jutalék) is rögzítjük.
 
 ## 8. Fogalmak
 
@@ -301,3 +301,8 @@ A bővítmény a felmérés adataiból kitölti a hasznaltauto.hu hirdetésfelad
 5. Nézd át az egész oldalt, majd te küldd be a hirdetést.
 
 Amit kitölt: gyártási év, gyártmány, modell, típus (a felszereltségi szint alapján), kivitel, üzemanyag, váltó, szín, km, teljesítmény, hengerűrtartalom, alvázszám, műszaki érvényesség, gumiméret, **vételár** (a projekt listaára), a **felszereltség** és a **hirdetésleírás** (csak üres mezőbe). Opcionálisan (jelölőnégyzet): állapot és okmányok jellege/érvényessége a felmérésből származtatva. A telephelyet (vármegye, település, megtekintési cím) a bővítményben egyszer megadhatod.
+
+### Ár, időtartam és visszaadás (Projektek)
+- A projekt részletpaneljén megadható az **induló hirdetési ár** és a **jelenlegi ár**; ha a jelenlegi alacsonyabb, a Kanban-kártyán és a listában **↓ N%** jelzi az árcsökkentést, és az árváltoztatás a naplóba kerül.
+- A **vállalt időtartam** 30, 60 vagy 90 nap: kiválasztásakor a lejárat a bizomány kezdetéből kiszámolódik. A határidő jelzése a bizomány előrehaladtával egyre pirosabb (fele, háromnegyede, kilenctizede, lejárt), a kártyán vékony haladássáv is mutatja.
+- **Visszaadás az eladónak:** a *Visszaadás az eladónak…* gombbal rögzíthető, ha az autó nem kelt el: ki döntött (az eladó vagy az iroda), miért (lista a *Beállítások → Listák* alatt), és megjegyzés. A projekt lezárul (*Visszaadva*), a *Projektek* szűrőjében a *Visszaadott* chipre kattintva gyűjtve látható; az *Újranyitás* gomb visszaviszi az Értékesítésbe. A Riportok külön diagramokat ad róla.

@@ -35,6 +35,9 @@
   --ink: #12143A;
   --ink-2: #626887;
   --brand: #0A0A45;      /* sötétkék: oldalsáv, haladás, elsődleges jel */
+  /* diagramszínek: kategória-sorrend (kék, narancs, aqua, sárga, magenta, zöld, ibolya, piros), validált; a sorrend fix, a szín az entitáshoz tartozik */
+  --chart-1: #257de0; --chart-2: #f47230; --chart-3: #00b894; --chart-4: #f2a600; --chart-5: #ee7fac; --chart-6: #008a17; --chart-7: #6a4ce2; --chart-8: #ec4647;
+  --chart-grid: #e7e7e7; --chart-axis: #c2c2c2;
   --on-brand: #FFFFFF;
   --action: #E5240B;     /* fő művelet és figyelmeztetés; fehér felirattal 4,58:1 */
   --on-action: #FFFFFF;
@@ -74,6 +77,8 @@
   --ink: #ECEDEF;
   --ink-2: #9A9EA6;
   --brand: #ECEDEF;
+  --chart-1: #338ced; --chart-2: #e76624; --chart-3: #00a888; --chart-4: #d28e05; --chart-5: #e24d8b; --chart-6: #0aac23; --chart-7: #9887ef; --chart-8: #eb6263;
+  --chart-grid: #303030; --chart-axis: #474747;
   --on-brand: #0E0F11;
   --action: #E5240B;
   --tint: #25272C;
@@ -99,6 +104,8 @@
   :root:not([data-theme="light"]) {
     --bg: #0E0F11; --surface: #17181B; --surface-2: #1F2124; --fill: #25272C; --fill-hover: #2D2F35; --hair: #24262A; --line: #2A2C31;
     --ink: #ECEDEF; --ink-2: #9A9EA6; --brand: #ECEDEF; --on-brand: #0E0F11;
+    --chart-1: #338ced; --chart-2: #e76624; --chart-3: #00a888; --chart-4: #d28e05; --chart-5: #e24d8b; --chart-6: #0aac23; --chart-7: #9887ef; --chart-8: #eb6263;
+    --chart-grid: #303030; --chart-axis: #474747;
     --tint: #25272C; --tint-border: #3A3D44; --tint-ink: #E7E9ED; --link: #C9CDD4; --rail: #08090A;
     --st-ok-bg: #0F3F2A;   --st-ok-fg: #7EE6AE;
     --st-prog-bg: #262A33; --st-prog-fg: #DDE1E8;
