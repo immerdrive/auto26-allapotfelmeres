@@ -185,7 +185,7 @@ Az eladásra előkészítés követése, a **munkalappal**.
 - **CSV-export:** a *Projektek exportja (CSV)* gomb táblázatba menti az autók és projektek adatait (Excelben megnyitható). **Személyes adat (név, telefon) nincs benne.**
 
 ### 4.10 Kivetítő (az iroda falára)
-A bal oldali menü *Kivetítő* pontja egy nagy, olvasásra szánt képernyőt nyit, amit a falra vetíthettek (adminisztrátor és értékesítő látja). Kilépés: *Esc* vagy a *Kilépés* gomb; teljes képernyő: *F*.
+A bal oldali menü *Kivetítő* pontja egy nagy, olvasásra szánt képernyőt nyit, amit a falra vetíthettek (adminisztrátor és értékesítő látja). Kilépés: *Esc* vagy a *Kilépés* gomb; teljes képernyő: *F*. **Külön kijelző-fiók a falra:** a *Beállítások → Felhasználók → Új felhasználó* ablakban válaszd a *Kijelző (kivetítő)* szerepkört. Ez a fiók csak a kivetítőt látja (semmi mást nem tud megnyitni), személyes adatot és pénzügyet nem ér el, ezért biztonságosan bejelentkezve maradhat a falon; a jobb felső gomb ilyenkor *Kijelentkezés*. Így nem kell a falra egy valódi adminisztrátor vagy értékesítő fiókot kitenni.
 - **Fent:** aktív projektek, készleten, **beakadt**, a héten lejáró bizományok, mai teendők, visszahívandó érdeklődők, valamint az óra.
 - **Kanban:** a szakaszok oszlopai (Lead → Üzletkötés). Minden kártyán az autó, rendszám, felelős, ár, hány napja van az adott szakaszban, és alatta az **értékesítési idő sávja** (zöld: bőven van idő, sárga: több mint fele elment, piros: 80% felett, csíkos piros: lejárt a bizomány).
 - **Beakadt:** a ⏱ jelzésű kártyák – ahol egy szakaszban a szokásosnál régebben áll az autó (pl. Felkészítés 10 napnál, Értékesítés 30 napnál tovább).

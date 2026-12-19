@@ -64,7 +64,7 @@
   const STAGE_PILL = { lead: 'plan', intake: 'plan', inspection: 'prog', prep: 'prog', listing: 'part', sales: 'part', deal: 'ok', closed: 'ok' };
   const RAIL_GROUPS = { home: 'Munka', docs: 'Folyamat', reports: 'Áttekintés' };   // a menü csoportjainak kezdő elemei
   const railOpen = () => { const v = localStorage.getItem('vb-rail'); return v ? v === 'open' : innerWidth >= 1280; };   // megjegyzett választás; alapból nagy képernyőn nyitott
-  const defaultRoute = () => (role() === 'inspector' ? 'projects' : 'home');   // belépés után: a „Ma” kezdőképernyő (a felmérőnek a projektek)
+  const defaultRoute = () => (role() === 'display' ? 'wall' : role() === 'inspector' ? 'projects' : 'home');   // belépés után: a „Ma” kezdőképernyő (a felmérőnek a projektek)
   const INSPECTOR_NAV = ['projects', 'stock']; // a felmérő csak a projekteket és a készletet látja; a többi képernyő jogosultság nélkül üres
   const NAV = [['home', 'Áttekintés', 'home', true], ['projects', 'Projektek', 'list', true], ['leads', 'Érdeklődők', 'users', true], ['stock', 'Készlet', 'car', true], ['docs', 'Okmányok', 'scan', true], ['contracts', 'Szerződések', 'file', true], ['prep', 'Felkészítés', 'wrench', true], ['foto', 'Fotószerkesztő', 'image', true, 'foto.html'], ['reports', 'Riportok', 'chart', true], ['wall', 'Kivetítő', 'tv', true], ['hahu', 'hasznaltauto.hu', 'download', true]];
 
@@ -73,12 +73,14 @@
   const S = { sort: loadJ('vb-sort', {}), user: null, profile: null, profiles: {}, projects: null, contacts: null, csel: null, cfilter: '', cq: '', cevents: [], clinks: [], cdoc: null, error: '', view: localStorage.getItem('vb-view') || 'list', stage: '', q: '', kstage: '', kq: '', rperiod: 90, rcosts: null, pstage: 'prep', psel: null, costs: [], costTot: {}, cdel: null, sel: null, events: [], settings: {}, users: null, usersErr: '' };
   const role = () => S.profile && S.profile.role;
   const isAdmin = () => role() === 'admin';
+  const isDisplay = () => role() === 'display';   // kijelző-fiók: csak a kivetítő, a `wall_data()` függvényen át (nincs közvetlen táblaolvasás)
   const canWrite = () => ['admin', 'sales'].includes(role());
 
   // ---------- adat ----------
   const PROJ_SELECT = '*, vehicle:vehicles(*), seller:contacts!projects_seller_fk(id,name,phone)';
   async function loadAll() {
     S.error = '';
+    if (isDisplay()) { S.projects = null; return; }   // a kijelző-fiók semmit nem olvas közvetlenül; a kivetítő tölti a `wall_data()`-t
     const [p, pr] = await Promise.all([
       sb.from('projects').select(PROJ_SELECT).eq('deleted', false).order('updated_at', { ascending: false }),
       sb.from('profiles').select('user_id,name,role')]);
@@ -237,7 +239,7 @@
     if (idleOn) return; idleOn = true;
     const stamp = () => { const t = Date.now(); if (t - actT > Math.min(5000, IDLE_MS / 4)) { actT = t; try { localStorage.setItem(LS_ACT, String(t)); } catch (e) { /* tárhely tiltva */ } } };
     ['pointerdown', 'keydown', 'wheel', 'touchstart'].forEach(ev => document.addEventListener(ev, stamp, { passive: true, capture: true }));
-    const check = () => { if (!S.profile || location.hash === '#/wall') return; const last = +localStorage.getItem(LS_ACT) || actT || Date.now();
+    const check = () => { if (!S.profile || location.hash === '#/wall' || isDisplay()) return; const last = +localStorage.getItem(LS_ACT) || actT || Date.now();
       if (Date.now() - last > PII_MS && (S.cdoc || D.url)) { try { S.cdoc = null; if (D.url) docsReset(); render(); toast('A megnyitott személyes adatot bezártuk (tétlenség)'); } catch (e) { /* a kilépés úgyis eldobja */ } }
       if (Date.now() - last > IDLE_MS) signOut('Biztonsági okokból kiléptettünk: ' + (IDLE_MS >= 3600000 ? Math.round(IDLE_MS / 3600000) + ' órája' : Math.round(IDLE_MS / 60000) + ' perce') + ' nem használtad az oldalt.'); };
     document.addEventListener('visibilitychange', () => { if (!document.hidden) check(); });
@@ -348,6 +350,7 @@
 
   function render(keepDrawerFocus) {
     clearTimeout(slowT);
+    if (isDisplay()) { if (location.hash !== '#/wall') history.replaceState(null, '', location.pathname + location.search + '#/wall'); return renderWall(); }   // a kijelző-fiók csak a kivetítőt látja
     if ((location.hash.slice(2) || defaultRoute()) === 'wall') { if (role() === 'inspector') { location.hash = '#/projects'; return; } return renderWall(); }
     wallStop();
     const app = $('#app');
@@ -982,9 +985,9 @@
   }
   function inviteDialog() {
     const f = { name: h('input', { autocomplete: 'off' }), email: h('input', { type: 'email', autocomplete: 'off' }),
-      role: h('select', {}, h('option', { value: 'inspector' }, 'Felmérő'), h('option', { value: 'sales' }, 'Értékesítő'), h('option', { value: 'admin' }, 'Adminisztrátor')) };
+      role: h('select', {}, h('option', { value: 'inspector' }, 'Felmérő'), h('option', { value: 'sales' }, 'Értékesítő'), h('option', { value: 'admin' }, 'Adminisztrátor'), h('option', { value: 'display' }, 'Kijelző (kivetítő)')) };
     const err = h('div', { class: 'err', role: 'alert' }), desc = h('small', { style: 'color:var(--ink-2)' });
-    const DESC = { inspector: 'Az állapotfelmérő appot használja; az irodai felületen a projekteket és a készletet látja.', sales: 'Projektek, érdeklődők, készlet, okmányok, riportok; költséget és beállítást nem lát.', admin: 'Mindent lát és kezel, a felhasználókat és a beállításokat is.' };
+    const DESC = { inspector: 'Az állapotfelmérő appot használja; az irodai felületen a projekteket és a készletet látja.', sales: 'Projektek, érdeklődők, készlet, okmányok, riportok; költséget és beállítást nem lát.', admin: 'Mindent lát és kezel, a felhasználókat és a beállításokat is.', display: 'Csak a kivetítőt látja (a falra), személyes adat és pénzügy nélkül. Külön, a falon maradó fiókhoz használd.' };
     desc.textContent = DESC.inspector; f.role.onchange = () => { desc.textContent = DESC[f.role.value]; };
     const send = h('button', { class: 'btn primary', type: 'button' }, 'Meghívó küldése');
     const dlg = h('dialog', {}, h('form', { class: 'dlg', method: 'dialog', onsubmit: e => e.preventDefault() }, h('h2', {}, 'Új felhasználó'),
@@ -1103,7 +1106,7 @@
     dlg.addEventListener('close', () => dlg.remove()); document.body.append(dlg); upd(); dlg.showModal(); ta.focus();
   }
   const lines = t => [...new Set(t.split('\n').map(x => x.trim()).filter(Boolean))];
-  const ROLE_NAME = { admin: 'Adminisztrátor', sales: 'Értékesítő', inspector: 'Felmérő' };
+  const ROLE_NAME = { admin: 'Adminisztrátor', sales: 'Értékesítő', inspector: 'Felmérő', display: 'Kijelző (kivetítő)' };
   async function setRole(u, role) {
     if (u.id === S.user.id) return toast('A saját szerepkörödet nem módosíthatod (nehogy kizárd magad).');
     const r = await sb.from('profiles').update({ role }).eq('user_id', u.id);
@@ -1436,8 +1439,19 @@
     return { el, total, left: total - el, pct: Math.min(100, Math.round(frac * 100)), level: frac > 1 ? 'over' : frac >= .8 ? 'late' : frac >= .5 ? 'mid' : 'ok' };
   }
   const firstName = id => { const n = ((S.profiles[id] || {}).name || '').trim(); return n ? n.split(/\s+/).slice(-1)[0] : ''; };
+  // A kijelző-fiók a `wall_data()` függvényből kapja ugyanezt, csak a kivetítőn látszó mezőkkel (személyes adat nélkül)
+  async function loadWallDataRpc() {
+    const r = await sb.rpc('wall_data');
+    if (r.error) throw new Error(r.error.message);
+    const d = r.data || {};
+    S.projects = d.projects || [];
+    S.profiles = Object.fromEntries(Object.entries(d.owners || {}).map(([id, name]) => [id, { user_id: id, name }]));
+    W.cal = d.events || []; W.stageAt = d.stage_at || {}; W.leads = d.leads || 0;
+    W.ok = true; W.at = Date.now(); W.stageLoaded = true;
+  }
   async function loadWallData() {
     try {
+      if (isDisplay()) return await loadWallDataRpc();
       const [p, pr, cal, ev, lead] = await Promise.all([
         sb.from('projects').select(PROJ_SELECT).eq('deleted', false).order('updated_at', { ascending: false }),
         sb.from('profiles').select('user_id,name,role'),
@@ -1486,7 +1500,7 @@
           kpi(stuck.length, 'beakadt', stuck.length ? 'bad' : ''), kpi(due.length, 'lejár ≤ 7 nap', due.some(([, d]) => d < 0) ? 'bad' : due.length ? 'warn' : ''), kpi(todayCount, 'mai teendő'), kpi(W.leads, 'érdeklődő visszahívás')),
         h('div', { class: 'wtime' }, wallTime, h('span', {}, now.toLocaleDateString('hu-HU', { weekday: 'long', month: 'long', day: 'numeric' })),
           !W.ok ? h('small', { class: 'bad' }, 'Nincs kapcsolat · utolsó frissítés ' + hhmm(new Date(W.at || Date.now()))) : null),
-        h('button', { class: 'wexit', title: 'Kilépés a kivetítőből (Esc) · F: teljes képernyő', onclick: () => { location.hash = '#/projects'; } }, 'Kilépés')),
+        h('button', { class: 'wexit', title: isDisplay() ? 'Kijelentkezés a kijelző-fiókból' : 'Kilépés a kivetítőből (Esc) · F: teljes képernyő', onclick: () => { if (isDisplay()) signOut(); else location.hash = '#/projects'; } }, isDisplay() ? 'Kijelentkezés' : 'Kilépés')),
       h('div', { class: 'wmain' },
         h('div', { class: 'wkan' }, WALL_STAGES_().map(([k, l]) => {
           const items = act.filter(p => p.stage === k).sort((a, b) => (isStuck(b) ? 1 : 0) - (isStuck(a) ? 1 : 0) || stageDays(b) - stageDays(a));
@@ -1531,7 +1545,7 @@
     wallT = setInterval(async () => { await loadWallData(); if ((location.hash.slice(2) || '') === 'wall') wallDraw(); }, 60000);
     wallClockT = setInterval(() => { const c = $('#wclock'); if (c) c.textContent = hhmm(new Date()); }, 1000);
     try { if (navigator.wakeLock) wallLock = await navigator.wakeLock.request('screen'); } catch (e) { /* a képernyő-ébrentartás nem kötelező */ }
-    wallKeys = e => { if (e.key === 'Escape' && !document.fullscreenElement) location.hash = '#/projects'; else if (e.key === 'f' || e.key === 'F') { if (document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen && document.documentElement.requestFullscreen(); } };
+    wallKeys = e => { if (e.key === 'Escape' && isDisplay()) return; if (e.key === 'Escape' && !document.fullscreenElement) location.hash = '#/projects'; else if (e.key === 'f' || e.key === 'F') { if (document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen && document.documentElement.requestFullscreen(); } };
     document.addEventListener('keydown', wallKeys);
   }
   function wallStop(restart) {
