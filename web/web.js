@@ -222,14 +222,17 @@
   async function signOut(msg) { await sb.auth.signOut(); clearSession(); renderLogin(typeof msg === 'string' ? msg : ''); }
   // kilépés MINDEN eszközről (a többi munkamenet frissítő tokenjét is érvényteleníti; a már kiadott hozzáférési token legfeljebb a lejáratáig él)
   async function signOutEverywhere() { await sb.auth.signOut({ scope: 'global' }); clearSession(); renderLogin('Kiléptettünk minden eszközről.'); }
-  // inaktivitási kilépés: 30 perc tétlenség után (az utolsó mozdulat ideje közös a lapok közt, ezért több lapnál is az számít, amelyiket használod)
-  const IDLE_MS = window.__VB_IDLE_MS || 30 * 60 * 1000, LS_ACT = 'vb-last-active';
+  // inaktivitási kilépés: 4 óra tétlenség után (az utolsó mozdulat ideje közös a lapok közt, ezért több lapnál is az számít, amelyiket használod);
+  // a megnyitott személyes adat (okmány) már 10 perc tétlenség után eldobódik, a munkamenet marad
+  const IDLE_MS = window.__VB_IDLE_MS || 4 * 60 * 60 * 1000, PII_MS = window.__VB_PII_MS || 10 * 60 * 1000, LS_ACT = 'vb-last-active';
   let idleOn = false, actT = 0;
   function startIdleWatch() {
     if (idleOn) return; idleOn = true;
     const stamp = () => { const t = Date.now(); if (t - actT > Math.min(5000, IDLE_MS / 4)) { actT = t; try { localStorage.setItem(LS_ACT, String(t)); } catch (e) { /* tárhely tiltva */ } } };
     ['pointerdown', 'keydown', 'wheel', 'touchstart'].forEach(ev => document.addEventListener(ev, stamp, { passive: true, capture: true }));
-    const check = () => { if (!S.profile || location.hash === '#/wall') return; const last = +localStorage.getItem(LS_ACT) || actT || Date.now(); if (Date.now() - last > IDLE_MS) signOut('Biztonsági okokból kiléptettünk: ' + Math.round(IDLE_MS / 60000) + ' perce nem használtad az oldalt.'); };
+    const check = () => { if (!S.profile || location.hash === '#/wall') return; const last = +localStorage.getItem(LS_ACT) || actT || Date.now();
+      if (Date.now() - last > PII_MS && (S.cdoc || D.url)) { try { S.cdoc = null; if (D.url) docsReset(); render(); toast('A megnyitott személyes adatot bezártuk (tétlenség)'); } catch (e) { /* a kilépés úgyis eldobja */ } }
+      if (Date.now() - last > IDLE_MS) signOut('Biztonsági okokból kiléptettünk: ' + (IDLE_MS >= 3600000 ? Math.round(IDLE_MS / 3600000) + ' órája' : Math.round(IDLE_MS / 60000) + ' perce') + ' nem használtad az oldalt.'); };
     document.addEventListener('visibilitychange', () => { if (!document.hidden) check(); });
     setInterval(check, Math.min(15000, Math.max(200, IDLE_MS / 4)));
     actT = 0; stamp();
@@ -307,7 +310,7 @@
       h('div', { style: 'min-width:0' }, h('b', {}, S.profile.name || 'Névtelen'), h('small', { style: 'display:block;color:var(--ink-2)' }, [ROLE_NAME[S.profile.role] || S.profile.role, S.user && S.user.email].filter(Boolean).join(' · ')))),
     h('h3', { class: 'keys-h' }, 'Biztonság'),
     h('button', { class: 'btn', type: 'button', style: 'margin-bottom:10px', onclick: () => { document.querySelectorAll('dialog[open]').forEach(d => d.close()); renderSetPassword(null, 'change'); } }, 'Jelszó beállítása / módosítása'),
-    h('p', { class: 'keys-intro' }, 'Ha 30 percig nem használod az oldalt, magától kilépteti a fiókodat. Ha elvesztetted valamelyik eszközödet, vagy másik gépen bejelentkezve hagytad, innen minden eszközről kiléphetsz.'),
+    h('p', { class: 'keys-intro' }, 'Ha 4 óráig nem használod az oldalt, magától kilépteti a fiókodat; a megnyitott személyes adatot (okmány) már 10 perc után bezárja. Ha elvesztetted valamelyik eszközödet, vagy másik gépen bejelentkezve hagytad, innen minden eszközről kiléphetsz.'),
     (() => { const b = h('button', { class: 'btn', type: 'button', onclick: () => { if (b.dataset.arm) return signOutEverywhere(); b.dataset.arm = '1'; b.textContent = 'Biztosan? Kilépés minden eszközről'; setTimeout(() => { if (b.isConnected) { delete b.dataset.arm; b.textContent = 'Kilépés minden eszközről'; } }, 4000); } }, 'Kilépés minden eszközről'); return b; })(),
     h('h3', { class: 'keys-h', style: 'margin-top:18px' }, 'Gyorsbillentyűk'), ...keysHelp()]);
   document.addEventListener('keydown', e => {

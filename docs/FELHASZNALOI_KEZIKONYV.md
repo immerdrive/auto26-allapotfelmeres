@@ -117,7 +117,7 @@ Számítógép böngészőjében (min. 1280 px szélesség ajánlott). Bal oldal
 
 **Gyorsbillentyűk** (a `?` gomb vagy a `?` billentyű megnyitja a listát): `/` keresés · `j` / `k` következő / előző sor, `Enter` megnyitás · `n` új projekt / érdeklődő · `g`, majd egy betű a váltáshoz: `p` Projektek, `l` Érdeklődők, `k` Készlet, `o` Okmányok, `s` Szerződések, `f` Felkészítés, `r` Riportok, `b` Beállítások. Beírás közben és megnyitott ablak alatt nem működnek. A súgó (rövid leírással) a `?` gombbal nyílik, és az oldalsáv alján a **monogramodra** kattintva is: ott a neved, a szerepköröd és az e-mail-címed mellett látod a billentyűk listáját.
 
-**Biztonság.** Ha 30 percig nem használod az irodai felületet, a program magától kilépteti a fiókodat, és a megnyitott személyes adatot is eldobja; újra be kell jelentkezned. Ha elvesztettél egy eszközt, vagy máshol bejelentkezve hagytad magad, kattints az oldalsáv alján a monogramodra, és válaszd a **Kilépés minden eszközről** gombot (megerősítést kér).
+**Biztonság.** Ha 4 óráig nem használod az irodai felületet, a program magától kilépteti a fiókodat, és újra be kell jelentkezned. **A megnyitott személyes adatot (pl. egy ügyfél okmányát) már 10 perc tétlenség után bezárja** (a fiókod bejelentkezve marad; a „Megnyitás” gombbal újra megnyithatod). Ha elvesztettél egy eszközt, vagy máshol bejelentkezve hagytad magad, kattints az oldalsáv alján a monogramodra, és válaszd a **Kilépés minden eszközről** gombot (megerősítést kér).
 
 **Jelszó.** Az első belépéskor (meghívó linkjével) az oldal jelszót kér; ha ez valamiért kimaradt, vagy később cserélnéd, kattints az oldalsáv alján a monogramodra, és válaszd a **Jelszó beállítása / módosítása** gombot. A jelszó legalább 12 karakter, kisbetű, nagybetű, szám és speciális karakter; az oldal élőben mutatja, mi hiányzik.
 
@@ -180,7 +180,7 @@ A bal oldali menü *Kivetítő* pontja egy nagy, olvasásra szánt képernyőt n
 - **Beakadt:** a ⏱ jelzésű kártyák – ahol egy szakaszban a szokásosnál régebben áll az autó (pl. Felkészítés 10 napnál, Értékesítés 30 napnál tovább).
 - **Jobb oldalon:** *Ma* és *Holnap* (átadások, megtekintések, határidők), *Beakadt*, *Bizomány lejárata*, *Következő lépések*.
 - A kép percenként maga frissül; a hosszú listák maguktól görögnek. **Személyes adat (eladó neve, telefon) nincs rajta**, így a falon is látható.
-- Mivel a kijelző egész nap nyitva marad, itt **nincs 30 perces automatikus kilépés**: ne hagyd nyitva olyan gépen, amihez idegenek férnek hozzá.
+- Mivel a kijelző egész nap nyitva marad, itt **nincs automatikus kilépés**: ne hagyd nyitva olyan gépen, amihez idegenek férnek hozzá.
 
 ### 4.7 Fotószerkesztő
 
