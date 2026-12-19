@@ -205,6 +205,9 @@ Irodai fal-kijelző (nagy kijelzőre, csak olvasás). Admin és értékesítő �
 - **Események** (részletpanel, `calSection`): `calendar_events` (átadás / megtekintés / határidő / egyéb), hozzáadás és puha törlés; a változás a projekt naplójába kerül (`calendar`). A kivetítő „Ma / Holnap” panelje ezekből és a bizomány-lejáratokból áll.
 - Teszt: headless Chrome + `__VB_FAKE`, 1920×1080 és 1366×768, világos és sötét; a jogosultságot a `100_matrix.sql` naptár-esetei fedik.
 
+### Áttekintés (`#/home`, `homeView`)
+A belépés utáni kezdőképernyő (`defaultRoute()`: admin / sales → `home`, felmérő → `projects`; minden `location.hash.slice(2) || …` ezt használja). Az adat a kivetítővel közös: `loadWallData()` (projektek, profilok, naptár, utolsó szakaszváltás, visszahívandó érdeklődők), a nézet megnyitásakor és percenként frissül (`W.homeAt`); közben skeleton. A „Rám vár” lista elemei: lejárt bizomány (prio 0) > beakadt (`isStuck`, 1) > lejáró ≤ 7 nap (2) > `next_step` (3). A tulajdonos-szűrő (`vb-home-mine`) a projekt `owner_id`-jára, az eseményeknél a projekt tulajdonosára szűr. Új menüpont: `NAV`/`RAIL_GROUPS`, a `GO` térkép `a` billentyűje. Személyes adat nincs a nézetben.
+
 ### Munkamenet (`web/web.js`)
 - `startIdleWatch` (a belépés után indul): az utolsó mozdulat ideje a `localStorage['vb-last-active']`-ben van (több lapnál is közös), `IDLE_MS` = 4 óra (tesztben a `window.__VB_IDLE_MS` felülírja); lejáratkor `signOut(üzenet)`. **`PII_MS` = 10 perc** (`window.__VB_PII_MS`): ennyi tétlenség után a megnyitott okmányadat (`S.cdoc`) és az okmánykép (`D.url`, `docsReset`) bezárul értesítéssel, a munkamenet marad. A `clearSession` minden megnyitott személyes adatot (okmány, előzmények, panel, ablakok) eldob.
 - `signOutEverywhere`: `auth.signOut({ scope: 'global' })`: minden munkamenet frissítő tokenjét érvényteleníti; a már kiadott hozzáférési token legfeljebb a lejáratáig él. A letiltott felhasználóra lásd a `docs/TODO.md`-t.

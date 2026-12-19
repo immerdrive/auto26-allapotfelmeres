@@ -123,6 +123,14 @@ Számítógép böngészőjében (min. 1280 px szélesség ajánlott). Bal oldal
 
 **Jelszó.** Az első belépéskor (meghívó linkjével) az oldal jelszót kér; ha ez valamiért kimaradt, vagy később cserélnéd, kattints az oldalsáv alján a monogramodra, és válaszd a **Jelszó beállítása / módosítása** gombot. A jelszó legalább 12 karakter, kisbetű, nagybetű, szám és speciális karakter; az oldal élőben mutatja, mi hiányzik.
 
+### 4.0 Áttekintés (a kezdőképernyő)
+Belépés után ez az oldal nyílik (a felmérőknek a Projektek). Azt mutatja, **mi vár rád ma**.
+- **Az enyémek / Mindenki:** a kapcsolóval átválthatsz a saját autóidról az egész iroda képére; a program megjegyzi.
+- **Számok:** hány aktív autód van, mennyi a beakadt (a szokásosnál tovább áll ugyanabban a szakaszban), hány bizomány jár le 7 napon belül, és mennyi a mai teendő.
+- **Szakasz-gombok:** egy szakaszra kattintva a Projektek listán csak az ott lévő autókat látod.
+- **Rám vár:** a legsürgősebb elöl: lejárt bizomány, beakadt autó, lejáró bizomány, majd a megadott következő lépések. A sorra kattintva megnyílik az autó részletpanelje.
+- **Ma / Holnap:** az átadások, megtekintések és határidők (a részletpanel *Események* szakaszában rögzíted őket), és a ma lejáró bizományok. Személyes adat (eladó neve, telefon) nincs az oldalon.
+
 ### 4.1 Projektek
 Az autók listája és követése.
 - **Lista vagy Kanban:** a *Lista / Kanban* kapcsolóval. A Kanban nyolc oszlopa a nyolc szakasz; **egy kártyát átfogva szakaszt váltasz** (csak értékesítő és admin).
