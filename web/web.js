@@ -27,6 +27,7 @@
   };
   // Lucide ikonok (ISC), 1,75 px vonal
   const IC = {
+    panel: '<rect x="3" y="3" width="18" height="18" rx="2"/><path d="M9 3v18"/>',
     list: '<path d="M3 12h.01M3 18h.01M3 6h.01M8 12h13M8 18h13M8 6h13"/>',
     users: '<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/>',
     car: '<path d="M19 17h2c.6 0 1-.4 1-1v-3c0-.9-.7-1.7-1.5-1.9C18.7 10.6 16 10 16 10s-1.3-1.4-2.2-2.3c-.5-.4-1.1-.7-1.8-.7H5c-.6 0-1.1.4-1.4.9l-1.4 2.9A3.7 3.7 0 0 0 2 12v4c0 .6.4 1 1 1h2"/><circle cx="7" cy="17" r="2"/><path d="M9 17h6"/><circle cx="17" cy="17" r="2"/>',
@@ -58,6 +59,8 @@
   const STAGES = [['lead', 'Lead'], ['intake', 'Bevét'], ['inspection', 'Felmérés'], ['prep', 'Felkészítés'], ['listing', 'Hirdetés'], ['sales', 'Értékesítés'], ['deal', 'Üzletkötés'], ['closed', 'Lezárás']];
   const STAGE_NAME = Object.fromEntries(STAGES);
   const STAGE_PILL = { lead: 'plan', intake: 'plan', inspection: 'prog', prep: 'prog', listing: 'part', sales: 'part', deal: 'ok', closed: 'ok' };
+  const RAIL_GROUPS = { projects: 'Munka', docs: 'Folyamat', reports: 'Áttekintés' };   // a menü csoportjainak kezdő elemei
+  const railOpen = () => { const v = localStorage.getItem('vb-rail'); return v ? v === 'open' : innerWidth >= 1280; };   // megjegyzett választás; alapból nagy képernyőn nyitott
   const INSPECTOR_NAV = ['projects', 'stock']; // a felmérő csak a projekteket és a készletet látja; a többi képernyő jogosultság nélkül üres
   const NAV = [['projects', 'Projektek', 'list', true], ['leads', 'Érdeklődők', 'users', true], ['stock', 'Készlet', 'car', true], ['docs', 'Okmányok', 'scan', true], ['contracts', 'Szerződések', 'file', true], ['prep', 'Felkészítés', 'wrench', true], ['foto', 'Fotószerkesztő', 'image', true, 'foto.html'], ['reports', 'Riportok', 'chart', true], ['wall', 'Kivetítő', 'tv', true], ['hahu', 'hasznaltauto.hu', 'download', true]];
 
@@ -276,6 +279,14 @@
   function clearFilters(r) { if (r === 'projects') { S.stage = ''; S.q = ''; } else if (r === 'stock') { S.kstage = ''; S.kq = ''; } else if (r === 'leads') { S.cfilter = ''; S.cq = ''; } saveFilters(); render(); }
   // rendezhető fejléc: első koppintás növekvő, második csökkenő, harmadik az alapsorrend
   const sortOf = v => S.sort[v] || null;
+  // a bal sáv súgó-buborékja összecsukott állapotban (azonnal jelenik meg; a natív title lassú, érintőn nincs): egy közös elem
+  let railTip;
+  function railTipShow(el) {
+    const sh = el.closest('.shell'); if (!sh || sh.dataset.rail === 'open' || !matchMedia('(hover:hover)').matches) return;
+    if (!railTip) railTip = h('div', { class: 'rtip', role: 'presentation' }); const r = el.getBoundingClientRect();
+    railTip.textContent = el.dataset.tip; railTip.style.top = r.top + r.height / 2 + 'px'; railTip.style.left = r.right + 8 + 'px'; document.body.append(railTip);
+  }
+  function railTipHide() { if (railTip) railTip.remove(); }
   function sortTh(v, key, label, cls) {
     const cur = sortOf(v), on = cur && cur.k === key;
     const next = () => { S.sort[v] = !on ? { k: key, d: 1 } : cur.d === 1 ? { k: key, d: -1 } : null; if (!S.sort[v]) delete S.sort[v]; localStorage.setItem('vb-sort', JSON.stringify(S.sort)); renderBody(); };
@@ -337,14 +348,22 @@
     wallStop();
     const app = $('#app');
     if (!S.sel) { $('.drawer') && $('.drawer').remove(); $('.drawer-bg') && $('.drawer-bg').remove(); }
+    const lab = t => h('span', { class: 'rlab' }, t), cur = location.hash.slice(2) || 'projects';
+    const toggle = h('button', { class: 'rl rtoggle', 'aria-label': 'Menü kinyitása / összecsukása', 'aria-expanded': railOpen(), 'data-tip': railOpen() ? 'Összecsukás' : 'Kinyitás', onclick: e => {
+      const sh = e.currentTarget.closest('.shell'), open = sh.dataset.rail !== 'open'; sh.dataset.rail = open ? 'open' : 'closed'; localStorage.setItem('vb-rail', open ? 'open' : 'closed');
+      e.currentTarget.setAttribute('aria-expanded', open); e.currentTarget.dataset.tip = open ? 'Összecsukás' : 'Kinyitás'; railTipHide(); } }, ico('panel'));
     const nav = h('nav', { class: 'rail', 'aria-label': 'Fő menü' },
-      h('div', { class: 'logo-mark' }, 'VB'),
-      NAV.filter(n => role() !== 'inspector' || INSPECTOR_NAV.includes(n[0])).map(([k, label, ic, live, ext]) => h('a', { href: ext || '#/' + k, 'aria-current': (location.hash.slice(2) || 'projects') === k ? 'page' : null, title: label, 'aria-label': label }, ico(ic))),
+      h('div', { class: 'rtop' }, h('div', { class: 'logo-mark' }, h('span', { class: 'rvb' }, 'VB'), h('span', { class: 'rlab' }, 'VehicleBuddy')), toggle),
+      NAV.filter(n => role() !== 'inspector' || INSPECTOR_NAV.includes(n[0])).flatMap(([k, label, ic, live, ext]) => [
+        RAIL_GROUPS[k] ? h('div', { class: 'rgrp' }, lab(RAIL_GROUPS[k])) : null,
+        h('a', { href: ext || '#/' + k, 'aria-current': cur === k ? 'page' : null, 'data-tip': label, 'aria-label': label }, ico(ic), lab(label))]),
       h('div', { class: 'sp' }),
-      isAdmin() ? h('a', { class: 'rl', href: '#/settings', 'aria-current': (location.hash.slice(2) || 'projects') === 'settings' ? 'page' : null, title: 'Beállítások', 'aria-label': 'Beállítások' }, ico('settings')) : null,
-      h('button', { class: 'rl', title: 'Téma váltása', 'aria-label': 'Téma váltása', onclick: themeNext }, ico('moon')),
-      h('button', { class: 'rl', title: 'Kilépés', 'aria-label': 'Kilépés', onclick: signOut }, ico('out')),
-      h('button', { class: 'avatar', title: 'Profil és súgó', 'aria-label': 'Profil és súgó', onclick: profileDialog }, initials(S.profile.name)));
+      isAdmin() ? h('a', { class: 'rl', href: '#/settings', 'aria-current': cur === 'settings' ? 'page' : null, 'data-tip': 'Beállítások', 'aria-label': 'Beállítások' }, ico('settings'), lab('Beállítások')) : null,
+      h('button', { class: 'rl', 'data-tip': 'Téma váltása', 'aria-label': 'Téma váltása', onclick: themeNext }, ico('moon'), lab('Téma')),
+      h('button', { class: 'rl', 'data-tip': 'Kilépés', 'aria-label': 'Kilépés', onclick: signOut }, ico('out'), lab('Kilépés')),
+      h('button', { class: 'rl rprof', 'data-tip': 'Profil és súgó', 'aria-label': 'Profil és súgó', onclick: profileDialog }, h('span', { class: 'avatar', 'aria-hidden': 'true' }, initials(S.profile.name)), lab(S.profile.name || 'Profil')));
+    nav.addEventListener('pointerover', e => { const t = e.target.closest('[data-tip]'); if (t) railTipShow(t); });
+    nav.addEventListener('pointerleave', railTipHide); nav.addEventListener('focusin', e => { const t = e.target.closest('[data-tip]'); if (t) railTipShow(t); }); nav.addEventListener('focusout', railTipHide);
     const route = location.hash.slice(2) || 'projects';
     if (route !== 'docs' && D.url) docsReset(); // az okmánykép nem marad meg a képernyő elhagyása után
     const live = NAV.find(n => n[0] === route && n[3]);
@@ -360,7 +379,7 @@
       : route === 'stock' ? [searchBox(() => S.kq, v => { S.kq = v; }, 'Keresés: rendszám, autó, alvázszám…')]
       : route === 'leads' ? [searchBox(() => S.cq, v => { S.cq = v; }, 'Keresés: név, telefon, e-mail…'), canWrite() ? h('button', { class: 'btn primary', onclick: newContact }, ico('plus'), 'Új érdeklődő') : null] : null;
     const helpBtn = h('button', { class: 'btn iconbtn', 'aria-label': 'Gyorsbillentyűk', title: 'Gyorsbillentyűk (?)', onclick: helpDialog }, '?');
-    app.replaceChildren(h('div', { class: 'shell' }, nav, h('div', { class: 'work' },
+    app.replaceChildren(h('div', { class: 'shell', 'data-rail': railOpen() ? 'open' : 'closed' }, nav, h('div', { class: 'work' },
       h('header', { class: 'topbar' }, h('h1', {}, title), h('div', { class: 'grow' }), controls, h('span', { id: 'clr', style: 'display:contents' }, clearBtn()), helpBtn),
       h('main', { id: 'body' }, body))));
     if (S.sel) drawer();
