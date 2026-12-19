@@ -27,6 +27,7 @@
   };
   // Lucide ikonok (ISC), 1,75 px vonal
   const IC = {
+    home: '<path d="M3 11l9-8 9 8"/><path d="M5 10v10h14V10"/>',
     panel: '<rect x="3" y="3" width="18" height="18" rx="2"/><path d="M9 3v18"/>',
     list: '<path d="M3 12h.01M3 18h.01M3 6h.01M8 12h13M8 18h13M8 6h13"/>',
     users: '<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/>',
@@ -59,10 +60,11 @@
   const STAGES = [['lead', 'Lead'], ['intake', 'Bevét'], ['inspection', 'Felmérés'], ['prep', 'Felkészítés'], ['listing', 'Hirdetés'], ['sales', 'Értékesítés'], ['deal', 'Üzletkötés'], ['closed', 'Lezárás']];
   const STAGE_NAME = Object.fromEntries(STAGES);
   const STAGE_PILL = { lead: 'plan', intake: 'plan', inspection: 'prog', prep: 'prog', listing: 'part', sales: 'part', deal: 'ok', closed: 'ok' };
-  const RAIL_GROUPS = { projects: 'Munka', docs: 'Folyamat', reports: 'Áttekintés' };   // a menü csoportjainak kezdő elemei
+  const RAIL_GROUPS = { home: 'Munka', docs: 'Folyamat', reports: 'Áttekintés' };   // a menü csoportjainak kezdő elemei
   const railOpen = () => { const v = localStorage.getItem('vb-rail'); return v ? v === 'open' : innerWidth >= 1280; };   // megjegyzett választás; alapból nagy képernyőn nyitott
+  const defaultRoute = () => (role() === 'inspector' ? 'projects' : 'home');   // belépés után: a „Ma” kezdőképernyő (a felmérőnek a projektek)
   const INSPECTOR_NAV = ['projects', 'stock']; // a felmérő csak a projekteket és a készletet látja; a többi képernyő jogosultság nélkül üres
-  const NAV = [['projects', 'Projektek', 'list', true], ['leads', 'Érdeklődők', 'users', true], ['stock', 'Készlet', 'car', true], ['docs', 'Okmányok', 'scan', true], ['contracts', 'Szerződések', 'file', true], ['prep', 'Felkészítés', 'wrench', true], ['foto', 'Fotószerkesztő', 'image', true, 'foto.html'], ['reports', 'Riportok', 'chart', true], ['wall', 'Kivetítő', 'tv', true], ['hahu', 'hasznaltauto.hu', 'download', true]];
+  const NAV = [['home', 'Áttekintés', 'home', true], ['projects', 'Projektek', 'list', true], ['leads', 'Érdeklődők', 'users', true], ['stock', 'Készlet', 'car', true], ['docs', 'Okmányok', 'scan', true], ['contracts', 'Szerződések', 'file', true], ['prep', 'Felkészítés', 'wrench', true], ['foto', 'Fotószerkesztő', 'image', true, 'foto.html'], ['reports', 'Riportok', 'chart', true], ['wall', 'Kivetítő', 'tv', true], ['hahu', 'hasznaltauto.hu', 'download', true]];
 
   // ---------- állapot ----------
   const loadJ = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) || d; } catch { return d; } };
@@ -246,7 +248,7 @@
   let slowT;
   function renderLoading() {
     clearTimeout(slowT);
-    const route = location.hash.slice(2) || 'projects', sk = (w, hh, x = '') => h('span', { class: 'skeleton', style: `height:${hh}px;width:${w};${x}` });
+    const route = location.hash.slice(2) || defaultRoute(), sk = (w, hh, x = '') => h('span', { class: 'skeleton', style: `height:${hh}px;width:${w};${x}` });
     const top = ['stock', 'reports'].includes(route) ? h('div', { class: 'stats' }, [0, 1, 2, 3].map(() => sk('auto', 84)))
       : h('div', { class: 'chips' }, [0, 1, 2, 3, 4, 5].map(() => sk('90px', 32, 'border-radius:var(--r-pill)')));
     $('#app').replaceChildren(h('div', { class: 'shell' }, h('nav', { class: 'rail', 'aria-hidden': 'true' }, h('div', { class: 'logo-mark' }, 'VB'), [0, 1, 2, 3, 4, 5].map(() => sk('28px', 28, 'margin:8px 0;opacity:.35'))),
@@ -303,10 +305,10 @@
   const ownerName = p => (S.profiles[p.owner_id] || {}).name || null;
   const PROJ_SORT = { car: p => carName(p), seller: p => p.seller ? p.seller.name : null, stage: p => STAGES.findIndex(x => x[0] === p.stage), due: p => p.status !== 'active' || p.stage === 'closed' ? null : daysLeft(p), owner: ownerName, price: p => p.list_price == null ? null : Number(p.list_price) };
   const STOCK_SORT = { car: p => carName(p), year: p => p.vehicle && p.vehicle.year ? Number(p.vehicle.year) : null, km: p => p.vehicle && p.vehicle.km != null ? Number(p.vehicle.km) : null, price: p => p.list_price == null ? null : Number(p.list_price), stage: p => STAGES.findIndex(x => x[0] === p.stage), days: p => stockDays(p) };
-  const GO = { p: 'projects', l: 'leads', k: 'stock', o: 'docs', s: 'contracts', f: 'prep', r: 'reports', w: 'wall', h: 'hahu', b: 'settings' };
+  const GO = { a: 'home', p: 'projects', l: 'leads', k: 'stock', o: 'docs', s: 'contracts', f: 'prep', r: 'reports', w: 'wall', h: 'hahu', b: 'settings' };
   let goPending = 0;
   function keysHelp() {
-    const rows = [['/', 'Keresés'], ['j / k', 'Következő / előző sor a listában'], ['Enter', 'A kijelölt sor megnyitása'], ['Esc', 'Részletpanel bezárása'], ['n', 'Új (projekt / érdeklődő)'], ['g, majd p', 'Projektek'], ['g, majd l', 'Érdeklődők'], ['g, majd k', 'Készlet'], ['g, majd o', 'Okmányok'], ['g, majd s', 'Szerződések'], ['g, majd f', 'Felkészítés'], ['g, majd r', 'Riportok'], ['g, majd w', 'Kivetítő (fal-kijelző; f: teljes képernyő, Esc: kilépés)'], ['g, majd h', 'hasznaltauto.hu'], ['g, majd b', 'Beállítások (admin)'], ['?', 'Ez a súgó']];
+    const rows = [['/', 'Keresés'], ['j / k', 'Következő / előző sor a listában'], ['Enter', 'A kijelölt sor megnyitása'], ['Esc', 'Részletpanel bezárása'], ['n', 'Új (projekt / érdeklődő)'], ['g, majd a', 'Áttekintés'], ['g, majd p', 'Projektek'], ['g, majd l', 'Érdeklődők'], ['g, majd k', 'Készlet'], ['g, majd o', 'Okmányok'], ['g, majd s', 'Szerződések'], ['g, majd f', 'Felkészítés'], ['g, majd r', 'Riportok'], ['g, majd w', 'Kivetítő (fal-kijelző; f: teljes képernyő, Esc: kilépés)'], ['g, majd h', 'hasznaltauto.hu'], ['g, majd b', 'Beállítások (admin)'], ['?', 'Ez a súgó']];
     return [h('p', { class: 'keys-intro' }, 'A billentyűkkel egér nélkül is végig lehet menni a listákon. A „g” után másfél másodpercen belül nyomd meg a cél betűjét (pl. „g”, majd „k” = Készlet). A „j” és „k” a kijelölést lépteti a listában, az Enter megnyitja a sort. Beírás közben (keresőmező, űrlap) és megnyitott ablak alatt a billentyűk nem működnek, ott a gépelés megy.'),
       h('dl', { class: 'keys' }, rows.flatMap(([k, t]) => [h('dt', {}, h('kbd', {}, k)), h('dd', {}, t)]))];
   }
@@ -328,7 +330,7 @@
     if (!S.profile || e.metaKey || e.ctrlKey || e.altKey) return;
     const t = e.target, typing = t && (/^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName) || t.isContentEditable);
     if (typing || document.querySelector('dialog[open]')) return;
-    const route = location.hash.slice(2) || 'projects';
+    const route = location.hash.slice(2) || defaultRoute();
     if (goPending && Date.now() - goPending < 1500) { goPending = 0; const r = GO[e.key.toLowerCase()]; if (r && (r !== 'settings' || S.profile.role === 'admin')) { e.preventDefault(); location.hash = '#/' + r; } return; }
     goPending = 0;
     if (e.key === 'g') { goPending = Date.now(); return; }
@@ -344,11 +346,11 @@
 
   function render(keepDrawerFocus) {
     clearTimeout(slowT);
-    if ((location.hash.slice(2) || 'projects') === 'wall') { if (role() === 'inspector') { location.hash = '#/projects'; return; } return renderWall(); }
+    if ((location.hash.slice(2) || defaultRoute()) === 'wall') { if (role() === 'inspector') { location.hash = '#/projects'; return; } return renderWall(); }
     wallStop();
     const app = $('#app');
     if (!S.sel) { $('.drawer') && $('.drawer').remove(); $('.drawer-bg') && $('.drawer-bg').remove(); }
-    const lab = t => h('span', { class: 'rlab' }, t), cur = location.hash.slice(2) || 'projects';
+    const lab = t => h('span', { class: 'rlab' }, t), cur = location.hash.slice(2) || defaultRoute();
     const toggle = h('button', { class: 'rl rtoggle', 'aria-label': 'Menü kinyitása / összecsukása', 'aria-expanded': railOpen(), 'data-tip': railOpen() ? 'Összecsukás' : 'Kinyitás', onclick: e => {
       const sh = e.currentTarget.closest('.shell'), open = sh.dataset.rail !== 'open'; sh.dataset.rail = open ? 'open' : 'closed'; localStorage.setItem('vb-rail', open ? 'open' : 'closed');
       e.currentTarget.setAttribute('aria-expanded', open); e.currentTarget.dataset.tip = open ? 'Összecsukás' : 'Kinyitás'; railTipHide(); } }, ico('panel'));
@@ -364,12 +366,12 @@
       h('button', { class: 'rl rprof', 'data-tip': 'Profil és súgó', 'aria-label': 'Profil és súgó', onclick: profileDialog }, h('span', { class: 'avatar', 'aria-hidden': 'true' }, initials(S.profile.name)), lab(S.profile.name || 'Profil')));
     nav.addEventListener('pointerover', e => { const t = e.target.closest('[data-tip]'); if (t) railTipShow(t); });
     nav.addEventListener('pointerleave', railTipHide); nav.addEventListener('focusin', e => { const t = e.target.closest('[data-tip]'); if (t) railTipShow(t); }); nav.addEventListener('focusout', railTipHide);
-    const route = location.hash.slice(2) || 'projects';
+    const route = location.hash.slice(2) || defaultRoute();
     if (route !== 'docs' && D.url) docsReset(); // az okmánykép nem marad meg a képernyő elhagyása után
     const live = NAV.find(n => n[0] === route && n[3]);
     const title = route === 'settings' ? 'Beállítások' : (NAV.find(n => n[0] === route) || NAV[0])[1];
     document.title = title + ' – VehicleBuddy iroda';
-    const body = route === 'leads' ? leadsView() : route === 'stock' ? stockView() : route === 'docs' ? docsView() : route === 'prep' ? prepView() : route === 'reports' ? reportsView() : route === 'settings' ? settingsView() : route === 'contracts' ? contractsView() : route === 'hahu' ? hahuView() : live || route === 'projects' ? projectsView() : placeholder(title);
+    const body = route === 'home' ? homeView() : route === 'leads' ? leadsView() : route === 'stock' ? stockView() : route === 'docs' ? docsView() : route === 'prep' ? prepView() : route === 'reports' ? reportsView() : route === 'settings' ? settingsView() : route === 'contracts' ? contractsView() : route === 'hahu' ? hahuView() : live || route === 'projects' ? projectsView() : placeholder(title);
     const searchBox = (get, set, ph) => h('div', { class: 'search' }, ico('search'), h('input', { type: 'search', placeholder: ph, 'aria-label': 'Keresés', value: get(), oninput: e => { set(e.target.value); const pos = e.target.selectionStart; renderBody(); const i = $('.search input'); i.focus(); i.setSelectionRange(pos, pos); } }));
     const controls = route === 'projects' ? [searchBox(() => S.q, v => { S.q = v; }, 'Keresés: rendszám, autó, eladó…'),
           h('div', { class: 'seg', role: 'group', 'aria-label': 'Nézet' },
@@ -385,7 +387,7 @@
     if (S.sel) drawer();
   }
   // csak a tartalmat frissíti (a kereső fókuszban marad)
-  const clearBtn = () => { const r = location.hash.slice(2) || 'projects'; return filtersOn(r) ? h('button', { class: 'btn', onclick: () => clearFilters(r), title: 'A keresés és a szűrő törlése' }, 'Szűrők törlése') : null; };
+  const clearBtn = () => { const r = location.hash.slice(2) || defaultRoute(); return filtersOn(r) ? h('button', { class: 'btn', onclick: () => clearFilters(r), title: 'A keresés és a szűrő törlése' }, 'Szűrők törlése') : null; };
   function renderBody() { saveFilters(); const m = $('#body'); if (m) m.replaceChildren(bodyView()); const c = $('#clr'); if (c) c.replaceChildren(...[clearBtn()].filter(Boolean)); }
   const placeholder = t => h('div', { class: 'card empty' }, h('div', { class: 'circle' }, ico('inbox')), h('h3', {}, t), h('p', {}, 'Ez a képernyő a következő fázisban készül.'));
 
@@ -414,7 +416,7 @@
       const r = await sb.from('project_events').select('project_id,at').eq('type', 'stage').order('at', { ascending: false }).limit(5000);
       if (r.error) throw new Error(r.error.message);
       W.stageAt = {}; (r.data || []).forEach(e => { if (!W.stageAt[e.project_id]) W.stageAt[e.project_id] = e.at; });
-      W.stageLoaded = true; if ((location.hash.slice(2) || 'projects') === 'projects') renderBody();
+      W.stageLoaded = true; if ((location.hash.slice(2) || defaultRoute()) === 'projects') renderBody();
     } catch (e) { console.warn('szakaszidők', e.message); } finally { W.stageLoading = false; }
   }
   function table(list) {
@@ -500,7 +502,58 @@
   }
 
 
-  const bodyView = () => { const r = location.hash.slice(2) || 'projects'; return r === 'leads' ? leadsView() : r === 'stock' ? stockView() : r === 'docs' ? docsView() : r === 'prep' ? prepView() : r === 'contracts' ? contractsView() : r === 'reports' ? reportsView() : r === 'settings' ? settingsView() : projectsView(); };
+  // ---------- Áttekintés („Ma” kezdőképernyő) ----------
+  // Egy képernyő, egy következő lépés: mi vár rám ma (lejárt / lejáró bizomány, beakadt autó, következő lépés), mai és holnapi események.
+  // Az adat a kivetítővel közös (loadWallData); személyes adat nincs rajta (autó, rendszám, felelős).
+  const homeMine = () => { const v = localStorage.getItem('vb-home-mine'); return v ? v === '1' : (S.projects || []).some(p => p.status === 'active' && p.owner_id === (S.user && S.user.id)); };
+  function homeView() {
+    if (!canWrite()) return h('div', { class: 'card empty' }, h('h3', {}, 'Nincs jogosultság'), h('p', {}, 'Az áttekintés az értékesítők és az adminisztrátorok számára érhető el.'));
+    if (S.projects == null) return skelView();
+    if (S.error) return h('div', { class: 'card empty' }, h('h3', {}, 'Nem sikerült betölteni'), h('p', {}, 'A hiba: ' + S.error), h('button', { class: 'btn', onclick: () => refresh() }, 'Újra'));
+    if (!W.homeAt || Date.now() - W.homeAt > 60000) { W.homeAt = Date.now(); loadWallData().then(() => { if ((location.hash.slice(2) || defaultRoute()) === 'home') renderBody(); }); }
+    const me = S.user && S.user.id, mine = homeMine(), now = new Date(), tom = addDays(now, 1), loaded = !!W.at;
+    const own = p => !mine || p.owner_id === me;
+    const act = S.projects.filter(p => !p.deleted && p.status === 'active' && p.stage !== 'closed' && own(p));
+    const carL = p => carName(p) + (p.vehicle && p.vehicle.plate ? ' · ' + p.vehicle.plate : '');
+    const items = act.map(p => {
+      const d = daysLeft(p), r = [];
+      if (d != null && d < 0) r.push(['ask', `Bizomány ${-d} napja lejárt`, 0]); else if (d != null && d <= 7) r.push(['part', d === 0 ? 'Ma jár le a bizomány' : `Bizomány: még ${d} nap`, 2]);
+      if (loaded && isStuck(p)) r.push(['part', `${stageDays(p)} napja ${STAGE_NAME[p.stage]} szakaszban`, 1]);
+      if (p.next_step) r.push(['plan', p.next_step, 3]);
+      return { p, r, prio: r.length ? Math.min(...r.map(x => x[2])) : 9 };
+    }).filter(x => x.r.length).sort((a, b) => a.prio - b.prio || stageDays(b.p) - stageDays(a.p));
+    const ownEv = e => !mine || !e.project_id || (S.projects.find(x => x.id === e.project_id) || {}).owner_id === me;
+    const evOf = d => W.cal.filter(e => sameDay(new Date(e.at), d) && ownEv(e));
+    const todayEv = evOf(now), tomEv = evOf(tom);
+    const todayDue = act.filter(p => { const d = daysLeft(p); return d != null && d <= 0; });
+    const stuckN = loaded ? act.filter(isStuck).length : 0, soonN = act.filter(p => { const d = daysLeft(p); return d != null && d <= 7; }).length;
+    const open = id => { if (id) openDrawer(id); };
+    const stat = (label, value, hint, tone) => h('div', { class: 'card stat' + (tone ? ' ' + tone : '') }, h('small', {}, label), h('b', {}, String(value)), hint ? h('small', {}, hint) : null);
+    const hour = now.getHours(), hi = hour < 10 ? 'Jó reggelt' : hour < 18 ? 'Szép napot' : 'Jó estét', fn = firstName(me);
+    const head = h('div', { class: 'hhead' }, h('div', {}, h('h2', {}, fn ? `${hi}, ${fn}!` : hi + '!'), h('p', {}, now.toLocaleDateString('hu-HU', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' }))), h('div', { class: 'grow' }),
+      h('div', { class: 'seg', role: 'group', 'aria-label': 'Kinek az autói' },
+        h('button', { 'aria-pressed': mine, onclick: () => { localStorage.setItem('vb-home-mine', '1'); renderBody(); } }, 'Az enyémek'),
+        h('button', { 'aria-pressed': !mine, onclick: () => { localStorage.setItem('vb-home-mine', '0'); renderBody(); } }, 'Mindenki')),
+      h('button', { class: 'btn primary', onclick: newProject }, ico('plus'), 'Új projekt'));
+    const stats = h('div', { class: 'stats' }, stat(mine ? 'Az én aktív autóim' : 'Aktív projekt', act.length, `${act.filter(p => STOCK_STAGES.includes(p.stage)).length} készleten`),
+      stat('Beakadt', loaded ? stuckN : '…', loaded ? (stuckN ? 'a szokásosnál régebben ugyanabban a szakaszban' : 'nincs') : '', stuckN ? 'warn' : ''),
+      stat('Bizomány ≤ 7 nap', soonN, todayDue.some(p => daysLeft(p) < 0) ? 'van már lejárt is' : soonN ? 'hamarosan lejár' : 'nincs', todayDue.some(p => daysLeft(p) < 0) ? 'bad' : soonN ? 'warn' : ''),
+      stat('Mai teendő', todayEv.length + todayDue.length, loaded ? 'esemény + lejárat' : ''));
+    const row = it => h('li', { tabindex: 0, onclick: () => open(it.p.id), onkeydown: e => { if (e.key === 'Enter') open(it.p.id); } },
+      h('div', { class: 'hmain' }, h('b', {}, carL(it.p)), h('small', {}, [STAGE_NAME[it.p.stage], !mine ? firstName(it.p.owner_id) : ''].filter(Boolean).join(' · '))),
+      h('div', { class: 'hwhy' }, it.r.slice(0, 2).map(([tone, t]) => h('span', { class: 'pill ' + tone, title: t }, t))));
+    const evRow = e => { const p = e.project_id && S.projects.find(x => x.id === e.project_id); return h('li', { tabindex: p ? 0 : null, class: p ? null : 'static', onclick: p ? () => open(p.id) : null, onkeydown: p ? (ev => { if (ev.key === 'Enter') open(p.id); }) : null },
+      h('div', { class: 'hmain' }, h('b', {}, hhmm(new Date(e.at)) + ' · ' + KIND_LABEL[e.kind] + (e.title ? ': ' + e.title : '')), p ? h('small', {}, carL(p)) : null)); };
+    const card = (title, count, body) => h('section', { class: 'card hcard' }, h('h3', {}, title, count != null ? h('span', {}, count) : null), body);
+    const chips = h('div', { class: 'chips' }, STAGES.filter(([k]) => k !== 'closed').map(([k, l]) => h('button', { class: 'chip', onclick: () => { S.stage = k; location.hash = '#/projects'; } }, l, ' ', h('span', { class: 'n' }, act.filter(p => p.stage === k).length))));
+    const todo = !loaded && !items.length ? skelRows(4, 22) : items.length ? h('ul', { class: 'hlist' }, items.slice(0, 14).map(row)) : h('p', { class: 'hempty' }, 'Nincs teendő: minden rendben, nincs beakadt vagy lejáró autó.');
+    const evBody = (list, t) => !loaded ? skelRows(2, 18) : list.length ? h('ul', { class: 'hlist' }, list.map(evRow)) : h('p', { class: 'hempty' }, t);
+    return h('div', { class: 'home' }, head, stats, chips,
+      h('div', { class: 'hgrid' }, card('Rám vár' + (mine ? '' : ' (mindenki)'), items.length || null, todo),
+        h('div', { class: 'hside' }, card('Ma', todayEv.length + todayDue.length || null, !loaded ? skelRows(2, 18) : (todayEv.length || todayDue.length) ? h('ul', { class: 'hlist' }, todayEv.map(evRow), todayDue.map(p => h('li', { tabindex: 0, onclick: () => open(p.id), onkeydown: e => { if (e.key === 'Enter') open(p.id); } }, h('div', { class: 'hmain' }, h('b', {}, daysLeft(p) < 0 ? `Bizomány ${-daysLeft(p)} napja lejárt` : 'Ma jár le a bizomány'), h('small', {}, carL(p)))))) : h('p', { class: 'hempty' }, 'Ma nincs rögzített esemény.')),
+          card('Holnap', tomEv.length || null, evBody(tomEv, 'Holnapra nincs esemény.')))));
+  }
+  const bodyView = () => { const r = location.hash.slice(2) || defaultRoute(); return r === 'home' ? homeView() : r === 'leads' ? leadsView() : r === 'stock' ? stockView() : r === 'docs' ? docsView() : r === 'prep' ? prepView() : r === 'contracts' ? contractsView() : r === 'reports' ? reportsView() : r === 'settings' ? settingsView() : projectsView(); };
 
   // ---------- Készlet ----------
   // Készleten az az autó van, amelyik már a felkészítésnél tart, és a projektje aktív (az eladásig, az üzletkötésig).
@@ -1379,7 +1432,7 @@
       W.cal = cal.data || [];
       W.stageAt = {}; (ev.data || []).forEach(e => { if (!W.stageAt[e.project_id]) W.stageAt[e.project_id] = e.at; });
       W.leads = (lead.data || []).filter(c => c.kind === 'lead' && c.status !== 'Elveszett' && c.next_step).length;
-      W.ok = true; W.at = Date.now();
+      W.ok = true; W.at = Date.now(); W.stageLoaded = true;
     } catch (e) { W.ok = false; console.warn('kivetítő', e.message); }
   }
   const hhmm = d => d.toLocaleTimeString('hu-HU', { hour: '2-digit', minute: '2-digit' });
