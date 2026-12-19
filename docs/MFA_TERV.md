@@ -65,7 +65,7 @@ grant execute on function public.mfa_ok() to authenticated;
 3. **Profil és súgó ablak:** „Kétlépcsős belépés”: állapot, eszközök listája (név, mikor adtad hozzá), új hozzáadása, törlés (csak aal2-ből, és az utolsó faktort a kötelező szerepkörnél nem engedjük törölni).
 4. **Beállítások → Felhasználók (admin):** minden sorban az MFA állapota (be van állítva / nincs), és „MFA alaphelyzetbe” (lásd 5. pont).
 5. **Kivetítő:** az aal2 munkamenet a tokenfrissítéssel megmarad, az inaktivitási kilépés nála ma is szünetel; **a kijelzőhöz külön, nem kötelező szerepkör kell** (TODO „kijelző-szerepkör”), hogy ne egy valódi admin / sales fiók lógjon egész nap a falon.
-6. **30 perces inaktivitási kilépés után az újabb belépés mindig kódot kér.** Ez szándékos; az „eszköz megjegyzése” funkciót nem építjük (az Auth nem kínálja, és gyengítené a védelmet).
+6. **Az inaktivitási kilépés (4 óra) után az újabb belépés mindig kódot kér.** Ez szándékos; az „eszköz megjegyzése” funkciót nem építjük (az Auth nem kínálja, és gyengítené a védelmet).
 
 A pilot app (felmérő) és a Chrome-bővítmény belépése **nem változik**: aal1-et kapnak, és csak aal1-es adathoz nyúlnak. (Ha a bővítmény később védett adatot kérne, a TOTP-kihívást a REST végponton kell megvalósítani; most nem kell.)
 
@@ -114,7 +114,7 @@ A 2–4. lépés a puha szakaszban kockázatmentes, mert a kapcsoló ki van. A v
 | A felület kódja kihagyható | a kényszer az RLS-ben van, nem a kliensben |
 | Új migráció elfelejti az `mfa_ok()`-t | az audit ellenőrzi a védett táblák szabályait |
 | TOTP kód találgatása | az Auth korlátozza a próbálkozást; a rate limitek ellenőrzése a 1. lépésben |
-| Fáradtság a gyakori kódbeírástól | a 30 perces kilépés szándékos; a kivetítő külön, nem kötelező fiókot kap |
+| Fáradtság a gyakori kódbeírástól | a 4 órás kilépés szándékos; a kivetítő külön, nem kötelező fiókot kap |
 | iPad PWA: a kódmező / QR megjelenítése | iPaden kell kipróbálni (a headless Chrome ezt nem mutatja hitelesen) |
 | A jelszó-helyreállítás megkerüli az MFA-t | a jelszócsere után a munkamenet csak aal1, a védett adat így is zárt; az Auth aal2-követelménye a 3. pontban ellenőrzendő |
 
